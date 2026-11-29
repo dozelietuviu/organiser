@@ -73,7 +73,9 @@ function sleepCard(d) {
 }
 // after "I'm up": how long you slept, small, under the wake card
 function lastNightLine(d) {
-  const night = addDays(d, -1), hrs = sleepHours(night); if (hrs == null) return '';
+  const night = addDays(d, -1), hrs = sleepHours(night);
+  // forgot Good night: add last night's bedtime here, so the sleep hours still count
+  if (hrs == null) return (B().wake || {})[d] && !(B().bed || {})[night] ? `<p class="muted small" style="margin:-6px 4px 12px">🌙 No Good night last night <button class="mini ghost" id="lastBed">Add bedtime</button></p>` : '';
   return `<p class="muted small" style="margin:-6px 4px 12px">😴 ${fmtH(hrs)} sleep · in bed ${B().bed[night]}</p>`;
 }
 function bindSleep(v) {
@@ -81,6 +83,7 @@ function bindSleep(v) {
   const n = $('#bedNow', v); if (n) n.onclick = () => { bd()[nightOf()] = new Date().toTimeString().slice(0, 5); UI.day = today(); lastDay = today(); save(); render(); toast('Good night 🌙'); };
   const wn = $('#wakeNew', v); if (wn) wn.onclick = () => { (B().wake ||= {})[calToday()] = new Date().toTimeString().slice(0, 5); UI.day = today(); lastDay = today(); ensureWakeGoal();
     save(); render(); if (S.affDay !== today()) { S.affDay = today(); save(); setTimeout(() => affirmations(true), 700); } };
+  const lb = $('#lastBed', v); if (lb) lb.onclick = () => dialog(`<h2>Went to bed</h2><p class="muted small">Night of ${fmtDay(addDays(today(), -1))}</p><label>Time</label><input type="time" name="t" value="23:00">`, f => { if (f.t.value) bd()[addDays(today(), -1)] = f.t.value; });
   const e = $('#bedSet', v); if (e) e.onclick = () => { const night = nightOf();
     const body = dialog(`<h2>Went to bed</h2><p class="muted small">Night of ${fmtDay(night)}</p><label>Time</label><input type="time" name="t" value="${bd()[night] || '23:00'}">${bd()[night] ? '<p><button class="mini del" id="bedDel">Remove</button></p>' : ''}`, f => { if (f.t.value) bd()[night] = f.t.value; });
     const del = $('#bedDel', body); if (del) del.onclick = ev => { ev.preventDefault(); delete bd()[night]; save(); closeDlg(); render(); }; };
