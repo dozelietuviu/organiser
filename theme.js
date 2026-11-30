@@ -71,7 +71,7 @@ const MOTION = { holiday: 'walk hop', happy: 'walk hop', glow: 'walk hop', ok: '
 const HOL_FLOWERS = [[0, '#ff6fae'], [21, '#ff9f43'], [23.5, '#b388ff']];
 // thought bubbles (thirsty: a water drop, hungry: a drumstick) and the no-drinking sign around meals
 const BUBBLE = ['.#######.', '#.......#', '#.......#', '#.......#', '#.......#', '.#######.', '.#.......', '#........'];
-const THINK = { thirsty: [['....#....', '...###...', '...###...', '....#....'], '#5ba8ff'], hungry: [['.....##..', '....####.', '...###...', '.##......'], '#b0643a'] };
+const THINK = { thirsty: [[['....#....', '...###...', '...###...', '....#....'], '#5ba8ff']], hungry: [[['...###...'], '#2f8a26'], [['.........', '..#####..', '...###...', '....#....'], '#e0475e']] }; // drop · strawberry
 const NODRINK = ['..#..', '.###.', '#####', '#####', '.###.'];
 function drinkPause(d = today()) {
   if (d !== calToday() || typeof SLOTS === 'undefined') return false;
@@ -96,7 +96,7 @@ function petLcd(mood, poops, leaf) {
     </g></g>
     ${mood === 'holiday' ? HOL_FLOWERS.map(([x, c]) => `<path fill="#2f8a26" d="${path(['.', '#', '#'], x + 1, 15)}"/><path fill="${c}" d="${path(['.#.', '#.#', '.#.'], x, 12)}"/><path fill="#f4c46a" d="${path(['#'], x + 1, 13)}"/>`).join('') : ''}
     ${fx && mood !== 'angry' ? `<path class="fx fx-${mood}" fill="${ink}" d="${fx}"/>` : ''}
-    ${THINK[mood] ? `<g class="fx fx-think"><path fill="${ink}" d="${path(BUBBLE, 17, -2)}"/><path fill="${THINK[mood][1]}" d="${path(THINK[mood][0], 17, -1)}"/></g>` : ''}
+    ${THINK[mood] ? `<g class="fx fx-think"><path fill="${ink}" d="${path(BUBBLE, 17, -2)}"/>${THINK[mood].map(([art, col]) => `<path fill="${col}" d="${path(art, 17, -1)}"/>`).join('')}</g>` : ''}
     ${drinkPause() && mood !== 'asleep' && mood !== 'dead' ? `<g class="nodrink"><path fill="#5ba8ff" d="${path(NODRINK, 0, -1)}"/><path fill="#e0475e" d="${path(['#....', '.#...', '..#..', '...#.', '....#', '.....'].map(r => r), 0, -1)}"/></g>` : ''}${poo ? `<path fill="${ink}" d="${poo}"/>` : ''}</svg>`;
 }
 const petEgg = (mood, poops, leaf = true) => `<div class="petegg"><div class="petscreen">${petLcd(mood, poops, leaf)}</div><div class="petbtns"><i></i><i></i><i></i></div></div>`;
