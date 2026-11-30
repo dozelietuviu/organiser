@@ -318,9 +318,21 @@ function barsLine(tot, d = UI.day) {
 }
 function waterRow(day) {
   const w = (S.day[day] || {}).water || 0, n = S.settings.water, gl = S.settings.glassMl || 250;
-  return `<div class="row"><div class="grow"><div class="muted small">Water · ${gl / 1000} L a tap · goal ${(S.settings.waterMl || n * gl) / 1000} L</div><div class="drops">${Array.from({ length: n }, (_, i) => `<button class="drop ${i < w ? 'on' : ''}" data-w="${i + 1}" aria-label="glass ${i + 1}"></button>`).join('')}</div></div><b>${r1(w * gl / 1000)} L</b></div>`;
+  const bc = S.settings.bottleCups || 4, bt = (S.day[day] || {}).bottle || 0, sips = ((S.day[day] || {}).sips || []).length;
+  return `<div class="row"><div class="grow"><div class="muted small">Water · ${gl / 1000} L a tap · goal ${(S.settings.waterMl || n * gl) / 1000} L</div><div class="drops">${Array.from({ length: n }, (_, i) => `<button class="drop ${i < w ? 'on' : ''}" data-w="${i + 1}" aria-label="glass ${i + 1}"></button>`).join('')}</div></div><b>${r1(w * gl / 1000)} L</b></div>
+    <div class="row gap bottlerow"><button class="mini" data-sip>💧 I'm sipping</button><button class="mini primary" data-bottle>Bottle empty</button><span class="grow"></span><button class="mini ghost" data-bsize title="Bottle size"><span class="bottlebar">${Array.from({ length: bc }, (_, i) => `<i class="${i < bt ? 'on' : ''}"></i>`).join('')}</span></button></div>
+    ${sips ? `<div class="muted small">${sips} sip${sips > 1 ? 's' : ''} today · last ${hm(((S.day[day] || {}).sips || []).slice(-1)[0])}</div>` : ''}`;
 }
-const bindWater = v => $$('[data-w]', v).forEach(b => b.onclick = () => { const dd = S.day[UI.day] ||= {}; const n = +b.dataset.w; dd.water = dd.water === n ? n - 1 : n; dd.waterAt = Date.now(); save(); render(); });
+// bottle drinking: each "I'm sipping" fills one cup of the current bottle (up to one short of full),
+// "Bottle empty" fills the rest. The water reminder counts from the last sip.
+function bottleTap(kind) {
+  const dd = S.day[UI.day] ||= {}, bc = S.settings.bottleCups || 4, bt = dd.bottle || 0; dd.waterAt = Date.now();
+  if (kind === 'sip') { (dd.sips ||= []).push(Date.now()); if (bt < bc - 1) { dd.water = (dd.water || 0) + 1; dd.bottle = bt + 1; } save(); render(); toast(`💧 Sip logged${bt < bc - 1 ? ' (+1 cup)' : ''}`); return; }
+  const add = bc - bt; dd.water = (dd.water || 0) + add; dd.bottle = 0; save(); render(); toast(`Bottle done ✓ +${add} cup${add > 1 ? 's' : ''}`);
+}
+const bindWater = v => { $$('[data-w]', v).forEach(b => b.onclick = () => { const dd = S.day[UI.day] ||= {}; const n = +b.dataset.w; dd.water = dd.water === n ? n - 1 : n; dd.waterAt = Date.now(); save(); render(); });
+  $$('[data-sip]', v).forEach(b => b.onclick = () => bottleTap('sip')); $$('[data-bottle]', v).forEach(b => b.onclick = () => bottleTap('empty'));
+  $$('[data-bsize]', v).forEach(b => b.onclick = () => dialog(`<h2>Your bottle</h2><label>How many cups (${(S.settings.glassMl || 250) / 1000} L each) fill it?</label><input name="bc" inputmode="numeric" value="${S.settings.bottleCups || 4}">`, f => { const n = Math.round(num(f.bc.value)); if (!(n > 0)) return false; S.settings.bottleCups = n; })); };
 function nextMeal() {
   const d = today(), cur = nowSlot(), idx = SLOT_IDS.indexOf(cur);
   for (const slot of SLOT_IDS.slice(idx)) {
@@ -586,11 +598,21 @@ const TICK_ONLY = ['Muay Thai', 'Walk', 'PT with James'];
 const canStart = x => x === 'Cardio' || (!TICK_ONLY.includes(x) && planExercises(x).length > 0);
 const MACHINES = ['Bike', 'Stair master', 'Treadmill walk', 'Treadmill incline walk', 'Treadmill run', 'Cross trainer', 'Rowing machine', 'Ski erg', 'Air bike', 'Recumbent bike', 'Skipping rope', 'Swimming'];
 const cardioTxt = c => [c.min && c.min + ' min', c.kcal && c.kcal + ' kcal', c.dist && c.dist + ' km', c.lvl && 'level ' + c.lvl].filter(Boolean).join(' · ');
+// the last logged session on a machine (with its date)
+function lastCardio(name) { for (const l of T().logs.slice().reverse()) { const c = l.items.find(i => i.cardio && i.name === name && (i.min || i.kcal)); if (c) return { c, date: l.date }; }
+  const c = (T().cardioLast || {})[name]; return c ? { c, date: null } : null; }
+// what went better than last time: more minutes, kcal, km or a higher level
+function cardioBetter(c, prev) {
+  if (!prev) return null; const out = [];
+  for (const [k, u] of [['min', ' min'], ['kcal', ' kcal'], ['dist', ' km'], ['lvl', ' levels']]) { const a = parseFloat(c[k]), b = parseFloat(prev[k]); if (a > 0 && b > 0 && a > b) out.push(`+${r1(a - b)}${u}`); }
+  return out;
+}
 // cardio: pick one or more machines, fill in time / kcal / km / level after
 function pickCardio(add) {
   const t = T(), own = (t.machines || []), all = [...MACHINES, ...own];
   const body = dialog(`<h2>${add ? 'Add a machine' : 'Cardio'}</h2><p class="muted small">Pick the machines for today. You fill in minutes and kcal after.</p>
     <div class="chips">${all.map(m => `<label class="chip"><input type="checkbox" name="m" value="${esc(m)}" hidden> ${esc(m)}</label>`).join('')}</div>
+    ${(() => { const ls = all.map(m => [m, lastCardio(m)]).filter(x => x[1]); return ls.length ? `<h3>Last time</h3><ul class="list">${ls.map(([m, x]) => `<li><div class="grow small">${esc(m)}</div><span class="muted small">${esc(cardioTxt(x.c))}${x.date ? ' · ' + fmtDay(x.date) : ''}</span></li>`).join('')}</ul>` : ''; })()}
     <label>Something else</label><input name="other" placeholder="e.g. Spin class">`, f => {
     const ms = [...f.querySelectorAll('[name=m]:checked')].map(x => x.value), o = f.other.value.trim();
     if (o) { ms.push(o); if (!all.includes(o)) (t.machines ||= []).push(o); }
@@ -688,7 +710,7 @@ function liveView() {
     <p class="muted small">${L.items.every(i => i.cardio) ? 'Fill in minutes and kcal from the machine or your watch. You can also add them later in History.' : 'Same as last time? Tap ✓ Same. Something different? Tap Edit sets.'}</p></div>
   ${L.items.map((it, i) => { if (it.cardio) { const last = (T().cardioLast || {})[it.cardio];
       return `<div class="card"><div class="row"><h2 class="grow">${esc(it.cardio)}</h2><button class="mini del ghost" data-rmex="${i}">Remove</button></div>
-      ${last ? `<div class="muted small">Last: ${esc(cardioTxt(last))}</div>` : ''}
+      ${(() => { const lc = lastCardio(it.cardio); return lc ? `<div class="muted small">Last time${lc.date ? ' (' + fmtDay(lc.date) + ')' : ''}: <b>${esc(cardioTxt(lc.c))}</b>. Beat any one of them today.</div>` : last ? `<div class="muted small">Last: ${esc(cardioTxt(last))}</div>` : ''; })()}
       <div class="grid4">${[['min', 'Minutes'], ['kcal', 'kcal'], ['dist', 'km'], ['lvl', 'Level']].map(([k, lab]) => `<div><label>${lab}</label><input data-cv="${i}|${k}" value="${esc(it[k])}" inputmode="decimal"></div>`).join('')}</div></div>`; }
     const e = exById(it.ex) || { name: '?' };
     const easy = liveExCard(it, i); if (easy) return easy;
@@ -715,11 +737,13 @@ function bindLive(v) {
     // ticked sets count; if nothing was ticked, keep every filled-in set
     const anyDone = L.items.some(it => (it.sets || []).some(x => x.done));
     const cardio = L.items.filter(it => it.cardio).map(({ cardio: c, min, kcal, dist, lvl }) => ({ name: c, cardio: true, min, kcal, dist, lvl, sets: [] }));
+    const wins = cardio.map(c => { const p = lastCardio(c.name), b = cardioBetter(c, p && p.c); return b && b.length ? `${c.name}: ${b.join(', ')}` : null; }).filter(Boolean);
     for (const c of cardio) if (c.min || c.kcal) (t.cardioLast ||= {})[c.name] = { min: c.min, kcal: c.kcal, dist: c.dist, lvl: c.lvl };
     const items = L.items.filter(it => !it.cardio).map(it => ({ ex: it.ex, name: (exById(it.ex) || {}).name, sets: it.sets.filter(x => anyDone ? x.done : (x.w || x.r)).map(({ w, r }) => ({ w, r })) })).filter(i => i.sets.length);
     if (!items.length && !cardio.length) { toast('Fill in or tick at least one set'); return; }
     for (const i of items) { const e = exById(i.ex), top = i.sets.reduce((m, x) => (parseFloat(x.w) || 0) >= (parseFloat(m.w) || 0) ? x : m, i.sets[0]); if (e) e.last = { w: top.w, r: top.r }; }
-    t.logs.push({ id: uid(), date: L.date, name: L.name, items: [...cardio, ...items] }); t.live = null; save(); toast('Session saved 💪'); render();
+    t.logs.push({ id: uid(), date: L.date, name: L.name, items: [...cardio, ...items] }); t.live = null; save(); render();
+    if (wins.length) dialog(`<h2>🔥 Better than last time</h2><ul class="list">${wins.map(w => `<li><div class="grow">${esc(w)}</div></li>`).join('')}</ul><p class="muted small">Session saved 💪</p>`, null); else toast('Session saved 💪');
   };
 }
 function exEdit(e) {

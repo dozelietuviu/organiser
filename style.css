@@ -237,3 +237,8 @@ details.fold[open] > summary { margin-bottom: 8px; }
 .plpick { display: flex; flex-wrap: wrap; gap: 4px; }
 .plpick .plant { width: 48px; }
 .plthumb { margin-right: 8px; }
+
+.bottlerow { margin-top: 6px; }
+.bottlebar { display: inline-flex; gap: 2px; }
+.bottlebar i { width: 8px; height: 14px; border: 1.5px solid currentColor; border-radius: 2px; }
+.bottlebar i.on { background: #5ba8ff; }
