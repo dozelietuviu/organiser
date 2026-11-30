@@ -206,11 +206,11 @@ function portionLimit() {
 // on Sat/Sun you plan the coming week, so Plan/Shop open on next week
 const planWeek = () => [0, 6].includes(new Date().getDay()) ? addDays(monday(today()), 7) : monday(today());
 const UI = { tab: 'today', day: today(), food: 'log', home: 'tasks', body: 'body', week: planWeek(), search: '' };
-const TITLES = { goals: 'Goals', train: 'Train', body: 'Body', today: 'Today', log: 'Log', plan: 'Plan', cards: 'Meal cards', tasks: 'Chores', plants: 'Plants', pantry: 'Pantry', shop: 'Shopping', beauty: 'Beauty' };
+const TITLES = { goals: 'Goals', train: 'Train', body: 'Body', today: 'Today', log: 'Log', plan: 'Plan', cards: 'Meal cards', tasks: 'Chores', plants: 'Plants', pantry: 'Pantry', shop: 'Shopping', beauty: 'Beauty', wardrobe: 'Wardrobe' };
 const VIEWS = {}, BIND = {};
 // bottom tabs with sub-pages (the segmented bar at the top): Food = log/plan/cards, Household = chores/pantry/shop
-const SUBTABS = { food: ['log', 'plan', 'cards'], home: ['tasks', 'plants', 'pantry', 'shop'], body: ['body', 'beauty'] };
-const SUB_LABELS = { log: 'Log', plan: 'Plan', cards: 'Cards', tasks: 'Chores', plants: 'Plants', pantry: 'Pantry', shop: 'Shop', body: 'Body', beauty: 'Beauty' };
+const SUBTABS = { food: ['log', 'plan', 'cards'], home: ['tasks', 'plants', 'pantry', 'shop'], body: ['body', 'beauty', 'wardrobe'] };
+const SUB_LABELS = { log: 'Log', plan: 'Plan', cards: 'Cards', tasks: 'Chores', plants: 'Plants', pantry: 'Pantry', shop: 'Shop', body: 'Body', beauty: 'Beauty', wardrobe: 'Wardrobe' };
 function render() {
   applyTheme();
   const sub = SUBTABS[UI.tab], view = sub ? UI[UI.tab] : UI.tab;
@@ -2513,6 +2513,7 @@ function openSettings() {
         const d = blocks[0];
         const tr = blocks.filter(x => x.kind === 'organiser-train');
         if (tr.length) { const r = tr.map(importTrain).reduce((a, x) => ({ ex: a.ex + x.ex, ses: a.ses + x.ses, wk: a.wk + x.wk })); toast(`${r.ex} exercises · ${r.ses} sessions${r.wk ? ` · ${r.wk} days planned` : ''} ✓`); go('train'); return; }
+        if (d.kind === 'organiser-wardrobe' && d.meas) { wardrobeMeas(d.meas); toast('Measurements in ✓'); go('wardrobe'); return; }
         if (d.kind === 'organiser-goals' && d.goals) { const n = mergeGoals(d.goals); toast(n ? `${n} goals added or updated ✓` : 'Those goals are already in'); go('goals'); return; }
         if (d.kind !== 'organiser-body' || !d.body) throw 0; mergeBody(d.body); toast('Body data imported ✓'); } catch { toast('That text didn\'t work. Copy the whole block.'); return false; }
     }, 'Import'); };
@@ -2522,7 +2523,8 @@ function openSettings() {
 // ---------- start ----------
 VIEWS.tasks = choresView; BIND.tasks = v => { bindChores(v); bindChoresPage(v); };
 VIEWS.plants = plantsView; BIND.plants = bindPlants;
-seedChores(); seedPlants(); cardsIntoPantry(); seedBeauty(); beautyWeather(); pxTabs(); fixCardsV1(); prepSetupV1(); seedBody(); pantryGenericV1();
+VIEWS.wardrobe = wardrobeView; BIND.wardrobe = bindWardrobe;
+seedChores(); seedPlants(); seedWardrobe(); cardsIntoPantry(); seedBeauty(); beautyWeather(); pxTabs(); fixCardsV1(); prepSetupV1(); seedBody(); pantryGenericV1();
 // goals made before 'did nothing' existed start counting from today, so their past isn't held against them
 if ((G().list || []).some(g => !g.created)) { G().list.forEach(g => { g.created ||= today(); }); save(); }
 VIEWS.beauty = beautyView; BIND.beauty = bindBeauty;

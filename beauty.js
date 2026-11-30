@@ -12,7 +12,7 @@
 'use strict';
 
 const BEA = () => { const b = S.beauty ||= {}; for (const [k, v] of Object.entries({ steps: [], done: {}, skin: {}, products: [], hair: { colours: [], checks: [], start: 42, lead: 7 }, wx: null })) b[k] ||= v; return b; };
-const WX_URL = 'https://api.open-meteo.com/v1/forecast?latitude=54.69&longitude=25.28&daily=temperature_2m_max,temperature_2m_min,uv_index_max&current=relative_humidity_2m&timezone=Europe%2FVilnius&forecast_days=1';
+const WX_URL = 'https://api.open-meteo.com/v1/forecast?latitude=54.69&longitude=25.28&daily=temperature_2m_max,temperature_2m_min,uv_index_max,precipitation_sum,weather_code&current=relative_humidity_2m&timezone=Europe%2FVilnius&forecast_days=1';
 // weather rules a step can have; each with the offline (season) fallback, months 1-12
 const WX_RULES = {
   '': ['Always', () => true],
@@ -67,7 +67,7 @@ async function beautyWeather() {
   const b = BEA(); if (b.wx && b.wx.d === today()) return;
   try {
     const r = await fetch(WX_URL); if (!r.ok) return; const j = await r.json();
-    b.wx = { d: today(), tmax: j.daily.temperature_2m_max[0], tmin: j.daily.temperature_2m_min[0], uv: j.daily.uv_index_max[0], rh: j.current.relative_humidity_2m };
+    b.wx = { d: today(), tmax: j.daily.temperature_2m_max[0], tmin: j.daily.temperature_2m_min[0], uv: j.daily.uv_index_max[0], rh: j.current.relative_humidity_2m, pr: (j.daily.precipitation_sum || [])[0], code: (j.daily.weather_code || [])[0] };
     save(); if (UI.tab === 'body' || UI.tab === 'today') render();
   } catch (e) { /* offline: the season fallback is used */ }
 }
