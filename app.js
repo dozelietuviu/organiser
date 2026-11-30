@@ -1286,25 +1286,37 @@ function scoopRow(d) {
   const slot = x => `<span class="scoop ${x.at ? 'done' : x.started ? 'poop' : 'later'}" title="${x.l}${x.at ? ' scooped ' + x.at : ''}">${x.at ? pxSvg(PX_TABS.bag, 'pxi') : x.started ? pxSvg(PX_ICONS['💩'], 'pxi') : '<span class="muted small">' + String(x.a).padStart(2, '0') + ':00</span>'}</span>`;
   return `<div class="row scooprow"><div class="grow small"><span class="muted">Litter</span> ${st.map(slot).join('')}</div>${todo ? `<button class="mini primary" data-scoop="${todo.k}">Poop was scooped</button>` : ''}</div>`;
 }
+// cat meals: half a packet in the morning (from 07:00) and half in the evening (from 20:00). She cries while a
+// started meal isn't given, like the litter poops. ＋1 still adds a whole extra packet any time.
+const CAT_MEALS = [['am', 'Morning', 7], ['pm', 'Evening', 20]];
+function catMealState(d) {
+  const m = ((S.day[d] || {}).catMeals) || {}, h = d !== today() ? 24 : new Date().getHours() + (today() !== calToday() ? 24 : 0);
+  return CAT_MEALS.map(([k, l, a]) => ({ k, l, a, at: m[k], started: h >= a }));
+}
+const catHungry = d => !onHoliday(d) && catMealState(d).some(x => x.started && !x.at);
+function catFeed(d, k, n) {
+  const dd = S.day[d] ||= {}, f = catFood(), p = f && S.pantry[f.id];
+  if (k === 'undo') { const last = (dd.catLog || []).pop(); if (!last) return; if (last.k !== 'extra') delete (dd.catMeals || {})[last.k]; n = -last.n; dd.catFed = Math.max(0, r1((dd.catFed || 0) + n)); if (p && p.qty != null) { p.qty = r1(p.qty + (last.took ?? last.n)); p.have = p.qty > 0; } save(); render(); return; }
+  else { (dd.catLog ||= []).push({ k, n, took: p && p.qty != null ? Math.min(n, p.qty) : n, at: new Date().toTimeString().slice(0, 5) }); if (k !== 'extra') (dd.catMeals ||= {})[k] = new Date().toTimeString().slice(0, 5); }
+  dd.catFed = Math.max(0, r1((dd.catFed || 0) + n));
+  if (p && p.qty != null) { p.qty = Math.max(0, r1(p.qty - n)); p.have = p.qty > 0; }
+  save(); render();
+}
 function catCard(d) {
   if (onHoliday(d)) return catHotelCard(d);
-  const f = catFood(), fed = (S.day[d] || {}).catFed || 0, left = f && S.pantry[f.id] ? pantryQty(f.id) : null;
-  const low = left != null && left <= CAT_LOW;
-  return `<div class="card cat ${fed ? 'fed' : ''}"><div class="row"><span class="cathead">${fed ? pxSvg(PX_TABS.catface, 'pxcathead') : `<span class="catcry">${pxSvg(PX_TABS.catcry1, 'pxcathead f1')}${pxSvg(PX_TABS.catcry2, 'pxcathead f2')}</span>`}</span>
-    <div class="grow"><div class="h">${fed ? 'Cat is fed ✓' : 'Did you feed the cat?'}</div>
-      <div class="muted small">${left == null ? 'Add wet cat food to the pantry to count it' : `${left === Infinity ? '' : r0(left)} wet food left`}${fed > 1 ? ` · fed ${fed}× today` : ''}</div></div>
-    ${fed ? `<button class="mini" data-cat="1" title="Fed again">+1</button><button class="mini ghost" data-cat="-1">Undo</button>` : `<button class="primary" data-cat="1">Fed</button>`}</div>
+  const f = catFood(), dd = S.day[d] || {}, fed = dd.catFed || 0, left = f && S.pantry[f.id] ? pantryQty(f.id) : null;
+  const low = left != null && left <= CAT_LOW, st = catMealState(d), todo = st.find(x => x.started && !x.at), hungry = !!todo, extra = (dd.catLog || []).filter(x => x.k === 'extra').length;
+  const slot = x => `<span class="scoop ${x.at ? 'done' : x.started ? 'poop' : 'later'}" title="${x.l}${x.at ? ' fed ' + x.at : ''}">${x.at ? '🍽️' : x.started ? '😿' : '<span class="muted small">' + String(x.a).padStart(2, '0') + ':00</span>'}</span>`;
+  return `<div class="card cat ${hungry ? '' : 'fed'}"><div class="row"><span class="cathead">${!hungry ? pxSvg(PX_TABS.catface, 'pxcathead') : `<span class="catcry">${pxSvg(PX_TABS.catcry1, 'pxcathead f1')}${pxSvg(PX_TABS.catcry2, 'pxcathead f2')}</span>`}</span>
+    <div class="grow"><div class="h">${hungry ? `${todo.l} food time!` : st.every(x => x.at) ? 'Cat is fed for today ✓' : st[0].at ? 'Breakfast done ✓' : 'Cat is fine'}</div>
+      <div class="muted small">${left == null ? 'Add wet cat food to the pantry to count it' : `${left === Infinity ? '' : r1(left)} wet food left`}${fed ? ` · ${r1(fed)} packet${fed === 1 ? '' : 's'} today` : ''}${extra ? ` (${extra} extra)` : ''}</div></div>
+    ${(dd.catLog || []).length ? '<button class="mini ghost" data-catf="undo">Undo</button>' : ''}</div>
+    <div class="row scooprow"><div class="grow small"><span class="muted">Food ½</span> ${st.map(slot).join('')}</div>${todo ? `<button class="mini primary" data-catf="${todo.k}">Fed ½</button>` : ''}<button class="mini" data-catf="extra" title="A whole extra packet">＋1</button></div>
     ${scoopRow(d)}
-    ${low ? `<div class="note warn sm">Only ${r0(left)} wet food left. <button class="mini" id="catShop">Add to shopping</button></div>` : ''}</div>`;
+    ${low ? `<div class="note warn sm">Only ${r1(left)} wet food left. <button class="mini" id="catShop">Add to shopping</button></div>` : ''}</div>`;
 }
 function bindCat(v, d) {
-  $$('[data-cat]', v).forEach(b => b.onclick = () => {
-    const n = +b.dataset.cat, dd = S.day[d] ||= {}, f = catFood();
-    dd.catFed = Math.max(0, (dd.catFed || 0) + n);
-    const p = f && S.pantry[f.id];
-    if (p && p.qty != null) { p.qty = Math.max(0, p.qty - n); p.have = p.qty > 0; }
-    save(); render();
-  });
+  $$('[data-catf]', v).forEach(b => b.onclick = () => { const k = b.dataset.catf; catFeed(d, k, k === 'extra' ? 1 : .5); if (k === 'am' || k === 'pm') toast('Nom nom ✓ half a packet'); });
   $$('[data-scoop]', v).forEach(b => b.onclick = () => { const dd = S.day[d] ||= {}; (dd.scoop ||= {})[b.dataset.scoop] = new Date().toTimeString().slice(0, 5); save(); render(); toast('Bagged ✓ Fresh litter, happy cat'); });
   const cs = $('#catShop', v); if (cs) cs.onclick = () => { const f = catFood(); S.extras ||= []; if (!S.extras.some(x => x.key === f.key)) S.extras.push({ id: uid(), key: f.key, name: sn(f), qty: 1, cat: f.cat || 'Cat', price: f.price || 0 }); save(); toast('On the shopping list ✓'); render(); };
 }

@@ -144,13 +144,13 @@ function statusBars(d = today()) {
 function petMood(bars) {
   const v = k => (bars.find(b => b[0] === k) || [])[2], h = new Date().getHours(), d = today();
   const vals = bars.map(b => b[2]).filter(x => x != null), score = (vals.length ? vals.reduce((a, x) => a + x, 0) / vals.length : .6) - Math.min(.2, goalsInTrouble() * .08);
-  const catUnfed = dayStarted() && !onHoliday() && h >= 7 && !((S.day[d] || {}).catFed) ? 1 : 0; // the cat's breakfast counts like a poop until she's fed
+  const catUnfed = dayStarted() && !onHoliday() && h >= 7 && (typeof catHungry === 'function' ? catHungry(d) : !((S.day[d] || {}).catFed)) ? 1 : 0; // a started cat meal (07:00 / 20:00) counts like a poop until she's fed
   const poops = Math.min(3, (v('home') != null && v('home') < .5 ? (v('home') < .2 ? 2 : 1) : 0) + (typeof scoopsMissed === 'function' ? scoopsMissed(d) : 0) + catUnfed), pick = k => PET_SAY[k][(new Date().getDate() + h) % PET_SAY[k].length];
   const leaf = !(dayStarted() && h >= 11 && v('thirsty') != null && v('thirsty') < .4);
   const sym = ((S.body || {}).sym || {})[d] || {}, mood = typeof moodOf === 'function' ? moodOf(sym) : '', fc = S.body ? (moodForecast(d) || []).map(m => m.k) : [];
   const bar = k => bars.find(b => b[0] === k) || [], low = bars.filter(b => b[2] != null && b[2] < .6).sort((a, b) => a[2] - b[2]);
   const help = m => { const l = low.filter(b => b[0] !== ({ thirsty: 'thirsty', hungry: 'hungry', sad: 'happy', sleepy: 'energy' })[m]); return l.length ? ' What helps most: ' + l.slice(0, 2).map(b => `${b[1].toLowerCase()} (${b[4]})`).join(', then ') + '.' : ''; };
-  const poo = poops ? ' The poops: ' + [catUnfed && 'the cat hasn\'t had breakfast', typeof scoopsMissed === 'function' && scoopsMissed(d) && 'the litter needs scooping', v('home') != null && v('home') < .5 && 'chores are piling up'].filter(Boolean).join(', ') + '.' : '';
+  const poo = poops ? ' The poops: ' + [catUnfed && 'the cat is waiting for her food', typeof scoopsMissed === 'function' && scoopsMissed(d) && 'the litter needs scooping', v('home') != null && v('home') < .5 && 'chores are piling up'].filter(Boolean).join(', ') + '.' : '';
   const r = (m, say, why = '') => [m, say || pick(m), poops, leaf, why + (['happy', 'glow', 'proud', 'asleep', 'holiday'].includes(m) ? '' : help(m)) + poo];
   if (onHoliday()) return [dayStarted() ? 'holiday' : 'asleep', dayStarted() ? pick('holiday') : pick('asleep'), 0, true, 'You\'re on holiday, so I am too. No chores, no guilt.'];
   if (!dayStarted()) return r('asleep', 0, 'I\'m asleep until you tap I\'m up.');                                  // after Good night, until I'm up
