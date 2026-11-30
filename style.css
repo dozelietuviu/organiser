@@ -261,3 +261,9 @@ details.fold[open] > summary { margin-bottom: 8px; }
 .wst.have { background: #1f6f4f; color: #fff; border: none; }
 .wst.replace { background: #b0573e; color: #fff; border: none; }
 .wgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+.wcnt { min-width: 34px; text-align: center; font-size: 1.1rem; }
+.wtrend { display: block; width: 100%; text-align: left; background: none; border: 1px solid rgba(255,255,255,.15); border-radius: 10px; padding: 8px 10px; margin: 8px 0; }
+.wtrend .wpal { margin: 6px 0 0; }
+.wtrend .wsw { width: 30px; height: 30px; display: inline-block; }
+.wic { filter: drop-shadow(0 0 .6px rgba(255,255,255,.35)); }
+.wic.dk { filter: drop-shadow(0 0 .7px rgba(255,240,220,.75)); }

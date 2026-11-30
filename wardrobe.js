@@ -5,11 +5,17 @@ const WD = () => (S.wardrobe ||= { items: [], pal: { winter: [], spring: [], sum
 
 // named colours (no grey on purpose)
 const WCOL = {
-  black: '#141414', white: '#fafafa', ivory: '#fff6e0', cream: '#efe3c8', camel: '#c19a6b', brown: '#6b4423', chocolate: '#3d2314',
-  navy: '#1d2a4d', denim: '#3a5a8c', burgundy: '#7a1f2b', forest: '#1f4d34', rust: '#a8481f', olive: '#6b6b2a', mustard: '#c9a227',
-  emerald: '#0f7a55', royal: '#2747a8', red: '#c8102e', fuchsia: '#c2187a', plum: '#6e3a5e', teal: '#136f6f', sage: '#9caf88',
-  coral: '#ff7f6a', peach: '#ffb38a', pink: '#f4a7b9', rose: '#c97b84', lavender: '#b7a6d9', powder: '#a9c7e3', aqua: '#3cc6c6',
-  gold: '#d4a017', pearl: '#f3ecdf', tartan: '#1f4d34'
+  black: '#121212', white: '#fbfbf8', egret: '#f3ede1', ivory: '#fff6e0', cream: '#f1e4c6', camel: '#c99a5e', toffee: '#94603a', brown: '#74431f', chocolate: '#4a2817', espresso: '#33201a',
+  midnight: '#18203f', navy: '#1f3266', denim: '#3a62a8', cobalt: '#1f4fd1', burgundy: '#8e1b3a', merlot: '#6e1028', plum: '#7a2a6b', forest: '#1d6a45', emerald: '#0b8a5a', moss: '#617d34',
+  olive: '#6f7a2c', pistachio: '#b7d49c', rust: '#b8521f', clay: '#c4694c', mustard: '#d4a52a', teal: '#0f7f86', red: '#d0132e', tomato: '#e2402c', fuchsia: '#d1247f',
+  sage: '#a3b88e', coral: '#ff7f6a', peach: '#ffb38a', pink: '#f2b8c6', rose: '#cf7f8c', lavender: '#b9a6e0', powder: '#a9c9ec', aqua: '#3cc6c6',
+  gold: '#d9a521', pearl: '#f3ecdf', tartan: '#1d6a45'
+};
+// AW 2025/26 runway colours (Pantone NYFW AW26, Marie Claire, Woman & Home, Who What Wear), as 3 neutrals + 3 accents
+const TREND_PALS = {
+  'Midnight & berry': ['midnight', 'egret', 'espresso', 'merlot', 'cobalt', 'fuchsia'],
+  'Chocolate & moss': ['espresso', 'egret', 'camel', 'moss', 'plum', 'tomato'],
+  'Navy & pop': ['navy', 'egret', 'toffee', 'pink', 'pistachio', 'teal']
 };
 const colHex = c => WCOL[c] || '#c19a6b';
 const SEASONS = ['winter', 'spring', 'summer', 'autumn'];
@@ -37,11 +43,13 @@ const WICON = {
   bra: ['..........', '..o....o..', '..o....o..', '.oo....oo.', 'o##o..o##o', 'o###oo###o', 'o###oo###o', 'oooooooooo', '..........', '..........'],
   sock: ['...oooo...', '...o##o...', '...o##o...', '...o##o...', '...o##o...', '...o##o...', '...o##ooo.', '...o####o.', '...ooooo..', '..........']
 };
+const edge = h => { const n = parseInt(h.slice(1), 16), rgb = [n >> 16, n >> 8 & 255, n & 255], L = (rgb[0] * .3 + rgb[1] * .59 + rgb[2] * .11) / 255;
+  const k = L < .3 ? .45 : -.28; return '#' + rgb.map(v => Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)).toString(16).padStart(2, '0')).join(''); };
 function wIcon(kind, col, cls = 'wic') {
   const rows = WICON[(WKINDS[kind] || WKINDS.top)[2]] || WICON.tee, c = col === 'tartan' ? null : colHex(col); let p = { '#': '', o: '' };
   rows.forEach((r, y) => [...r].forEach((ch, x) => { if (p[ch] !== undefined) p[ch] += `M${x} ${y}h1v1h-1z`; }));
   const fill = col === 'tartan' ? 'url(#tartan)' : c;
-  return `<svg class="${cls}" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true">${col === 'tartan' ? '<defs><pattern id="tartan" width="2" height="2" patternUnits="userSpaceOnUse"><rect width="2" height="2" fill="#1f4d34"/><rect width="1" height="2" fill="#7a1f2b"/></pattern></defs>' : ''}<path d="${p['#']}" fill="${fill}"/><path d="${p.o}" fill="#d8ccb4"/></svg>`;
+  return `<svg class="${cls}${c && edge(c) > c ? ' dk' : ''}" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true">${col === 'tartan' ? '<defs><pattern id="tartan" width="2" height="2" patternUnits="userSpaceOnUse"><rect width="2" height="2" fill="#1d6a45"/><rect width="1" height="2" fill="#8e1b3a"/></pattern></defs>' : ''}<path d="${p['#']}" fill="${fill}"/><path d="${p.o}" fill="${c || '#1d6a45'}"/></svg>`;
 }
 
 // kind: [label, category, icon, outfit slot]
@@ -68,7 +76,26 @@ const KIND_WASH = { jeans: 4, tights: 1, thermtop: 2, thermleg: 2, hoodie: 3, ro
 const wCat = it => (WKINDS[it.kind] || WKINDS.top)[1];
 const wRep = it => KIND_REP[it.kind] || WCATS[wCat(it)][1];
 const wWash = it => KIND_WASH[it.kind] ?? WCATS[wCat(it)][2];
-const owned = it => it.st === 'have' || it.st === 'replace';
+const isMulti = it => (it.qty || 0) > 1;
+const owned = it => isMulti(it) ? (it.own || 0) + (it.out || 0) > 0 : it.st === 'have' || it.st === 'replace';
+const multiSt = it => (it.out || 0) > 0 ? 'replace' : (it.own || 0) < it.qty ? 'need' : 'have';
+const pillTxt = it => isMulti(it) ? `${it.own || 0}/${it.qty}${it.out ? ' · ' + it.out + ' old' : ''}` : it.st;
+function countsDialog(it) {
+  const f = [['own', 'Good ones I have'], ['out', 'Worn out (to replace)'], ['qty', 'How many I want']];
+  const body = dialog(`<h2>${esc(it.name)}</h2>${f.map(([k, l]) => `<div class="row" style="margin:8px 0"><div class="grow">${l}</div><button class="mini" data-cn="${k}|-1">−</button><b class="wcnt" id="wc_${k}">${it[k] || 0}</b><button class="mini" data-cn="${k}|1">＋</button></div>`).join('')}
+    <p class="muted small" id="wcNeed"></p><p class="muted xs">Bought replacements? Lower "worn out" and raise "good ones".</p>`, () => { Object.assign(it, v); it.st = multiSt(it); if (!it.got && v.own) it.got = today().slice(0, 7); }, 'Save');
+  const v = { own: it.own || 0, out: it.out || 0, qty: it.qty };
+  const show = () => { for (const k in v) $('#wc_' + k, body).textContent = v[k]; const n = Math.max(0, v.qty - v.own); $('#wcNeed', body).textContent = n ? `To get: ${n}${v.out ? ` (${v.out} of them replace worn-out ones)` : ''}` : 'All set ✓'; };
+  $$('[data-cn]', body).forEach(b => b.onclick = e => { e.preventDefault(); const [k, d] = b.dataset.cn.split('|'); v[k] = Math.max(k === 'qty' ? 2 : 0, v[k] + +d); show(); }); show();
+}
+// one-time: "Underwear ×10" → counted item
+function wardrobeCountsV1() {
+  const w = WD(); if (w.countsV1) return;
+  for (const it of w.items || []) { const m = /\s*×(\d+)$/.exec(it.name); if (m && +m[1] > 1) { it.qty = +m[1]; it.name = it.name.replace(m[0], ''); it.own = it.st === 'have' ? it.qty : 0; it.out = it.st === 'replace' ? it.qty : 0; it.st = multiSt(it); } }
+  // the old default palette goes to the clearer trend one
+  if ((w.pal.winter || []).join() === 'black,cream,brown,burgundy,forest,rust') w.pal.winter = ['black', 'egret', 'espresso', 'merlot', 'forest', 'cobalt'];
+  w.countsV1 = 1; save();
+}
 
 // suggested winter capsule (all start as "need"; she flags what she has)
 const WD_SEED = [
@@ -79,14 +106,14 @@ const WD_SEED = [
   ['Knit dress, knee length', 'dress', 'burgundy'],
   ['Knee-high boots', 'tallboot', 'black'], ['Waterproof ankle boots', 'wpboot', 'brown'], ['Snow boots', 'snowboot', 'black'], ['Everyday trainers', 'trainer', 'white'],
   ['Wool scarf', 'scarf', 'burgundy'], ['Beanie', 'beanie', 'cream'], ['Gloves', 'gloves', 'brown'], ['Bag', 'bag', 'black'], ['Gold or pearl jewellery', 'jewel', 'gold'],
-  ['Underwear ×10', 'under', 'black'], ['Bras ×3', 'bra', 'black'], ['Fleece-lined tights ×3', 'tights', 'black'], ['Thermal leggings ×2', 'thermleg', 'black'], ['Thermal tops ×2', 'thermtop', 'cream'], ['Wool socks ×6', 'socks', 'cream'],
-  ['Sports bras ×3', 'sbra', 'black'], ['Leggings ×3', 'leggings', 'black'], ['Gym tops ×3', 'gymtop', 'black'], ['Gym trainers', 'gymshoe', 'white'], ['Hoodie', 'hoodie', 'forest'],
+  ['Underwear', 'under', 'black', 10], ['Bras', 'bra', 'black', 3], ['Fleece-lined tights', 'tights', 'black', 3], ['Thermal leggings', 'thermleg', 'black', 2], ['Thermal tops', 'thermtop', 'cream', 2], ['Wool socks', 'socks', 'cream', 6],
+  ['Sports bras', 'sbra', 'black', 3], ['Leggings', 'leggings', 'black', 3], ['Gym tops', 'gymtop', 'black', 3], ['Gym trainers', 'gymshoe', 'white'], ['Hoodie', 'hoodie', 'forest'],
   ['Silk robe', 'robe', 'burgundy'], ['Silk lounge set', 'lounge', 'cream']
 ];
 function seedWardrobe() {
   const w = WD(); if (w.seeded) return;
-  w.items = WD_SEED.map(([name, kind, col]) => ({ id: uid(), name, kind, col, seasons: ['winter'], st: 'need', w: [] }));
-  w.pal = { winter: ['black', 'cream', 'brown', 'burgundy', 'forest', 'rust'], spring: [], summer: [], autumn: [] };
+  w.items = WD_SEED.map(([name, kind, col, qty]) => ({ id: uid(), name, kind, col, seasons: ['winter'], st: 'need', w: [], ...(qty ? { qty, own: 0, out: 0 } : {}) }));
+  w.countsV1 = 1; w.pal = { winter: ['black', 'egret', 'espresso', 'merlot', 'forest', 'cobalt'], spring: [], summer: [], autumn: [] };
   w.start = today(); w.measAsk = 1; w.seeded = 1;
   // start from the waist/hips already logged in Body (on this phone only)
   const b = B(), ks = Object.keys(b.meas || {}).sort(), lm = ks.length ? b.meas[ks[ks.length - 1]] : null;
@@ -226,7 +253,8 @@ function swatchDialog(season, i) {
   $$('[data-col]', body).forEach(b => b.onclick = e => { e.preventDefault(); pal[i] = b.dataset.col; save(); closeDlg(); render(); });
   $('#wsClear', body).onclick = e => { e.preventDefault(); pal[i] = null; save(); closeDlg(); render(); };
 }
-const offPalette = it => { const pal = (WD().pal[seasonNow()] || []).filter(Boolean); return pal.length && (it.seasons || []).includes(seasonNow()) && !['gold', 'pearl', 'tartan', 'denim'].includes(it.col) && !pal.includes(it.col); };
+const COL_FAMILY = { black: 'dark', midnight: 'dark', navy: 'dark', espresso: 'brown', chocolate: 'brown', brown: 'brown', toffee: 'brown', camel: 'brown', white: 'light', egret: 'light', ivory: 'light', cream: 'light', pearl: 'light', burgundy: 'berry', merlot: 'berry', plum: 'berry', forest: 'green', emerald: 'green', moss: 'green', olive: 'green' };
+const offPalette = it => { const pal = (WD().pal[seasonNow()] || []).filter(Boolean); return pal.length && (it.seasons || []).includes(seasonNow()) && !['gold', 'pearl', 'tartan', 'denim'].includes(it.col) && !pal.includes(it.col) && !(COL_FAMILY[it.col] && pal.some(p => COL_FAMILY[p] === COL_FAMILY[it.col])); };
 
 // ---- item editor ----
 function itemDialog(it) {
@@ -235,9 +263,10 @@ function itemDialog(it) {
     ${isNew ? '' : `<p class="muted small">${(it.w || []).length} wears${lastWorn(it) ? ' · last ' + fmtDay(lastWorn(it)) : ''}${isDirty(it) ? ' · in the wash' : ''}${replaceBy(it) ? ' · replace by ' + replaceBy(it).slice(0, 7) : ''}</p>`}
     <label>Name</label><input name="name" value="${esc(it.name || '')}" placeholder="e.g. Cream chunky jumper">
     <label>Type</label><select name="kind">${Object.entries(WKINDS).map(([k, v]) => `<option value="${k}" ${k === it.kind ? 'selected' : ''}>${v[0]} (${WCATS[v[1]][0]})</option>`).join('')}</select>
-    <label>Colour</label><div class="wpick">${Object.keys(WCOL).map(c => `<button class="wsw ${c === it.col ? 'on' : ''}" data-col="${c}" style="background:${c === 'tartan' ? 'repeating-linear-gradient(90deg,#1f4d34 0 4px,#7a1f2b 4px 8px)' : WCOL[c]}" title="${c}"></button>`).join('')}</div>
+    <label>Colour</label><div class="wpick">${Object.keys(WCOL).map(c => `<button class="wsw ${c === it.col ? 'on' : ''}" data-col="${c}" style="background:${c === 'tartan' ? 'repeating-linear-gradient(90deg,#1d6a45 0 4px,#8e1b3a 4px 8px)' : WCOL[c]}" title="${c}"></button>`).join('')}</div>
     <label>Seasons</label><div class="chips">${SEASONS.map(s => `<label class="chip ${(it.seasons || []).includes(s) ? 'on' : ''}"><input type="checkbox" name="se" value="${s}" ${(it.seasons || []).includes(s) ? 'checked' : ''} hidden> ${SEASON_ICON[s]} ${s}</label>`).join('')}</div>
-    <label>Status</label><select name="st">${[['have', 'I have it'], ['replace', 'Have it, needs replacing'], ['need', 'Need to get']].map(([k, l]) => `<option value="${k}" ${k === it.st ? 'selected' : ''}>${l}</option>`).join('')}</select>
+    <label>How many (1 for a single piece)</label><input name="qty" inputmode="numeric" value="${it.qty || 1}">
+    <div ${isMulti(it) ? 'hidden' : ''}><label>Status</label><select name="st">${[['have', 'I have it'], ['replace', 'Have it, needs replacing'], ['need', 'Need to get']].map(([k, l]) => `<option value="${k}" ${k === it.st ? 'selected' : ''}>${l}</option>`).join('')}</select></div>${isMulti(it) ? `<p class="small">Have ${it.own || 0} of ${it.qty}${it.out ? `, ${it.out} worn out` : ''}. <button class="mini" id="wiCnt">Change counts</button></p>` : ''}
     <label>Bought (month)</label><input name="got" type="month" value="${esc(it.got || '')}">
     ${isNew ? '' : `<label>Fit</label><select name="fit">${[['', 'Fits'], ['check', 'Check the fit'], ['big', 'Too big now']].map(([k, l]) => `<option value="${k}" ${k === (it.fit || '') ? 'selected' : ''}>${l}</option>`).join('')}</select>
     <div class="row wrap gap" style="margin-top:10px"><button class="mini" id="wiWore">Wore it today</button>${(it.w || []).length ? '<button class="mini ghost" id="wiUnwear">Remove last wear</button>' : ''}<button class="del mini" id="wiDel">Delete</button></div>`}`, f => {
@@ -245,9 +274,12 @@ function itemDialog(it) {
     const o = isNew ? { id: uid(), w: [] } : it, st = f.st.value;
     Object.assign(o, { name, kind: f.kind.value, col, seasons: $$('input[name=se]:checked', f).map(x => x.value), st, got: f.got.value || '' });
     if (f.fit) { o.fit = f.fit.value || null; if (o.fit === 'big' && o.st === 'have') o.st = 'replace'; }
+    const q = Math.max(1, Math.round(num(f.qty.value) || 1));
+    if (q > 1) { if (!isMulti(o)) { o.own = st === 'need' ? 0 : q; o.out = st === 'replace' ? 1 : 0; } o.qty = q; o.own = Math.min(o.own, q); o.st = multiSt(o); } else if (isMulti(o)) { o.qty = 1; delete o.own; delete o.out; }
     if (isNew) w.items.push(o);
   });
   let col = it.col || 'black';
+  const wc = $('#wiCnt', body); if (wc) wc.onclick = e => { e.preventDefault(); countsDialog(it); };
   $$('[data-col]', body).forEach(b => b.onclick = e => { e.preventDefault(); col = b.dataset.col; $$('[data-col]', body).forEach(x => x.classList.toggle('on', x === b)); });
   $$('.chip input', body).forEach(i => i.onchange = () => i.parentElement.classList.toggle('on', i.checked));
   const wo = $('#wiWore', body); if (wo) wo.onclick = e => { e.preventDefault(); wearIt(it, today()); save(); closeDlg(); render(); toast('Wear logged ✓'); };
@@ -263,7 +295,7 @@ function wardrobeView() {
   const soon = w.items.filter(it => it.st === 'replace' || (it.st === 'have' && replaceBy(it) && replaceBy(it) <= addDays(today(), 31)));
   const fit = w.items.filter(it => owned(it) && it.fit === 'check');
   const never = daysBetween(w.start || today(), today()) >= 60 ? w.items.filter(it => it.st === 'have' && !(it.w || []).some(d => d > addDays(today(), -60)) && (!it.got || it.got + '-01' < addDays(today(), -60))) : [];
-  const row = it => `<li data-witem="${it.id}">${wIcon(it.kind, it.col)}<div class="grow small">${esc(it.name)}<div class="muted xs">${[(it.w || []).length ? (it.w.length + ' wear' + (it.w.length > 1 ? 's' : '')) : '', isDirty(it) ? '🧺 in the wash' : '', it.fit === 'check' ? '📏 check fit' : '', offPalette(it) ? 'off palette' : '', replaceBy(it) && it.st === 'have' ? 'replace ' + replaceBy(it).slice(0, 7) : ''].filter(Boolean).join(' · ')}</div></div><button class="wst ${it.st}" data-wst="${it.id}">${it.st}</button></li>`;
+  const row = it => `<li data-witem="${it.id}">${wIcon(it.kind, it.col)}<div class="grow small">${esc(it.name)}<div class="muted xs">${[(it.w || []).length ? (it.w.length + ' wear' + (it.w.length > 1 ? 's' : '')) : '', isDirty(it) ? '🧺 in the wash' : '', it.fit === 'check' ? '📏 check fit' : '', offPalette(it) ? 'off palette' : '', replaceBy(it) && it.st === 'have' ? 'replace ' + replaceBy(it).slice(0, 7) : ''].filter(Boolean).join(' · ')}</div></div><button class="wst ${it.st}" data-wst="${it.id}">${pillTxt(it)}</button></li>`;
   const shown = w.items.filter(it => flt === 'all' || it.st === flt), cats = Object.keys(WCATS).filter(c => shown.some(it => wCat(it) === c));
   const cnt = k => w.items.filter(it => it.st === k).length, m = w.meas || {};
   return `${md ? `<div class="note warn"><div class="row"><div class="grow small">📏 ${esc(md)}</div><button class="mini primary" id="wMeas1">Measure</button></div></div>` : ''}
@@ -271,14 +303,14 @@ function wardrobeView() {
     ${soon.length ? `<div class="card"><h2>Replace soon <span class="muted small">${soon.length}</span></h2><ul class="list wlist">${soon.map(row).join('')}</ul></div>` : ''}
     ${fit.length ? `<div class="card"><h2>Check the fit <span class="muted small">${fit.length}</span></h2><p class="muted small">You dropped a size. Try these on: tap one and set Fit.</p><ul class="list wlist">${fit.map(row).join('')}</ul></div>` : ''}
     ${never.length ? `<div class="card"><h2>Not worn in 60 days</h2><p class="muted small">Wear it this week, or let it go.</p><ul class="list wlist">${never.map(row).join('')}</ul></div>` : ''}
-    <div class="card"><div class="row"><h2 class="grow">Colours</h2><button class="mini" id="wQuiz">🎨 Quiz</button></div>
+    <div class="card"><div class="row"><h2 class="grow">Colours</h2><button class="mini" id="wTrend">✨ Trends</button><button class="mini" id="wQuiz">🎨 Quiz</button></div>
       <div class="seg small">${SEASONS.map(s => `<button data-wseason="${s}" class="${s === ps ? 'on' : ''}">${SEASON_ICON[s]} ${s}</button>`).join('')}</div>
       <div class="wpal">${[0, 1, 2, 3, 4, 5].map(i => `<button class="wsw ${i > 2 ? 'acc' : ''} ${pal[i] ? '' : 'empty'}" data-wsw="${i}" ${pal[i] ? `style="background:${colHex(pal[i])}"` : ''} title="${pal[i] || 'empty'}">${pal[i] ? '' : '+'}</button>`).join('')}</div>
       <p class="muted xs">3 neutrals + 3 accents${w.quiz ? ` · quiz said ${esc(w.quiz.r)}` : ''}. High contrast, no grey, no patterns (the tartan skirt is the exception).</p></div>
     <div class="card"><div class="row"><h2 class="grow">Clothes</h2><button class="mini" id="wAdd">+ Piece</button></div>
       <div class="seg small">${[['all', 'All ' + w.items.length], ['have', 'Have ' + cnt('have')], ['need', 'Need ' + cnt('need')], ['replace', 'Replace ' + cnt('replace')]].map(([k, l]) => `<button data-wflt="${k}" class="${flt === k ? 'on' : ''}">${l}</button>`).join('')}</div>
       ${cats.map(c => `<h3>${WCATS[c][0]}</h3><ul class="list wlist">${shown.filter(it => wCat(it) === c).map(row).join('')}</ul>`).join('') || '<p class="muted small">Nothing here.</p>'}
-      <p class="muted xs">Tap the pill to flip need → have → replace. Tap a piece for colour, seasons, bought date and wears.</p></div>
+      <p class="muted xs">Tap the pill to flip need → have → replace (for packs like underwear it opens the counts). Tap a piece for colour, seasons, bought date and wears.</p></div>
     <div class="card"><details><summary><b>Measurements</b> <span class="muted small">${m.d ? fmtDay(m.d) : 'not yet'}${euSize(m) ? ' · about EU ' + euSize(m) : ''}</span></summary>
       <ul class="list">${MEAS_F.filter(([k]) => m[k]).map(([k, l, u]) => `<li><div class="grow small">${l}</div><span class="small">${esc(m[k])} ${u === 'cm' ? 'cm' : ''}</span></li>`).join('') || '<li class="muted small">No measurements yet.</li>'}</ul>
       <button class="mini" id="wMeas">📏 Measure again</button><p class="muted xs">Stays on this phone only. It asks again when you drop about 4 kg.</p></details></div>`;
@@ -286,7 +318,7 @@ function wardrobeView() {
 function bindWardrobe(v) {
   const w = WD(), byId = id => w.items.find(i => i.id === id);
   $$('[data-witem]', v).forEach(li => li.onclick = () => itemDialog(byId(li.dataset.witem)));
-  $$('[data-wst]', v).forEach(b => b.onclick = e => { e.stopPropagation(); const it = byId(b.dataset.wst); it.st = ST_NEXT[it.st] || 'have'; save(); render(); });
+  $$('[data-wst]', v).forEach(b => b.onclick = e => { e.stopPropagation(); const it = byId(b.dataset.wst); if (isMulti(it)) return countsDialog(it); it.st = ST_NEXT[it.st] || 'have'; save(); render(); });
   $$('[data-wflt]', v).forEach(b => b.onclick = () => { UI.wFilter = b.dataset.wflt; render(); });
   $$('[data-wseason]', v).forEach(b => b.onclick = () => { UI.wSeason = b.dataset.wseason; render(); });
   $$('[data-wsw]', v).forEach(b => b.onclick = () => swatchDialog(UI.wSeason || seasonNow(), +b.dataset.wsw));
@@ -297,6 +329,14 @@ function bindWardrobe(v) {
   on('wSwap', () => { UI.wSwap = (UI.wSwap || 0) + 1; UI.wPick = {}; render(); });
   on('wWore', () => { const o = outfitFor().o, ids = Object.values(o).map(it => it.id); for (const it of Object.values(o)) wearIt(it, today()); (w.wore ||= {})[today()] = ids; UI.wPick = {}; save(); render(); toast('Outfit logged ✓'); });
   on('wUnwear', () => { for (const id of w.wore[today()] || []) { const it = byId(id); if (it) it.w = (it.w || []).filter(d => d !== today()); } delete w.wore[today()]; save(); render(); });
-  on('wQuiz', quizDialog); on('wMeas', measDialog); on('wMeas1', measDialog);
+  on('wQuiz', quizDialog); on('wTrend', trendDialog); on('wMeas', measDialog); on('wMeas1', measDialog);
   on('wAdd', () => itemDialog({ kind: 'top', col: 'black', seasons: [seasonNow()], st: 'have' }));
+}
+
+function trendDialog() {
+  const s = UI.wSeason || seasonNow();
+  const body = dialog(`<h2>This winter's colours</h2><p class="muted small">From the AW26 runways: midnight navy instead of black, chocolate and espresso browns, berry and merlot, cobalt, moss green, powder pink and fuchsia. Each set is 3 neutrals + 3 accents, picked to stay clear rather than murky.</p>
+    ${Object.entries(TREND_PALS).map(([n, cols]) => `<button class="wtrend" data-trend="${esc(n)}"><b class="small">${n}</b><span class="wpal">${cols.map((c, i) => `<span class="wsw ${i > 2 ? 'acc' : ''}" style="background:${colHex(c)}" title="${c}"></span>`).join('')}</span></button>`).join('')}
+    <p class="muted xs">Tap one to use it for ${s}. You can still change any swatch.</p>`, null);
+  $$('[data-trend]', body).forEach(b => b.onclick = e => { e.preventDefault(); WD().pal[s] = TREND_PALS[b.dataset.trend].slice(); save(); closeDlg(); render(); toast(`${b.dataset.trend} set for ${s} ✓`); });
 }
