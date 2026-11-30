@@ -1315,19 +1315,19 @@ VIEWS.today = () => {
   return `${dayBar()}
   ${pixelStatus(d)}
   ${holidayCard(d)}
-  ${choresToday(d)}
-  ${beautyToday(d)}
   ${ws.map(([k, t]) => `<div class="note ${k}">${t}</div>`).join('')}
   ${sleepCard(d)}
+  <div class="card">${waterRow(d)}</div>
+  ${trainToday(d)}
   ${hol ? '' : `<div class="card compact" data-gofood>${barsLine(tot)}</div>`}
   ${d === today() && !hol ? '<div class="row" style="margin:-4px 0 12px"><button class="mini" id="ateSmth">🍓 Ate something</button></div>' : ''}
   ${nm ? `<div class="card"><div class="row"><div class="grow"><div class="muted small">Next · ${nm.slot} ${SLOTS.find(s => s.id === nm.slot).time}</div><div class="h">${nm.card ? esc(nm.card.name) : 'Nothing planned'}</div>
     ${nm.card ? `<div class="muted small">${r0(cardTotals(nm.card).kcal)} kcal · P ${r0(cardTotals(nm.card).p)} g · ${r0(cardGrams(nm.card))} g</div>` : ''}</div>
     <div class="row" style="flex-direction:column;align-items:stretch;gap:6px">${nm.card ? `<button class="primary mini" data-lognext="${nm.slot}">Log it</button>` : `<button class="mini" data-gofood>Add</button>`}<button class="mini ghost" data-skip="${nm.slot}">Skipped</button></div></div></div>` : ''}
-  <div class="card">${waterRow(d)}</div>
-  ${trainToday(d)}
   ${catCard(d)}
-  <div class="card"><h2>Habits</h2>${habitRows(d)}</div>`;
+  <div class="card"><h2>Habits</h2>${habitRows(d)}</div>
+  ${beautyToday(d)}
+  ${choresToday(d)}`;
 };
 BIND.today = v => {
   bindDayBar(v); bindWater(v); bindCat(v, UI.day); bindHoliday(v); bindWake(v, UI.day); bindSleep(v); bindChores(v); bindBeautyToday(v); bindPixelStatus(v);
