@@ -1290,7 +1290,7 @@ function scoopRow(d) {
 // started meal isn't given, like the litter poops. ＋1 still adds a whole extra packet any time.
 const CAT_MEALS = [['am', 'Morning', 7], ['pm', 'Evening', 20]];
 function catMealState(d) {
-  const m = ((S.day[d] || {}).catMeals) || {}, h = d !== today() ? 24 : new Date().getHours() + (today() !== calToday() ? 24 : 0);
+  const dd = S.day[d] || {}, m = dd.catMeals || (dd.catFed && !dd.catLog ? { am: 'fed' } : {}), h = d !== today() ? 24 : new Date().getHours() + (today() !== calToday() ? 24 : 0);
   return CAT_MEALS.map(([k, l, a]) => ({ k, l, a, at: m[k], started: h >= a }));
 }
 const catHungry = d => !onHoliday(d) && catMealState(d).some(x => x.started && !x.at);
