@@ -25,47 +25,63 @@ const seasonNow = (d = today()) => ['winter', 'winter', 'winter', 'spring', 'spr
 
 // 10x10 pixel icons: '#' = the item's colour, 'o' = outline
 const WICON = {
-  tee: ['..oo..oo..', '.o##oo##o.', 'o########o', 'o########o', '.oo####oo.', '..o####o..', '..o####o..', '..o####o..', '..o####o..', '..oooooo..'],
-  knit: ['..oo..oo..', '.o##oo##o.', 'o########o', 'o#o####o#o', 'o#o####o#o', 'o#o####o#o', 'ooo####ooo', '..o####o..', '..o####o..', '..oooooo..'],
-  coat: ['..oo..oo..', '.o##oo##o.', 'o####o###o', 'o#o##o#o#o', 'o#o##o#o#o', 'o#o##o#o#o', 'ooo##o#ooo', '..o##o#o..', '..o##o#o..', '..oooooo..'],
-  trousers: ['..oooooo..', '..o####o..', '..o####o..', '..o#oo#o..', '.o##oo##o.', '.o#o..o#o.', '.o#o..o#o.', 'o##o..o##o', 'o##o..o##o', 'oooo..oooo'],
-  skirt: ['..........', '..oooooo..', '..o####o..', '..o####o..', '.o######o.', '.o######o.', 'o########o', 'o########o', 'oooooooooo', '..........'],
-  dress: ['..o....o..', '..o####o..', '..o####o..', '...o##o...', '..o####o..', '.o######o.', '.o######o.', 'o########o', 'oooooooooo', '..........'],
-  tallboot: ['...oooo...', '...o##o...', '...o##o...', '...o##o...', '...o##o...', '...o##o...', '...o##oo..', '...o####o.', '...o#####o', '...ooooooo'],
-  boot: ['..........', '..........', '...oooo...', '...o##o...', '...o##o...', '...o##oo..', '...o####o.', '..oo#####o', '..o######o', '..oooooooo'],
-  trainer: ['..........', '..........', '..........', '..........', '..oooo....', '..o##ooo..', '..o##o##o.', '.o#######o', '.oooooooo.', '..........'],
-  bag: ['...oooo...', '..o....o..', '..o....o..', '.oooooooo.', '.o######o.', '.o######o.', '.o##oo##o.', '.o######o.', '.o######o.', '.oooooooo.'],
-  beanie: ['....oo....', '...o##o...', '..o####o..', '.o######o.', '.o######o.', 'o########o', 'oooooooooo', 'o#o#o#o#oo', 'oooooooooo', '..........'],
-  scarf: ['..........', '.oooooooo.', '.o######o.', '.oooo##oo.', '....o##o..', '....o##o..', '....o##o..', '....o#o#o.', '....oooo..', '..........'],
-  mitten: ['..........', '...oooo...', '..o####o..', '.oo####o..', 'o#o####o..', 'o#o####o..', '.oo####o..', '..o####o..', '..oooooo..', '..........'],
-  perfume: ['....oo....', '....##....', '...oooo...', '...o##o...', '..oooooo..', '..o####o..', '..o####o..', '..o####o..', '..o####o..', '..oooooo..'],
-  jewel: ['..........', 'o........o', '.o......o.', '..o....o..', '...o..o...', '....oo....', '...o##o...', '...o##o...', '....oo....', '..........'],
-  under: ['..........', '..........', 'oooooooooo', 'o########o', 'o########o', '.o######o.', '..o####o..', '...o##o...', '....oo....', '..........'],
-  bra: ['..........', '..o....o..', '..o....o..', '.oo....oo.', 'o##o..o##o', 'o###oo###o', 'o###oo###o', 'oooooooooo', '..........', '..........'],
-  sock: ['...oooo...', '...o##o...', '...o##o...', '...o##o...', '...o##o...', '...o##o...', '...o##ooo.', '...o####o.', '...ooooo..', '..........']
+  longtee: ['...##xx##...', '.##########.', '############', '##.######.##', '##.######.##', '##.######.##', '##.######.##', '##.######.##', 'xx.######.xx', '...######...', '...######...', '...######...'],
+  tee: ['...##xx##...', '.##########.', '############', '############', 'xx.######.xx', '...######...', '...######...', '...######...', '...######...', '...######...', '...######...', '...######...'],
+  turtle: ['....####....', '....xxxx....', '.##########.', '############', '##.######.##', '##.######.##', '##.######.##', '##.######.##', 'xx.######.xx', '...######...', '...######...', '...xxxxxx...'],
+  knit: ['...##xx##...', '.##########.', '############', '##.######.##', '##.#x##x#.##', '##.######.##', '##.##x##x.##', '##.######.##', 'xx.#x##x#.xx', '...######...', '...######...', '...xxxxxx...'],
+  shirt: ['...xx##xx...', '.####x#####.', '#####x######', '##.##x###.##', '##.##x###.##', '##.##x###.##', '##.##x###.##', '##.##x###.##', 'xx.##x###.xx', '...##x###...', '...##x###...', '...######...'],
+  cardi: ['...##..##...', '.###x..x###.', '####x..x####', '##.##xx##.##', '##.##x###.##', '##.##x###.##', '##.##x###.##', '##.##x###.##', 'xx.##x###.xx', '...##x###...', '...##x###...', '...xxxxxx...'],
+  hoodie: ['....####....', '...#xxxx#...', '.###x##x###.', '############', '##.######.##', '##.######.##', '##.#xxxx#.##', '##.#x##x#.##', 'xx.######.xx', '...######...', '...######...', '...xxxxxx...'],
+  tank: ['...#....#...', '...#....#...', '...##..##...', '...######...', '..########..', '..########..', '..########..', '..########..', '..########..', '..########..', '..########..', '..xxxxxxxx..'],
+  coat: ['...##..##...', '.###x..x###.', '#####xx#####', '##.##x###.##', '##.##x###.##', '##.##x###.##', '##.xxxxxx.##', '##.##x###.##', '##.##x###.##', 'xx.##x###.xx', '...##x###...', '..###x####..'],
+  puffer: ['...######...', '..##xxxx##..', '.##########.', '############', 'xxx.xxxx.xxx', '###.####.###', '###.####.###', 'xxx.xxxx.xxx', '###.####.###', '###.####.###', '...xxxxxx...', '...######...'],
+  robe: ['...##..##...', '.###x..x###.', '####x..x####', '###.#xx#.###', '##..####..##', '....xxxx....', '....#x##....', '...##x###...', '...##x###...', '..###x####..', '..###x####..', '..###x####..'],
+  lounge: ['..##xx##....', '.########...', '##.####.##..', '...####.....', '...xxxx.....', '............', '......######', '......xxxxxx', '......##..##', '......##..##', '......##..##', '......##..##'],
+  trousers: ['..########..', '..xxxxxxxx..', '..########..', '..########..', '..###..###..', '.####..####.', '.###....###.', '.###....###.', '####....####', '####....####', '####....####', '####....####'],
+  jeans: ['..########..', '..xxxxxxxx..', '..#x####x#..', '..##x##x##..', '..###..###..', '.####..####.', '.#x#....#x#.', '.#x#....#x#.', '##x#....#x##', '##x#....#x##', '##x#....#x##', 'xxxx....xxxx'],
+  leggings: ['...######...', '...xxxxxx...', '...######...', '...######...', '...##..##...', '...##..##...', '...##..##...', '...##..##...', '...##..##...', '...##..##...', '...##..##...', '...xx..xx...'],
+  tights: ['...######...', '...xxxxxx...', '...######...', '...######...', '...##..##...', '...##..##...', '...##..##...', '...##..##...', '...##..##...', '...##..##...', '..###..###..', '..###..###..'],
+  skirt: ['............', '...######...', '...xxxxxx...', '...######...', '..########..', '..########..', '.##########.', '.##########.', '############', '############', '............', '............'],
+  dress: ['....#xx#....', '.##########.', '############', '##.######.##', '##.######.##', 'xx..xxxx..xx', '...######...', '...######...', '..########..', '..########..', '.##########.', '.##########.'],
+  tallboot: ['...xxxxx....', '...#####....', '...####.....', '...####.....', '...####.....', '...####.....', '...####.....', '...####.....', '...#####....', '...#######..', '...########.', '...xxxxxxxx.'],
+  ankle: ['............', '............', '............', '............', '...#####....', '...####.....', '...####.....', '...#####....', '...#######..', '...########.', '...########.', '..xxxxxxxxx.'],
+  snow: ['............', '............', '............', '..xxxxxx....', '..xxxxxx....', '...#####....', '...#####....', '...######...', '...########.', '..#########.', '..#########.', '..xxxxxxxxx.'],
+  trainer: ['............', '............', '............', '............', '............', '...####.....', '...#x##x....', '..###x###...', '.##########.', '############', 'xxxxxxxxxxxx', '............'],
+  bag: ['............', '....####....', '...#....#...', '...#....#...', '.##########.', '.##########.', '.####xx####.', '.##########.', '.##########.', '.##########.', '.xxxxxxxxxx.', '............'],
+  beanie: ['............', '.....##.....', '.....##.....', '...######...', '..########..', '.##########.', '.##########.', '.##########.', '.x#x#x#x#x#.', '.x#x#x#x#x#.', '............', '............'],
+  scarf: ['............', '..########..', '.##########.', '.###....###.', '..###..###..', '...######...', '...###.##...', '...###.##...', '...###.##...', '...###.##...', '...x.x.x.x..', '............'],
+  mitten: ['............', '....####....', '...######...', '...######...', '.#.######...', '##.######...', '##.######...', '.#########..', '..#######...', '...######...', '...xxxxxx...', '...xxxxxx...'],
+  jewel: ['............', '.#........#.', '.#........#.', '..#......#..', '..#......#..', '...#....#...', '....#..#....', '.....##.....', '....xxxx....', '....xxxx....', '.....xx.....', '............'],
+  perfume: ['.....xx.....', '.....xx.....', '....xxxx....', '.....##.....', '..########..', '.##########.', '.##xx######.', '.##x#######.', '.##########.', '.##########.', '..########..', '............'],
+  under: ['............', '............', '............', '############', 'xxxxxxxxxxxx', '############', '.##########.', '..########..', '...######...', '....####....', '............', '............'],
+  bra: ['............', '..#......#..', '..#......#..', '..#......#..', '.###....###.', '#####..#####', '#####xx#####', '############', 'xxxxxxxxxxxx', '............', '............', '............'],
+  sbra: ['............', '...##..##...', '...##..##...', '..###..###..', '.##########.', '############', '############', 'xxxxxxxxxxxx', 'xxxxxxxxxxxx', '............', '............', '............'],
+  sock: ['...xxxx.....', '...xxxx.....', '...####.....', '...####.....', '...####.....', '...####.....', '...####.....', '...#####....', '...######...', '...#######..', '....######..', '............']
 };
 const edge = h => { const n = parseInt(h.slice(1), 16), rgb = [n >> 16, n >> 8 & 255, n & 255], L = (rgb[0] * .3 + rgb[1] * .59 + rgb[2] * .11) / 255;
-  const k = L < .3 ? .45 : -.28; return '#' + rgb.map(v => Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)).toString(16).padStart(2, '0')).join(''); };
-function wIcon(kind, col, cls = 'wic') {
-  const rows = WICON[(WKINDS[kind] || WKINDS.top)[2]] || WICON.tee, c = col === 'tartan' ? null : colHex(col); let p = { '#': '', o: '' };
+  const k = L < .3 ? .45 : -.28; return '#' + rgb.map((v, i) => Math.round(k > 0 ? v + ([241, 214, 180][i] - v) * k : v * (1 + k)).toString(16).padStart(2, '0')).join(''); };
+const ICON_BY_NAME = [[/turtle/i, 'turtle'], [/hood/i, 'hoodie'], [/cardigan/i, 'cardi'], [/t-?shirt|\btee\b|short.?sleeve/i, 'tee'], [/tank|vest/i, 'tank'], [/puffer|parka/i, 'puffer'], [/jean/i, 'jeans'], [/tights/i, 'tights'], [/legging/i, 'leggings'], [/shirt|blouse/i, 'shirt']];
+function wIcon(kind, col, cls = 'wic', name = '') {
+  const byName = (ICON_BY_NAME.find(([re]) => re.test(name)) || [])[1];
+  const rows = WICON[byName || (WKINDS[kind] || WKINDS.top)[2]] || WICON.longtee, c = col === 'tartan' ? '#1d6a45' : colHex(col); let p = { '#': '', x: '' };
   rows.forEach((r, y) => [...r].forEach((ch, x) => { if (p[ch] !== undefined) p[ch] += `M${x} ${y}h1v1h-1z`; }));
-  const fill = col === 'tartan' ? 'url(#tartan)' : c;
-  return `<svg class="${cls}${c && edge(c) > c ? ' dk' : ''}" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true">${col === 'tartan' ? '<defs><pattern id="tartan" width="2" height="2" patternUnits="userSpaceOnUse"><rect width="2" height="2" fill="#1d6a45"/><rect width="1" height="2" fill="#8e1b3a"/></pattern></defs>' : ''}<path d="${p['#']}" fill="${fill}"/><path d="${p.o}" fill="${c || '#1d6a45'}"/></svg>`;
+  const tart = col === 'tartan';
+  return `<svg class="${cls}${edge(c) > c ? ' dk' : ''}" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">${tart ? '<defs><pattern id="tartan" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="3" height="3" fill="#1d6a45"/><rect width="1" height="3" fill="#8e1b3a"/><rect width="3" height="1" y="1" fill="#d9a521" opacity=".7"/></pattern></defs>' : ''}<path d="${p['#']}" fill="${tart ? 'url(#tartan)' : c}"/><path d="${p.x}" fill="${tart ? '#8e1b3a' : edge(c)}"/></svg>`;
 }
 
 // kind: [label, category, icon, outfit slot]
 const WKINDS = {
-  coat: ['Coat', 'coat', 'coat', 'outer'], parka: ['Parka / puffer', 'coat', 'coat', 'outer'],
-  knit: ['Jumper', 'knit', 'knit', 'mid'], cardi: ['Cardigan', 'knit', 'knit', 'mid'],
-  top: ['Top', 'top', 'tee', 'top'], shirt: ['Shirt', 'top', 'tee', 'top'],
-  jeans: ['Jeans', 'bottom', 'trousers', 'bottom'], trousers: ['Trousers', 'bottom', 'trousers', 'bottom'], skirt: ['Skirt', 'bottom', 'skirt', 'bottom'],
+  coat: ['Coat', 'coat', 'coat', 'outer'], parka: ['Parka / puffer', 'coat', 'puffer', 'outer'],
+  knit: ['Jumper', 'knit', 'knit', 'mid'], cardi: ['Cardigan', 'knit', 'cardi', 'mid'],
+  top: ['Long-sleeve top', 'top', 'longtee', 'top'], tee: ['T-shirt', 'top', 'tee', 'top'], shirt: ['Shirt', 'top', 'shirt', 'top'],
+  jeans: ['Jeans', 'bottom', 'jeans', 'bottom'], trousers: ['Trousers', 'bottom', 'trousers', 'bottom'], skirt: ['Skirt', 'bottom', 'skirt', 'bottom'],
   dress: ['Dress', 'dress', 'dress', 'dress'],
-  tallboot: ['Knee boots', 'shoes', 'tallboot', 'shoes'], wpboot: ['Waterproof boots', 'shoes', 'boot', 'shoes'], snowboot: ['Snow boots', 'shoes', 'boot', 'shoes'], trainer: ['Trainers', 'shoes', 'trainer', 'shoes'],
+  tallboot: ['Knee boots', 'shoes', 'tallboot', 'shoes'], wpboot: ['Waterproof boots', 'shoes', 'ankle', 'shoes'], snowboot: ['Snow boots', 'shoes', 'snow', 'shoes'], trainer: ['Trainers', 'shoes', 'trainer', 'shoes'],
   scarf: ['Scarf', 'acc', 'scarf', 'scarf'], beanie: ['Hat', 'acc', 'beanie', 'hat'], gloves: ['Gloves', 'acc', 'mitten', 'gloves'], bag: ['Bag', 'acc', 'bag', 'bag'], jewel: ['Jewellery', 'acc', 'jewel', 'jewel'], perfume: ['Perfume', 'acc', 'perfume', null],
-  under: ['Underwear', 'basics', 'under', null], bra: ['Bra', 'basics', 'bra', null], tights: ['Fleece tights', 'basics', 'trousers', 'tights'],
-  thermtop: ['Thermal top', 'basics', 'tee', 'thermtop'], thermleg: ['Thermal leggings', 'basics', 'trousers', 'thermleg'], socks: ['Wool socks', 'basics', 'sock', null],
-  sbra: ['Sports bra', 'gym', 'bra', null], leggings: ['Leggings', 'gym', 'trousers', null], gymtop: ['Gym top', 'gym', 'tee', null], gymshoe: ['Gym trainers', 'gym', 'trainer', null], hoodie: ['Hoodie', 'gym', 'knit', null],
-  robe: ['Robe', 'sleep', 'coat', null], lounge: ['Lounge set', 'sleep', 'tee', null]
+  under: ['Underwear', 'basics', 'under', null], bra: ['Bra', 'basics', 'bra', null], tights: ['Fleece tights', 'basics', 'tights', 'tights'],
+  thermtop: ['Thermal top', 'basics', 'longtee', 'thermtop'], thermleg: ['Thermal leggings', 'basics', 'leggings', 'thermleg'], socks: ['Wool socks', 'basics', 'sock', null],
+  sbra: ['Sports bra', 'gym', 'sbra', null], leggings: ['Leggings', 'gym', 'leggings', null], gymtop: ['Gym top', 'gym', 'tank', null], gymshoe: ['Gym trainers', 'gym', 'trainer', null], hoodie: ['Hoodie', 'gym', 'hoodie', null],
+  robe: ['Robe', 'sleep', 'robe', null], lounge: ['Lounge set', 'sleep', 'lounge', null]
 };
 // category: [label, replace after (months), wears before a wash (0 = never washed after wearing)]
 const WCATS = {
@@ -210,11 +226,11 @@ const SLOT_ORDER = ['outer', 'mid', 'top', 'dress', 'bottom', 'thermtop', 'therm
 function outfitCard() {
   const w = WD(), d = today(), worn = (w.wore || {})[d];
   if (worn) { const its = worn.map(id => w.items.find(i => i.id === id)).filter(Boolean);
-    return `<div class="card"><div class="row"><h2 class="grow">Today's outfit</h2><button class="mini ghost" id="wUnwear">Undo</button></div><div class="wfit">${its.map(it => `<div class="wpiece">${wIcon(it.kind, it.col)}<span class="xs">${esc(it.name)}</span></div>`).join('')}</div><p class="muted small">Worn ✓ Washables go in the wash until Laundry is ticked off.</p></div>`; }
+    return `<div class="card"><div class="row"><h2 class="grow">Today's outfit</h2><button class="mini ghost" id="wUnwear">Undo</button></div><div class="wfit">${its.map(it => `<div class="wpiece">${wIcon(it.kind, it.col, 'wic', it.name)}<span class="xs">${esc(it.name)}</span></div>`).join('')}</div><p class="muted small">Worn ✓ Washables go in the wash until Laundry is ticked off.</p></div>`; }
   const { o, line } = outfitFor(d), ps = SLOT_ORDER.filter(s => o[s]);
   if (!o.top && !o.dress) return `<div class="card"><h2>Today's outfit</h2><p class="muted small">Mark what you have in the list below (tap the <b>need</b> pill) and outfits start showing here.</p></div>`;
   return `<div class="card"><h2>Today's outfit</h2><p class="small">${esc(line)}</p>
-    <div class="wfit">${ps.map(s => `<button class="wpiece" data-wslot="${s}">${wIcon(o[s].kind, o[s].col)}<span class="xs">${esc(o[s].name)}</span></button>`).join('')}</div>
+    <div class="wfit">${ps.map(s => `<button class="wpiece" data-wslot="${s}">${wIcon(o[s].kind, o[s].col, 'wic', o[s].name)}<span class="xs">${esc(o[s].name)}</span></button>`).join('')}</div>
     <div class="row gap"><button class="primary mini" id="wWore">Wore it</button><button class="mini" id="wSwap">↻ Swap</button><span class="muted xs grow">Tap a piece to change just that one</span></div></div>`;
 }
 
@@ -307,7 +323,7 @@ function wardrobeView() {
   const soon = w.items.filter(it => it.st === 'replace' || (it.st === 'have' && replaceBy(it) && replaceBy(it) <= addDays(today(), 31)));
   const fit = w.items.filter(it => owned(it) && it.fit === 'check');
   const never = daysBetween(w.start || today(), today()) >= 60 ? w.items.filter(it => it.st === 'have' && !(it.w || []).some(d => d > addDays(today(), -60)) && (!it.got || it.got + '-01' < addDays(today(), -60))) : [];
-  const row = it => `<li data-witem="${it.id}">${wIcon(it.kind, it.col)}<div class="grow small">${esc(it.name)}<div class="muted xs">${[(it.w || []).length ? (it.w.length + ' wear' + (it.w.length > 1 ? 's' : '')) : '', isDirty(it) ? '🧺 in the wash' : '', it.fit === 'check' ? '📏 check fit' : '', offPalette(it) ? 'off palette' : '', it.brand ? esc(it.brand) : '', repLearned(it) ? '🔁 every ~' + repLearned(it) + ' mo' : '', replaceBy(it) && it.st === 'have' ? 'replace ' + replaceBy(it).slice(0, 7) : ''].filter(Boolean).join(' · ')}</div></div><button class="wst ${it.st}" data-wst="${it.id}">${pillTxt(it)}</button></li>`;
+  const row = it => `<li data-witem="${it.id}">${wIcon(it.kind, it.col, 'wic', it.name)}<div class="grow small">${esc(it.name)}<div class="muted xs">${[(it.w || []).length ? (it.w.length + ' wear' + (it.w.length > 1 ? 's' : '')) : '', isDirty(it) ? '🧺 in the wash' : '', it.fit === 'check' ? '📏 check fit' : '', offPalette(it) ? 'off palette' : '', it.brand ? esc(it.brand) : '', repLearned(it) ? '🔁 every ~' + repLearned(it) + ' mo' : '', replaceBy(it) && it.st === 'have' ? 'replace ' + replaceBy(it).slice(0, 7) : ''].filter(Boolean).join(' · ')}</div></div><button class="wst ${it.st}" data-wst="${it.id}">${pillTxt(it)}</button></li>`;
   const shown = w.items.filter(it => flt === 'all' || it.st === flt), cats = Object.keys(WCATS).filter(c => shown.some(it => wCat(it) === c));
   const cnt = k => w.items.filter(it => it.st === k).length, m = w.meas || {};
   return `${md ? `<div class="note warn"><div class="row"><div class="grow small">📏 ${esc(md)}</div><button class="mini primary" id="wMeas1">Measure</button></div></div>` : ''}
@@ -363,7 +379,7 @@ function wardrobeStats() {
   const cols = {}; for (const it of worn) cols[it.col] = (cols[it.col] || 0) + it.w.length; const fav = Object.entries(cols).sort((a, b) => b[1] - a[1]).slice(0, 3);
   const cat = {}; for (const it of reps) { const l = repLearned(it); if (l) (cat[wCat(it)] ||= []).push(l); }
   return `<div class="card"><details><summary><b>What it's learned</b> <span class="muted small">${worn.reduce((a, it) => a + it.w.length, 0)} wears · ${reps.reduce((a, it) => a + it.rlog.length, 0)} replacements</span></summary>
-    ${top.length ? `<h3>Most worn</h3><ul class="list">${top.map(it => `<li>${wIcon(it.kind, it.col)}<div class="grow small">${esc(it.name)}</div><span class="small">${it.w.length}×</span></li>`).join('')}</ul>` : ''}
+    ${top.length ? `<h3>Most worn</h3><ul class="list">${top.map(it => `<li>${wIcon(it.kind, it.col, 'wic', it.name)}<div class="grow small">${esc(it.name)}</div><span class="small">${it.w.length}×</span></li>`).join('')}</ul>` : ''}
     ${fav.length ? `<h3>Colours you reach for</h3><div class="wpal">${fav.map(([c, n]) => `<span class="wsw" style="background:${colHex(c)}" title="${c} ${n}×"></span>`).join('')}</div>` : ''}
     ${Object.keys(cat).length ? `<h3>How often you replace</h3><ul class="list">${Object.entries(cat).map(([c, ls]) => `<li><div class="grow small">${WCATS[c][0]}</div><span class="small">every ~${Math.round(ls.reduce((a, x) => a + x, 0) / ls.length)} months <span class="muted">(default ${WCATS[c][1]})</span></span></li>`).join('')}</ul>` : reps.length ? '<p class="muted small">Replace something twice and it learns your real rhythm (replace-by dates then follow you, not the default).</p>' : ''}
   </details></div>`;

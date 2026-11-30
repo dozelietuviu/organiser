@@ -244,11 +244,11 @@ details.fold[open] > summary { margin-bottom: 8px; }
 .bottlebar i.on { background: #5ba8ff; }
 
 /* wardrobe */
-.wic { width: 28px; height: 28px; flex: none; }
+.wic { width: 34px; height: 34px; flex: none; }
 .wlist li { gap: 8px; }
 .wfit { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
 .wpiece { display: flex; flex-direction: column; align-items: center; width: 70px; padding: 4px 2px; background: none; border: 1px solid rgba(255,255,255,.12); border-radius: 8px; gap: 2px; text-align: center; line-height: 1.1; }
-.wpiece .wic { width: 40px; height: 40px; }
+.wpiece .wic { width: 44px; height: 44px; }
 .wpal { display: flex; gap: 8px; margin: 10px 0 4px; }
 .wsw { width: 36px; height: 36px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); padding: 0; }
 .wsw.acc { border-radius: 8px; }
