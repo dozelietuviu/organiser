@@ -41,10 +41,10 @@ function plantSvg(key, cls = 'pxplant') {
   return (pxCachePl[k] = `<svg class="${cls}" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${Object.entries(paths).map(([c, d]) => `<path fill="${PLANT_COL[c] || '#888'}" d="${d.join('')}"/>`).join('')}</svg>`);
 }
 function seedPlants() {
+  // the old one-size "Water plants" chore is gone: the per-plant checks replace it
+  if (!S.plantsV2 && S.tasks) { S.plantsV2 = 1; S.tasks.list = (S.tasks.list || []).filter(c => c.name !== 'Water plants'); save(); }
   if (S.plantsSeeded) return; S.plantsSeeded = 1; const t = today();
   PLANT_SEED.forEach(([name, art, light], i) => PL().list.push({ id: uid(), name, art, light, log: [], due: addDays(t, i % 3) }));
-  // the old one-size "Water plants" chore is replaced by the per-plant checks
-  for (const c of (S.tasks || {}).list || []) if (c.name === 'Water plants') c.off = true;
   save();
 }
 // ---- learning ----

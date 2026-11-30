@@ -59,7 +59,7 @@ const CHORE_SEED = [
   ['Clean shower drain', 'Bathroom', 30, 'clean'], ['Replace toothbrush heads', 'Bathroom', 90, 'fixed'],
   ['Wash bedding', 'Bedroom', 7, 'fresh'], ['Wash pillows and duvet', 'Bedroom', 90, 'clean'], ['Vacuum mattress', 'Bedroom', 90, 'clean'],
   ['Vacuum', 'Flat', 4, 'clean'], ['Mop floor', 'Flat', 7, 'clean'], ['Dust surfaces', 'Flat', 7, 'clean'], ['Wash sofa throws', 'Flat', 14, 'fresh'], ['Clean windows', 'Flat', 60, 'clean'],
-  ['Water plants', 'Plants', 4, 'plants'], ['Fertilise plants', 'Plants', 30, 'fixed'],
+  ['Fertilise plants', 'Plants', 30, 'fixed'],
   ['Laundry', 'Laundry', 3, 'laundry'],
   ['Full wash of litter box', 'Cat', 21, 'litter'], ['Wash cat bowls', 'Cat', 2, 'clean'], ['Clean water fountain', 'Cat', 7, 'clean'],
   ['Trim cat nails', 'Cat', 14, 'clean'], ['Cat bath', 'Cat', 90, 'clean'],
