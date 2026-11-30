@@ -107,14 +107,15 @@ function statusBars(d = today()) {
   const habOk = Object.keys(HAB_DEF).filter(k => !habCfg(k).paused);
   const habGood = habOk.filter(k => k === 'smoke' ? !((B().smoked || {})[d]) : !(habCfg(k).limit != null && habCount(k, d) > habCfg(k).limit)).length;
   const health = vs.length ? (Math.min(1, vd / vs.length) + (habOk.length ? habGood / habOk.length : 1)) / 2 : habOk.length ? habGood / habOk.length : 1;
-  const due = typeof dueNow === 'function' ? dueNow().length : 0, hol = onHoliday(d), ate = (S.log[d] || []).filter(e => e.hol).length;
+  // chores due today only count against the pet from 22:00 (they're done around 20:00); older ones count straight away
+  const dn = typeof dueNow === 'function' ? dueNow() : [], late = h >= 22 || h < 6, over = dn.filter(c => c.due < today()).length, due = late ? dn.length : over, later = dn.length - due, hol = onHoliday(d), ate = (S.log[d] || []).filter(e => e.hol).length;
   return [
     ['energy', 'Energy', sleep == null ? null : Math.min(1, sleep / 8), 'body', sleep == null ? 'tap Good night / I\'m up' : `${fmtH(sleep)} sleep`],
     ['thirsty', 'Thirsty', Math.min(1, (dd.water || 0) / (s.water || 8)), 'today', `${dd.water || 0}/${s.water} glasses`],
     hol ? ['hungry', 'Fed', Math.min(1, ate / 3), 'log', `ate ${ate}× today (holiday)`] : ['hungry', 'Fed', Math.min(1, tot.kcal / kcalFor(d)), 'log', `${r0(tot.kcal)}/${kcalFor(d)} kcal · P ${r0(tot.p)}`],
     ['happy', 'Happy', happy, 'body', mood ? MOODS.find(m => m[0] === mood)?.[1] || mood : fc ? (fc.k === 'glow' ? 'glow forecast' : 'storm forecast') : 'no mood logged'],
     ['health', 'Health', health, 'body', `${vd}/${vs.length || 0} vitamins · ${habGood}/${habOk.length} habits`],
-    ['home', 'Home', hol ? 1 : Math.max(0, 1 - due / 6), 'tasks', hol ? 'resting while you\'re away' : due ? `${due} chore${due > 1 ? 's' : ''} due` : 'all done'],
+    ['home', 'Home', hol ? 1 : Math.max(0, 1 - due / 6), 'tasks', hol ? 'resting while you\'re away' : [due && `${due} chore${due > 1 ? 's' : ''} overdue`, later && `${later} to do by 10 PM`].filter(Boolean).join(' · ') || 'all done'],
   ];
 }
 // how well today went: average of the bars that have data, minus goals in trouble
