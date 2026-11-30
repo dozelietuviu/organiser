@@ -206,11 +206,11 @@ function portionLimit() {
 // on Sat/Sun you plan the coming week, so Plan/Shop open on next week
 const planWeek = () => [0, 6].includes(new Date().getDay()) ? addDays(monday(today()), 7) : monday(today());
 const UI = { tab: 'today', day: today(), food: 'log', home: 'tasks', body: 'body', week: planWeek(), search: '' };
-const TITLES = { goals: 'Goals', train: 'Train', body: 'Body', today: 'Today', log: 'Log', plan: 'Plan', cards: 'Meal cards', tasks: 'Chores', pantry: 'Pantry', shop: 'Shopping', beauty: 'Beauty' };
+const TITLES = { goals: 'Goals', train: 'Train', body: 'Body', today: 'Today', log: 'Log', plan: 'Plan', cards: 'Meal cards', tasks: 'Chores', plants: 'Plants', pantry: 'Pantry', shop: 'Shopping', beauty: 'Beauty' };
 const VIEWS = {}, BIND = {};
 // bottom tabs with sub-pages (the segmented bar at the top): Food = log/plan/cards, Household = chores/pantry/shop
-const SUBTABS = { food: ['log', 'plan', 'cards'], home: ['tasks', 'pantry', 'shop'], body: ['body', 'beauty'] };
-const SUB_LABELS = { log: 'Log', plan: 'Plan', cards: 'Cards', tasks: 'Chores', pantry: 'Pantry', shop: 'Shop', body: 'Body', beauty: 'Beauty' };
+const SUBTABS = { food: ['log', 'plan', 'cards'], home: ['tasks', 'plants', 'pantry', 'shop'], body: ['body', 'beauty'] };
+const SUB_LABELS = { log: 'Log', plan: 'Plan', cards: 'Cards', tasks: 'Chores', plants: 'Plants', pantry: 'Pantry', shop: 'Shop', body: 'Body', beauty: 'Beauty' };
 function render() {
   applyTheme();
   const sub = SUBTABS[UI.tab], view = sub ? UI[UI.tab] : UI.tab;
@@ -2497,7 +2497,8 @@ function openSettings() {
 
 // ---------- start ----------
 VIEWS.tasks = choresView; BIND.tasks = v => { bindChores(v); bindChoresPage(v); };
-seedChores(); cardsIntoPantry(); seedBeauty(); beautyWeather(); pxTabs(); fixCardsV1(); prepSetupV1(); seedBody(); pantryGenericV1();
+VIEWS.plants = plantsView; BIND.plants = bindPlants;
+seedChores(); seedPlants(); cardsIntoPantry(); seedBeauty(); beautyWeather(); pxTabs(); fixCardsV1(); prepSetupV1(); seedBody(); pantryGenericV1();
 // goals made before 'did nothing' existed start counting from today, so their past isn't held against them
 if ((G().list || []).some(g => !g.created)) { G().list.forEach(g => { g.created ||= today(); }); save(); }
 VIEWS.beauty = beautyView; BIND.beauty = bindBeauty;

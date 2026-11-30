@@ -223,3 +223,17 @@ details.fold[open] > summary { margin-bottom: 8px; }
 .chip.st-ok, .chip.st-low, .chip.st-out { padding: 4px 9px; margin-left: 4px; }
 .chip.st-low.on { background: #f4c46a; border-color: #c98f1d; color: #3a2a05; }
 .chip.st-out.on { background: var(--warn, #ff6b6b); border-color: var(--warn, #ff6b6b); color: #fff; }
+
+/* plants */
+.pxplant { width: 56px; height: 56px; image-rendering: pixelated; display: block; }
+.pxplant.sm { width: 36px; height: 36px; }
+.pxplant.lg { width: 84px; height: 84px; }
+.plshelf { margin: 10px 0 4px; padding-bottom: 6px; border-bottom: 3px solid var(--line); }
+.plrow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.plant { display: flex; flex-direction: column; align-items: center; width: 84px; padding: 6px 2px; background: none; border: 2px solid transparent; border-radius: 8px; gap: 2px; text-align: center; line-height: 1.1; }
+.plant.due { border-color: var(--accent); }
+.plant.on { border-color: var(--accent); }
+.plant .xs { font-size: .72rem; }
+.plpick { display: flex; flex-wrap: wrap; gap: 4px; }
+.plpick .plant { width: 48px; }
+.plthumb { margin-right: 8px; }

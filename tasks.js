@@ -176,17 +176,17 @@ const freezerRow = fz => `<li class="chore"><div class="row"><div class="grow">�
   <div class="chips"><button class="chip sm on" data-fzout>Done</button></div></li>`;
 // top of Today: only what's due (nothing shows when nothing is due), so the morning plan is one glance
 function choresToday(d) {
-  if (d !== today() || !dayStarted() || onHoliday()) return ''; const l = dueNow(), fz = freezerChore(), pj = prepJobs(); if (!l.length && !fz && !pj.length) return '';
+  if (d !== today() || !dayStarted() || onHoliday()) return ''; const l = dueNow(), fz = freezerChore(), pj = prepJobs(), pl = typeof plantsDue === 'function' ? plantsDue() : []; if (!l.length && !fz && !pj.length && !pl.length) return '';
   const shown = l.slice(0, 6);
   return `<div class="card"><div class="row"><h2 class="grow">Chores today</h2><button class="mini ghost" data-gochores>All</button></div>
-    <ul class="list">${pj.map(prepRow).join('')}${fz ? freezerRow(fz) : ''}${shown.map(c => choreRow(c)).join('')}</ul>${l.length > shown.length ? `<p class="muted small">+${l.length - shown.length} more in Household › Chores</p>` : ''}</div>`;
+    <ul class="list">${pj.map(prepRow).join('')}${fz ? freezerRow(fz) : ''}${pl.map(plantRow).join('')}${shown.map(c => choreRow(c)).join('')}</ul>${l.length > shown.length ? `<p class="muted small">+${l.length - shown.length} more in Household › Chores</p>` : ''}</div>`;
 }
 function choresView() {
-  const t = today(), all = live(), due = dueNow(), fz = freezerChore(), pj = prepJobs(), soon = all.filter(c => c.due > t && c.due <= addDays(t, 7)).sort((a, b) => a.due.localeCompare(b.due)),
+  const t = today(), all = live(), due = dueNow(), fz = freezerChore(), pj = prepJobs(), pl = typeof plantsDue === 'function' ? plantsDue() : [], soon = all.filter(c => c.due > t && c.due <= addDays(t, 7)).sort((a, b) => a.due.localeCompare(b.due)),
     later = all.filter(c => c.due > addDays(t, 7)).sort((a, b) => a.due.localeCompare(b.due)), off = CH().list.filter(c => c.off);
   const mini = c => `<li data-ch="${c.id}"><div class="grow">${esc(c.name)}<div class="muted small">${esc(c.area)} · ${gapTxt(gapOf(c))}</div></div><span class="muted small">${dueTxt2(c.due)}</span><span>›</span></li>`;
   return `<div class="card"><div class="row"><h2 class="grow">Due now</h2><button class="mini" id="chAdd">+ Chore</button></div>
-    ${due.length || fz || pj.length ? `<ul class="list">${pj.map(prepRow).join('')}${fz ? freezerRow(fz) : ''}${due.map(c => choreRow(c)).join('')}</ul>` : '<p class="muted small">Nothing due. Enjoy it ✨</p>'}</div>
+    ${due.length || fz || pj.length || pl.length ? `<ul class="list">${pj.map(prepRow).join('')}${fz ? freezerRow(fz) : ''}${pl.map(plantRow).join('')}${due.map(c => choreRow(c)).join('')}</ul>` : '<p class="muted small">Nothing due. Enjoy it ✨</p>'}</div>
   ${soon.length ? `<div class="card"><h2>Next 7 days</h2><ul class="list">${soon.map(mini).join('')}</ul></div>` : ''}
   ${later.length ? `<div class="card"><details><summary><b>Later</b> <span class="muted small">${later.length}</span></summary><ul class="list">${later.map(mini).join('')}</ul></details></div>` : ''}
   ${off.length ? `<div class="card"><details><summary class="muted">Paused <span class="small">${off.length}</span></summary><ul class="list">${off.map(c => `<li data-ch="${c.id}"><div class="grow muted">${esc(c.name)}</div><span>›</span></li>`).join('')}</ul></details></div>` : ''}
@@ -197,7 +197,7 @@ function bindChores(v) {
   $$('[data-ctap]', v).forEach(b => b.onclick = () => { const [id, k] = b.dataset.ctap.split('|'), c = choreById(id); if (c) tapChore(c, k); });
   $$('[data-ch]', v).forEach(b => b.onclick = () => choreDialog(choreById(b.dataset.ch)));
   const g = $('[data-gochores]', v); if (g) g.onclick = () => go('tasks');
-  bindPrepJobs(v);
+  bindPrepJobs(v); if (typeof bindPlantTaps === 'function') bindPlantTaps(v);
   $$('[data-prepdone]', v).forEach(b => b.onclick = () => { const k = b.dataset.prepdone, fp = k.startsWith('f:'), [cid, pd] = fp ? k.slice(2).split(':') : k.split(':'); (S.prepDone ||= {})[k] = today();
     if (fp) { delete S.prepDone[k]; const f = foodById(cid), j = foodPrepJobs().find(x => x.key === k); const n = f ? prepFoodDone(f, j) : 0; S.prepDone[k] = today(); if (n > 1) toast(`${n} batches into the fridge ✓`); }
     (S.prepLog ||= []).push({ d: today(), [fp ? 'food' : 'card']: cid, due: pd }); if (S.prepLog.length > 200) S.prepLog = S.prepLog.slice(-200); save(); render(); toast('Prepped ✓ Future you says thanks'); });

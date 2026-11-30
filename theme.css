@@ -200,3 +200,6 @@ body.px .chip.st-low.on { background: #f4c46a; border-color: #c98f1d; color: #3a
 body.px .chip.st-out.on { background: #ff7a7a; border-color: #d94b4b; color: #fff; }
 /* morning pop-ups: readable caption (beats the old carousel style) */
 #aff .popwin .aff-cap { margin: 8px 10px 10px; font: 600 1.05rem/1.3 "Pixelify Sans", ui-monospace, monospace; color: var(--text); text-align: center; }
+
+.fx-vits { animation: vitfloat 1.6s ease-in-out infinite; }
+@keyframes vitfloat { 0%, 100% { transform: translateY(0); opacity: 1; } 50% { transform: translateY(-1.5px); opacity: .55; } }

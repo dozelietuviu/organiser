@@ -37,6 +37,7 @@ const PET = {
   sick: ['................', '.....######.....', '...##......##...', '..#..........#..', '.#..#.#..#.#..#.', '.#...#....#...#.', '.#..#.#..#.#..#.', '.#............#.', '.#...#.#.#.#..#.', '..#..........#..', '...##......##...', '.....######.....', '....#.#..#.#....', '................'],
   sleepy: ['................', '.....######.....', '...##......##...', '..#..........#..', '.#............#.', '.#............#.', '.#..##....##..#.', '.#............#.', '.#.....##.....#.', '..#..........#..', '...##......##...', '.....######.....', '....#.#..#.#....', '................'],
   angry: ['................', '.....######.....', '...##......##...', '..#..........#..', '.#..#......#..#.', '.#...#....#...#.', '.#...#....#...#.', '.#............#.', '.#....####....#.', '..#..........#..', '...##......##...', '.....######.....', '....#.#..#.#....', '................'],
+  vits: ['................', '.....######.....', '...##......##...', '..#..........#..', '.#..#.#.......#.', '.#...#....#.#.#.', '.#..#.#....#..#.', '.#........#.#.#.', '.#......#.....#.', '..#..........#..', '...##......##...', '.....######.....', '....#.#..#.#....', '................'],
   dead: ['.....######.....', '....#......#....', '.....######.....', '................', '.....######.....', '...##......##...', '..#..........#..', '..#.#.#..#.#.#..', '..#..#....#..#..', '..#.#.#..#.#.#..', '..#..........#..', '..#....##....#..', '..#..........#..', '..#.##.##.##.#..'],
 };
 const POOP = ['..#...', '.#.#..', '.####.', '######'];
@@ -58,19 +59,20 @@ const FX = {
   glow: [[['.#.', '###', '.#.'], 19, 1], [['#'], 17, 6], [['.#.', '###', '.#.'], 22, 7]],
   angry: [[['.####.', '######', '.#.#..', '#.#...'], 18, 0]],
   sick: [[['#', '.', '#'], 18, 3], [['#'], 20, 8]],
+  vits: [[['.#.', '###', '.#.'], 19, 1], [['.#.', '###', '.#.'], 0, 3], [['#'], 23, 6], [['.#.', '###', '.#.'], 21, 9], [['#'], 2, 9]],
 };
 // where its eyes are (row in the sprite), so it can blink
 const EYE_ROW = { ok: 5, hungry: 5, sad: 5, angry: 6, happy: 5 };
 // how it moves: walkers stroll across the screen, everyone else has their own little motion
-const MOTION = { holiday: 'walk hop', happy: 'walk hop', glow: 'walk hop', ok: 'walk', hungry: 'walk', thirsty: 'walk slow', angry: 'walk shake', sad: 'sink', sleepy: 'breathe', asleep: 'breathe', sick: 'shiver', dead: 'float' };
+const MOTION = { holiday: 'walk hop', happy: 'walk hop', glow: 'walk hop', ok: 'walk', hungry: 'walk', thirsty: 'walk slow', angry: 'walk shake', sad: 'sink', sleepy: 'breathe', asleep: 'breathe', sick: 'shiver', vits: 'shiver', dead: 'float' };
 // holiday: little flowers on the ground [x, petal colour]
 const HOL_FLOWERS = [[0, '#ff6fae'], [21, '#ff9f43'], [23.5, '#b388ff']];
 function petLcd(mood, poops, leaf) {
   const path = (art, ox, oy) => { const d = []; art.forEach((row, y) => [...row].forEach((c, x) => { if (c === '#') d.push(`M${ox + x} ${oy + y}h1v1h-1z`); })); return d.join(''); };
-  const base = { glow: 'happy', holiday: 'happy', asleep: 'sleepy', thirsty: 'hungry' }[mood] || mood, sprite = PET[base] || PET.ok, ink = '#2e3a2a', lcd = '#c9dcae', leafc = mood === 'sick' || mood === 'sad' ? '#6b7a3a' : '#2f8a26';
-  const sp = mood === 'dead' ? null : SPROUT[mood === 'glow' || mood === 'holiday' ? 'bloom' : mood === 'asleep' ? 'bud' : mood === 'sick' ? 'limp' : mood === 'angry' ? 'spiky' : leaf ? 'up' : 'wilt'];
+  const base = { glow: 'happy', holiday: 'happy', asleep: 'sleepy', thirsty: 'hungry' }[mood] || mood, sprite = PET[base] || PET.ok, ink = '#2e3a2a', lcd = '#c9dcae', leafc = mood === 'sick' || mood === 'sad' || mood === 'vits' ? '#6b7a3a' : '#2f8a26';
+  const sp = mood === 'dead' ? null : SPROUT[mood === 'glow' || mood === 'holiday' ? 'bloom' : mood === 'asleep' ? 'bud' : mood === 'sick' || mood === 'vits' ? 'limp' : mood === 'angry' ? 'spiky' : leaf ? 'up' : 'wilt'];
   const er = EYE_ROW[base], eyes = er == null ? '' : [...sprite[er]].map((c, x) => c === '#' && x > 2 && x < 13 ? `M${1 + x} ${4 + er}h1v1h-1z` : '').join('');
-  const fx = (FX[mood] || []).map(([a, x, y]) => path(a, x, y)).join(''), poo = Array.from({ length: Math.min(poops, 2) }, (_, i) => path(POOP, 20, 14 - i * 5)).join('');
+  const fx = (FX[mood] || []).map(([a, x, y]) => path(a, x, y)).join(''), poo = Array.from({ length: Math.min(poops, 3) }, (_, i) => path(POOP, i < 2 ? 20 : 0, 14 - (i % 2) * 5)).join('');
   const mot = (MOTION[mood] || 'walk').split(' '), walk = mot.includes('walk') ? `petwalk${poops ? ' short' : ''}${mot.includes('slow') ? ' slow' : ''}` : '';
   return `<svg class="petlcd" viewBox="0 -2 26 20.5" shape-rendering="crispEdges" aria-hidden="true">
     <g class="${walk}"><g class="pm-${mot.filter(m => m !== 'walk' && m !== 'slow').join(' pm-') || 'bob'}">
@@ -89,6 +91,7 @@ const PET_SAY = {
   hungry: ['feed meeee', 'my bowl is EMPTY', 'is that a protein shake? for me?'],
   thirsty: ['water. now. please.', 'i am a raisin', 'hydrate or diedrate'],
   sad: ['it\'s ok. tomorrow.', 'sending a tiny hug', 'here for you'],
+  vits: ['X.x … vitamins?', 'my pills are lonely', 'one tiny vitamin. for me.', 'vitamins. please. i\'m begging.'],
   sick: ['i feel… pixelated.', 'call the pet vet', 'need water, food, sleep. anything.', 'cough. cough. dramatic cough.'],
   sleepy: ['zzz…', 'five more minutes', 'lights out?'],
   dead: ['💀 you let me die. i respawn tomorrow.', 'R.I.P. me. eat, drink, sleep, then revive me.', 'ghost mode. this is on you.', 'i\'m haunting you until you drink water'],
@@ -124,13 +127,15 @@ function statusBars(d = today()) {
 function petMood(bars) {
   const v = k => (bars.find(b => b[0] === k) || [])[2], h = new Date().getHours(), d = today();
   const vals = bars.map(b => b[2]).filter(x => x != null), score = (vals.length ? vals.reduce((a, x) => a + x, 0) / vals.length : .6) - Math.min(.2, goalsInTrouble() * .08);
-  const poops = Math.min(2, (v('home') != null && v('home') < .5 ? (v('home') < .2 ? 2 : 1) : 0) + (typeof scoopsMissed === 'function' ? scoopsMissed(d) : 0)), pick = k => PET_SAY[k][(new Date().getDate() + h) % PET_SAY[k].length];
+  const catUnfed = dayStarted() && !onHoliday() && h >= 7 && !((S.day[d] || {}).catFed) ? 1 : 0; // the cat's breakfast counts like a poop until she's fed
+  const poops = Math.min(3, (v('home') != null && v('home') < .5 ? (v('home') < .2 ? 2 : 1) : 0) + (typeof scoopsMissed === 'function' ? scoopsMissed(d) : 0) + catUnfed), pick = k => PET_SAY[k][(new Date().getDate() + h) % PET_SAY[k].length];
   const leaf = !(dayStarted() && h >= 11 && v('thirsty') != null && v('thirsty') < .4);
   const sym = ((S.body || {}).sym || {})[d] || {}, mood = typeof moodOf === 'function' ? moodOf(sym) : '', fc = S.body ? (moodForecast(d) || []).map(m => m.k) : [];
   const r = (m, say) => [m, say || pick(m), poops, leaf];
   if (onHoliday()) return [dayStarted() ? 'holiday' : 'asleep', dayStarted() ? pick('holiday') : pick('asleep'), 0, true];
   if (!dayStarted()) return r('asleep');                                  // after Good night, until I'm up
   if ((h >= 18 && score < .3) || (h >= 21 && score < .38)) return r('dead');
+  if (vitsMissed()) return r('vits');                                     // X.x with floating + : vitamins not taken
   if (h >= 13 && score < .42) return r('sick');
   if (goalsInTrouble() && h >= 10) return r('sad', pick('goal'));
   if (h >= 22 || h < 6 || (v('energy') != null && v('energy') < .7 && h < 10)) return r('sleepy');
@@ -141,6 +146,13 @@ function petMood(bars) {
   if (mood === 'glow' || (!mood && fc.includes('glow'))) return r('glow');
   if (score >= .75) return r('happy');
   return r('ok');
+}
+// vitamins: a slot counts as missed an hour after its time if something due in it isn't ticked
+function vitsMissed(d = today()) {
+  if (!S.body || onHoliday() || d !== calToday()) return false;
+  const vt = (B().vit || {})[d] || {}, now = new Date(), mins = now.getHours() * 60 + now.getMinutes();
+  return (B().vitSlots || []).some(sl => { const its = (sl.items || []).filter(it => vitDue(it, d)); if (!its.length || !/^\d\d:\d\d$/.test(sl.time || '')) return false;
+    const [hh, mm] = sl.time.split(':').map(Number); return mins >= hh * 60 + mm + 60 && its.some(it => !vt[it.id]); });
 }
 function pixelStatus(d) {
   if (d !== today()) return '';
