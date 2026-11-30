@@ -206,3 +206,7 @@ body.px .chip.st-out.on { background: #ff7a7a; border-color: #d94b4b; color: #ff
 .fx-think { animation: vitfloat 2.2s ease-in-out infinite; }
 .nodrink { animation: vitfloat 1.4s ease-in-out infinite; }
 .fx-proud { animation: vitfloat 1.2s ease-in-out infinite; }
+
+button.pxsay { color: inherit; cursor: pointer; }
+.pxwhy { position: relative; grid-column: 1 / -1; margin: 8px 0 2px; font: 600 12px/1.35 "Pixelify Sans", ui-monospace, monospace; background: var(--bg2); border: 2px solid var(--line); border-radius: 6px; padding: 7px 9px; }
+.pxwhy::before { content: ''; position: absolute; top: -8px; left: 34px; border: 6px solid transparent; border-bottom-color: var(--line); border-top: 0; }

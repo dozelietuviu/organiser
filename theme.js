@@ -148,22 +148,25 @@ function petMood(bars) {
   const poops = Math.min(3, (v('home') != null && v('home') < .5 ? (v('home') < .2 ? 2 : 1) : 0) + (typeof scoopsMissed === 'function' ? scoopsMissed(d) : 0) + catUnfed), pick = k => PET_SAY[k][(new Date().getDate() + h) % PET_SAY[k].length];
   const leaf = !(dayStarted() && h >= 11 && v('thirsty') != null && v('thirsty') < .4);
   const sym = ((S.body || {}).sym || {})[d] || {}, mood = typeof moodOf === 'function' ? moodOf(sym) : '', fc = S.body ? (moodForecast(d) || []).map(m => m.k) : [];
-  const r = (m, say) => [m, say || pick(m), poops, leaf];
-  if (onHoliday()) return [dayStarted() ? 'holiday' : 'asleep', dayStarted() ? pick('holiday') : pick('asleep'), 0, true];
-  if (!dayStarted()) return r('asleep');                                  // after Good night, until I'm up
-  if ((h >= 18 && score < .3) || (h >= 21 && score < .38)) return r('dead');
-  if (vitsMissed()) return r('vits');                                     // X.x with floating + : vitamins not taken
-  if (h >= 13 && score < .42) return r('sick');
-  if (goalsInTrouble() && h >= 10) return r('sad', pick('goal'));
-  if (h >= 22 || h < 6 || (v('energy') != null && v('energy') < .7 && h < 10)) return r('sleepy');
-  if (!leaf) return r('thirsty');
-  if (v('hungry') != null && v('hungry') < .25 && h >= 13) return r('hungry');
-  if (mood === 'stab' || (!mood && fc.includes('stab'))) return r('angry');
-  if (mood === 'low' || (v('happy') != null && v('happy') <= .3)) return r('sad');
-  if (mood === 'glow' || (!mood && fc.includes('glow'))) return r('glow');
-  if (((S.train || {}).logs || []).some(l => l.date === d)) return r('proud'); // trained today: stars + (^-^)
-  if (score >= .75) return r('happy');
-  return r('ok');
+  const bar = k => bars.find(b => b[0] === k) || [], low = bars.filter(b => b[2] != null && b[2] < .6).sort((a, b) => a[2] - b[2]);
+  const help = m => { const l = low.filter(b => b[0] !== ({ thirsty: 'thirsty', hungry: 'hungry', sad: 'happy', sleepy: 'energy' })[m]); return l.length ? ' What helps most: ' + l.slice(0, 2).map(b => `${b[1].toLowerCase()} (${b[4]})`).join(', then ') + '.' : ''; };
+  const poo = poops ? ' The poops: ' + [catUnfed && 'the cat hasn\'t had breakfast', typeof scoopsMissed === 'function' && scoopsMissed(d) && 'the litter needs scooping', v('home') != null && v('home') < .5 && 'chores are piling up'].filter(Boolean).join(', ') + '.' : '';
+  const r = (m, say, why = '') => [m, say || pick(m), poops, leaf, why + (['happy', 'glow', 'proud', 'asleep', 'holiday'].includes(m) ? '' : help(m)) + poo];
+  if (onHoliday()) return [dayStarted() ? 'holiday' : 'asleep', dayStarted() ? pick('holiday') : pick('asleep'), 0, true, 'You\'re on holiday, so I am too. No chores, no guilt.'];
+  if (!dayStarted()) return r('asleep', 0, 'I\'m asleep until you tap I\'m up.');                                  // after Good night, until I'm up
+  if ((h >= 18 && score < .3) || (h >= 21 && score < .38)) return r('dead', 0, `I died because today went badly overall (${Math.round(score * 10)}/10 across the bars) and it's evening. I come back tomorrow.`);
+  if (vitsMissed()) return r('vits', 0, 'I\'m X.x because a vitamin slot is more than an hour late. Tick them in Body.');                                     // X.x with floating + : vitamins not taken
+  if (h >= 13 && score < .42) return r('sick', 0, `I'm sick because most of the bars are low (${Math.round(score * 10)}/10 on average).`);
+  if (goalsInTrouble() && h >= 10) return r('sad', pick('goal'), `I'm sad because ${goalsInTrouble()} goal${goalsInTrouble() > 1 ? 's are' : ' is'} falling behind. Log it in Goals.`);
+  if (h >= 22 || h < 6 || (v('energy') != null && v('energy') < .7 && h < 10)) return r('sleepy', 0, h >= 22 || h < 6 ? 'I\'m sleepy because it\'s late. Bedtime?' : `I'm sleepy because we only got ${bar('energy')[4]}.`);
+  if (!leaf) return r('thirsty', 0, `I'm thirsty: only ${bar('thirsty')[4]} so far.`);
+  if (v('hungry') != null && v('hungry') < .25 && h >= 13) return r('hungry', 0, `I'm hungry: ${bar('hungry')[4]}. Protein, please.`);
+  if (mood === 'stab' || (!mood && fc.includes('stab'))) return r('angry', 0, mood === 'stab' ? 'I\'m stormy because you logged a stormy mood today. Be gentle with us.' : 'I\'m stormy because your cycle forecast says storm days. Snacks, space, early night.');
+  if (mood === 'low' || (v('happy') != null && v('happy') <= .3)) return r('sad', 0, mood === 'low' ? 'I\'m sad because you logged a low mood today. I\'m sending you a hug.' : `I'm feeling down because of the ${bar('happy')[4] || 'mood'}. Log how you really feel in Body.`);
+  if (mood === 'glow' || (!mood && fc.includes('glow'))) return r('glow', 0, mood === 'glow' ? 'I\'m glowing because you logged a glow mood ✨' : 'I\'m glowing because your cycle forecast says glow days ✨');
+  if (((S.train || {}).logs || []).some(l => l.date === d)) return r('proud', 0, 'I\'m proud because you trained today 💪'); // trained today: stars + (^-^)
+  if (score >= .75) return r('happy', 0, `I'm happy because you're looking after us (${Math.round(score * 10)}/10 across the bars).`);
+  return r('ok', 0, `I'm ok. Not bad, not great (${Math.round(score * 10)}/10).`);
 }
 // vitamins: a slot counts as missed an hour after its time if something due in it isn't ticked
 function vitsMissed(d = today()) {
@@ -175,12 +178,14 @@ function vitsMissed(d = today()) {
 function pixelStatus(d) {
   if (d !== today()) return '';
   const bars = statusBars(d), [mood, say, poops, leaf] = petMood(bars), seg = v => Array.from({ length: 10 }, (_, i) => `<i class="${v != null && i < Math.round(v * 10) ? 'on' : ''}"></i>`).join('');
-  return `<div class="card pxstatus mood-${mood}"><div class="pxcatbox">${petEgg(mood, poops, leaf)}<span class="pxsay nopx">${esc(say)}</span></div>
+  return `<div class="card pxstatus mood-${mood}"><div class="pxcatbox">${petEgg(mood, poops, leaf)}<button class="pxsay nopx" id="pxSay">${esc(say)}</button></div>
     <div class="pxbars">${bars.map(([k, l, v, go_, note]) => `<button class="pxbar ${v != null && v < .34 ? 'lowb' : ''}" data-pxgo="${go_}" title="${esc(note)}"><b>${l}</b><span class="seg">${seg(v)}</span></button>`).join('')}</div>
-    <p class="muted small pxnote" id="pxNote">Tap a bar for details.</p></div>`;
+    <div class="pxwhy" id="pxWhy" hidden></div><p class="muted small pxnote" id="pxNote">Tap a bar for details.</p></div>`;
 }
 function bindPixelStatus(v) {
-  const bars = statusBars(), note = $('#pxNote', v);
+  const bars = statusBars(), note = $('#pxNote', v), why = $('#pxWhy', v), sb = $('#pxSay', v);
+  const showWhy = () => { if (!why) return; if (!why.hidden) { why.hidden = true; return; } why.textContent = petMood(bars)[4] || ''; why.hidden = false; };
+  if (sb) sb.onclick = showWhy; const egg = $('.pxcatbox svg', v); if (egg) egg.onclick = showWhy;
   $$('[data-pxgo]', v).forEach((b, i) => b.onclick = () => {
     if (note && note.dataset.k !== String(i)) { note.dataset.k = i; note.textContent = `${bars[i][1]}: ${bars[i][4]} · tap again to open`; return; }
     const g = b.dataset.pxgo; if (g === 'today') { const w = $('.drops', v); if (w) w.scrollIntoView({ behavior: 'smooth', block: 'center' }); } else go(g);
