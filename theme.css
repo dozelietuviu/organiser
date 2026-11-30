@@ -203,3 +203,6 @@ body.px .chip.st-out.on { background: #ff7a7a; border-color: #d94b4b; color: #ff
 
 .fx-vits { animation: vitfloat 1.6s ease-in-out infinite; }
 @keyframes vitfloat { 0%, 100% { transform: translateY(0); opacity: 1; } 50% { transform: translateY(-1.5px); opacity: .55; } }
+.fx-think { animation: vitfloat 2.2s ease-in-out infinite; }
+.nodrink { animation: vitfloat 1.4s ease-in-out infinite; }
+.fx-proud { animation: vitfloat 1.2s ease-in-out infinite; }

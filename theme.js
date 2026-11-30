@@ -38,6 +38,7 @@ const PET = {
   sleepy: ['................', '.....######.....', '...##......##...', '..#..........#..', '.#............#.', '.#............#.', '.#..##....##..#.', '.#............#.', '.#.....##.....#.', '..#..........#..', '...##......##...', '.....######.....', '....#.#..#.#....', '................'],
   angry: ['................', '.....######.....', '...##......##...', '..#..........#..', '.#..#......#..#.', '.#...#....#...#.', '.#...#....#...#.', '.#............#.', '.#....####....#.', '..#..........#..', '...##......##...', '.....######.....', '....#.#..#.#....', '................'],
   vits: ['................', '.....######.....', '...##......##...', '..#..........#..', '.#..#.#.......#.', '.#...#....#.#.#.', '.#..#.#....#..#.', '.#........#.#.#.', '.#......#.....#.', '..#..........#..', '...##......##...', '.....######.....', '....#.#..#.#....', '................'],
+  proud: ['................', '.....######.....', '...##......##...', '..#..........#..', '.#...#....#...#.', '.#..#.#..#.#..#.', '.#............#.', '.#....####....#.', '.#............#.', '..#..........#..', '...##......##...', '.....######.....', '....#.#..#.#....', '................'],
   dead: ['.....######.....', '....#......#....', '.....######.....', '................', '.....######.....', '...##......##...', '..#..........#..', '..#.#.#..#.#.#..', '..#..#....#..#..', '..#.#.#..#.#.#..', '..#..........#..', '..#....##....#..', '..#..........#..', '..#.##.##.##.#..'],
 };
 const POOP = ['..#...', '.#.#..', '.####.', '######'];
@@ -57,16 +58,28 @@ const FX = {
   asleep: [[['####', '..#.', '.#..', '####'], 18, 7], [['###', '.#.', '###'], 23, 2]],
   sleepy: [[['###', '.#.', '###'], 20, 4]],
   glow: [[['.#.', '###', '.#.'], 19, 1], [['#'], 17, 6], [['.#.', '###', '.#.'], 22, 7]],
-  angry: [[['.####.', '######', '.#.#..', '#.#...'], 18, 0]],
+  angry: [[['######', '.####.', '.###..', '..###.', '..##..', '...#..'], 18, 1]],
+  proud: [[['.#.', '#.#', '.#.'], 1, -2], [['.#.', '#.#', '.#.'], 13, -2], [['#'], 15, 2], [['#'], 2, 2]],
   sick: [[['#', '.', '#'], 18, 3], [['#'], 20, 8]],
   vits: [[['.#.', '###', '.#.'], 19, 1], [['.#.', '###', '.#.'], 0, 3], [['#'], 23, 6], [['.#.', '###', '.#.'], 21, 9], [['#'], 2, 9]],
 };
 // where its eyes are (row in the sprite), so it can blink
 const EYE_ROW = { ok: 5, hungry: 5, sad: 5, angry: 6, happy: 5 };
 // how it moves: walkers stroll across the screen, everyone else has their own little motion
-const MOTION = { holiday: 'walk hop', happy: 'walk hop', glow: 'walk hop', ok: 'walk', hungry: 'walk', thirsty: 'walk slow', angry: 'walk shake', sad: 'sink', sleepy: 'breathe', asleep: 'breathe', sick: 'shiver', vits: 'shiver', dead: 'float' };
+const MOTION = { holiday: 'walk hop', happy: 'walk hop', glow: 'walk hop', ok: 'walk', hungry: 'walk', thirsty: 'walk slow', angry: 'walk shake', sad: 'sink', sleepy: 'breathe', asleep: 'breathe', sick: 'shiver', vits: 'shiver', proud: 'walk hop', dead: 'float' };
 // holiday: little flowers on the ground [x, petal colour]
 const HOL_FLOWERS = [[0, '#ff6fae'], [21, '#ff9f43'], [23.5, '#b388ff']];
+// thought bubbles (thirsty: a water drop, hungry: a drumstick) and the no-drinking sign around meals
+const BUBBLE = ['.#######.', '#.......#', '#.......#', '#.......#', '#.......#', '.#######.', '.#.......', '#........'];
+const THINK = { thirsty: [['....#....', '...###...', '...###...', '....#....'], '#5ba8ff'], hungry: [['.....##..', '....####.', '...###...', '.##......'], '#b0643a'] };
+const NODRINK = ['..#..', '.###.', '#####', '#####', '.###.'];
+function drinkPause(d = today()) {
+  if (d !== calToday() || typeof SLOTS === 'undefined') return false;
+  const now = Date.now(), log = S.log[d] || [];
+  if (log.some(e => e.at && now - e.at < 30 * 6e4 && now >= e.at)) return true; // 30 min after eating
+  return SLOTS.filter(x => ['Breakfast', 'Lunch', 'Snack', 'Dinner'].includes(x.id)).some(sl => { if (log.some(e => e.slot === sl.id)) return false;
+    const [h, m] = sl.time.split(':').map(Number), t = new Date(); t.setHours(h, m, 0, 0); return now >= t - 30 * 6e4 && now < +t; });
+}
 function petLcd(mood, poops, leaf) {
   const path = (art, ox, oy) => { const d = []; art.forEach((row, y) => [...row].forEach((c, x) => { if (c === '#') d.push(`M${ox + x} ${oy + y}h1v1h-1z`); })); return d.join(''); };
   const base = { glow: 'happy', holiday: 'happy', asleep: 'sleepy', thirsty: 'hungry' }[mood] || mood, sprite = PET[base] || PET.ok, ink = '#2e3a2a', lcd = '#c9dcae', leafc = mood === 'sick' || mood === 'sad' || mood === 'vits' ? '#6b7a3a' : '#2f8a26';
@@ -78,10 +91,13 @@ function petLcd(mood, poops, leaf) {
     <g class="${walk}"><g class="pm-${mot.filter(m => m !== 'walk' && m !== 'slow').join(' pm-') || 'bob'}">
       <path fill="${ink}" d="${path(sprite, 1, 4)}"/>
       ${eyes ? `<path class="blink" fill="${lcd}" d="${eyes}"/>` : ''}
+      ${fx && mood === 'angry' ? `<path class="fx fx-angry" fill="${ink}" d="${fx}"/>` : ''}
       ${sp ? `<path class="sway1" fill="${leafc}" d="${path(sp[0], 4, -1)}"/><path class="sway2" fill="${leafc}" d="${path(sp[1], 4, -1)}"/>` : ''}
     </g></g>
     ${mood === 'holiday' ? HOL_FLOWERS.map(([x, c]) => `<path fill="#2f8a26" d="${path(['.', '#', '#'], x + 1, 15)}"/><path fill="${c}" d="${path(['.#.', '#.#', '.#.'], x, 12)}"/><path fill="#f4c46a" d="${path(['#'], x + 1, 13)}"/>`).join('') : ''}
-    ${fx ? `<path class="fx fx-${mood}" fill="${ink}" d="${fx}"/>` : ''}${poo ? `<path fill="${ink}" d="${poo}"/>` : ''}</svg>`;
+    ${fx && mood !== 'angry' ? `<path class="fx fx-${mood}" fill="${ink}" d="${fx}"/>` : ''}
+    ${THINK[mood] ? `<g class="fx fx-think"><path fill="${ink}" d="${path(BUBBLE, 17, -2)}"/><path fill="${THINK[mood][1]}" d="${path(THINK[mood][0], 17, -1)}"/></g>` : ''}
+    ${drinkPause() && mood !== 'asleep' && mood !== 'dead' ? `<g class="nodrink"><path fill="#5ba8ff" d="${path(NODRINK, 0, -1)}"/><path fill="#e0475e" d="${path(['#....', '.#...', '..#..', '...#.', '....#', '.....'].map(r => r), 0, -1)}"/></g>` : ''}${poo ? `<path fill="${ink}" d="${poo}"/>` : ''}</svg>`;
 }
 const petEgg = (mood, poops, leaf = true) => `<div class="petegg"><div class="petscreen">${petLcd(mood, poops, leaf)}</div><div class="petbtns"><i></i><i></i><i></i></div></div>`;
 const PET_SAY = {
@@ -91,9 +107,10 @@ const PET_SAY = {
   hungry: ['feed meeee', 'my bowl is EMPTY', 'is that a protein shake? for me?'],
   thirsty: ['water. now. please.', 'i am a raisin', 'hydrate or diedrate'],
   sad: ['it\'s ok. tomorrow.', 'sending a tiny hug', 'here for you'],
-  vits: ['X.x … vitamins?', 'my pills are lonely', 'one tiny vitamin. for me.', 'vitamins. please. i\'m begging.'],
+  vits: ['X.x … vitamins?', 'missing my pills', 'one tiny vitamin. for me.', 'vitamins. please. i\'m begging.'],
   sick: ['i feel… pixelated.', 'call the pet vet', 'need water, food, sleep. anything.', 'cough. cough. dramatic cough.'],
-  sleepy: ['zzz…', 'five more minutes', 'lights out?'],
+  sleepy: ['zzz…', 'lights out?'],
+  proud: ['trained today. strong.', 'look at these muscles (^-^)', 'warrior mode ✓', 'we moved. we\'re proud.'],
   dead: ['💀 you let me die. i respawn tomorrow.', 'R.I.P. me. eat, drink, sleep, then revive me.', 'ghost mode. this is on you.', 'i\'m haunting you until you drink water'],
   asleep: ['zzz…', 'shh. sleeping.', 'see you in the morning'],
   glow: ['main character energy ✨', 'glowing. obviously.', 'siren mode on', 'we look GOOD today'],
@@ -115,7 +132,7 @@ function statusBars(d = today()) {
   return [
     ['energy', 'Energy', sleep == null ? null : Math.min(1, sleep / 8), 'body', sleep == null ? 'tap Good night / I\'m up' : `${fmtH(sleep)} sleep`],
     ['thirsty', 'Thirsty', Math.min(1, (dd.water || 0) / (s.water || 8)), 'today', `${dd.water || 0}/${s.water} glasses`],
-    hol ? ['hungry', 'Fed', Math.min(1, ate / 3), 'log', `ate ${ate}× today (holiday)`] : ['hungry', 'Fed', Math.min(1, tot.kcal / kcalFor(d)), 'log', `${r0(tot.kcal)}/${kcalFor(d)} kcal · P ${r0(tot.p)}`],
+    hol ? ['hungry', 'Fed', Math.min(1, ate / 3), 'log', `ate ${ate}× today (holiday)`] : ['hungry', 'Fed', Math.min(1, tot.p / (s.p || 1)), 'log', `protein ${r0(tot.p)}/${s.p} g · ${r0(tot.kcal)} kcal`],
     ['happy', 'Happy', happy, 'body', mood ? MOODS.find(m => m[0] === mood)?.[1] || mood : fc ? (fc.k === 'glow' ? 'glow forecast' : 'storm forecast') : 'no mood logged'],
     ['health', 'Health', health, 'body', `${vd}/${vs.length || 0} vitamins · ${habGood}/${habOk.length} habits`],
     ['home', 'Home', hol ? 1 : Math.max(0, 1 - due / 6), 'tasks', hol ? 'resting while you\'re away' : [due && `${due} chore${due > 1 ? 's' : ''} overdue`, later && `${later} to do by 10 PM`].filter(Boolean).join(' · ') || 'all done'],
@@ -144,6 +161,7 @@ function petMood(bars) {
   if (mood === 'stab' || (!mood && fc.includes('stab'))) return r('angry');
   if (mood === 'low' || (v('happy') != null && v('happy') <= .3)) return r('sad');
   if (mood === 'glow' || (!mood && fc.includes('glow'))) return r('glow');
+  if (((S.train || {}).logs || []).some(l => l.date === d)) return r('proud'); // trained today: stars + (^-^)
   if (score >= .75) return r('happy');
   return r('ok');
 }
