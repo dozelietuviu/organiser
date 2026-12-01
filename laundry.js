@@ -136,3 +136,13 @@ function laundryBoard(compact) {
     ${compact ? '' : `<div class="row wrap gap" style="margin-top:6px"><button class="mini primary" data-lload="dark|1">+ Dark load</button><button class="mini primary" data-lload="light|1">+ Light load</button><button class="mini" data-lload="dark|0.5">+ ½ dark</button><button class="mini" data-lload="light|0.5">+ ½ light</button></div>`}
     ${!compact && !act.length ? '<p class="muted xs">Start a load and it shows here: washing → hanging → taken off. Several at once is fine.</p>' : ''}`;
 }
+
+// Today only shows a warning when laundry has been left too long: a basket overflowing,
+// a load still in the machine after 3 h, or hanging for more than a day
+function laundryWarn() {
+  const out = [], act = activeLoads();
+  for (const c of ['dark', 'light']) if (pileLevel(c) >= 1.5) out.push(`${LCOL[c][0].toLowerCase()} basket overflowing`);
+  if (act.some(l => !l.hung && Date.now() - l.start > 3 * 36e5)) out.push('a load is waiting in the machine');
+  if (act.some(l => l.hung && Date.now() - l.hung > 24 * 36e5)) out.push('washing hanging over a day');
+  return out.join(' · ');
+}

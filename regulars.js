@@ -87,9 +87,9 @@ function dishesRow() {
 // ---- Today: one "Regulars" card: dishes always, plus full baskets, loads on the go and full bins ----
 function regularsToday(d) {
   if (d !== today() || onHoliday(d) || !dayStarted()) return '';
-  const lau = laundryBits(d), due = binsDue();
+  const lau = laundryWarn(), due = binsDue();
   return `<div class="card"><div class="row"><h2 class="grow">Regulars</h2><button class="mini ghost" data-go="laundry">Open</button></div>
-    ${dishesRow()}${due.length ? `<div class="bins">${due.map(binTile).join('')}</div>` : ''}${lau ? `<div class="laintoday"><div class="muted small">Laundry</div>${lau}</div>` : ''}</div>`;
+    ${dishesRow()}${due.length ? `<div class="bins">${due.map(binTile).join('')}</div>` : ''}${lau ? `<button class="lawarn" data-go="laundry">⚠️ Check laundry <span class="muted xs">${esc(lau)}</span></button>` : ''}</div>`;
 }
 function regularsView() {
   const R = RG();

@@ -301,3 +301,4 @@ details.fold[open] > summary { margin-bottom: 8px; }
 .lastage { margin: 6px 0; padding: 4px 0; border-top: 1px solid rgba(127,127,160,.2); }
 .lastage .laload { padding: 4px 0; }
 .lastage .lapx { width: 36px; height: 36px; }
+.lawarn { display: block; width: 100%; text-align: left; margin-top: 8px; background: rgba(240,140,124,.1); border: 1px solid rgba(240,140,124,.45); border-radius: 10px; padding: 7px 10px; font-weight: 600; }
