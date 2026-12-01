@@ -298,3 +298,6 @@ details.fold[open] > summary { margin-bottom: 8px; }
 .plates i.on { background: #ffd23f; border-color: #ffd23f; }
 .laintoday { margin-top: 8px; border-top: 1px solid rgba(127,127,160,.2); padding-top: 6px; }
 .dishrow.gloom .sink { filter: saturate(.4) brightness(.85); }
+.lastage { margin: 6px 0; padding: 4px 0; border-top: 1px solid rgba(127,127,160,.2); }
+.lastage .laload { padding: 4px 0; }
+.lastage .lapx { width: 36px; height: 36px; }

@@ -1258,7 +1258,7 @@ function mergeGoals(list) { const L = G().list; let n = 0;
 
 // ---------- CAT ----------
 // "Did you feed the cat?": ticking it takes 1 wet food out of the pantry; warns at 3 or fewer.
-const CAT_LOW = 3;
+const CAT_LOW = 6; // under a week of packets
 const catFood = () => S.foods.find(f => f.key === 'cat-wet');
 const CAT_SVG = `<svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
   <path d="M12 28 L10 8 L25 18 Q32 16 39 18 L54 8 L52 28 Q56 36 52 44 Q44 56 32 56 Q20 56 12 44 Q8 36 12 28 Z" fill="rgba(94,211,195,.08)"/>
@@ -2002,7 +2002,14 @@ VIEWS.pantry = () => {
 };
 BIND.pantry = v => {
   $('#addP', v).onclick = () => pantryAdd();
-  $$('[data-st]', v).forEach(b => b.onclick = () => { const [id, k] = b.dataset.st.split('|'); setStock(foodById(id), k); save(); render(); if (k !== 'ok') toast('On the shopping list ✓'); });
+  $$('[data-st]', v).forEach(b => b.onclick = () => { const [id, k] = b.dataset.st.split('|'), f = foodById(id);
+    if (k === 'ok' && countLow(f) != null) { // counted things: ✓ asks how many you have
+      const p = S.pantry[f.id], u = plural(suOf(f).su, 2);
+      const body = dialog(`<h2>${esc(sn(f))}</h2><label>How many ${u} do you have?</label><input name="n" inputmode="numeric" value="${p.qty > 0 ? r0(p.qty) : ''}"><p class="muted xs">Low (and on the shopping list) under ${countLow(f)} ${u}.</p>`, fm => {
+        const n = Math.round(num(fm.n.value)); if (!(n >= 0)) return false; if ((p.mark || p.have === false) && n > 0) logStock(f.id, 'buys'); p.qty = n; p.have = n > 0; delete p.mark; if (n === 0) p.mark = 'out';
+        if (n >= countLow(f)) S.extras = (S.extras || []).filter(x => x.key !== (f.key || f.id)); }, 'Save');
+      return; }
+    setStock(f, k); save(); render(); if (k !== 'ok') toast('On the shopping list ✓'); });
   $$('[data-pe]', v).forEach(el => el.onclick = () => pantryEdit(foodById(el.dataset.pe)));
 };
 function pantryEdit(f, isAdd) {
@@ -2267,6 +2274,7 @@ const allRegulars = () => { const seen = new Set(); return S.foods.filter(f => f
 // stock level: 'out', 'low' (part of the last pack left, 150 g loose, 3 cat food, 2 rolls) or ''
 // ✓ / Low / Out from the pantry. Low and Out that you mark yourself go on the shopping list (Running low),
 // whether or not it's an always-in-the-house item. Cooking still takes grams off in the background.
+const countLow = f => f.key === 'cat-wet' ? 7 : /^bin-bags-/.test(f.key || '') ? 6 : null;
 function setStock(f, k) {
   const p = S.pantry[f.id], { g } = suOf(f), pack = g > 1 ? g : defaultQty(f) || 500;
   if (k !== 'ok' && (!p.mark || p.mark === 'soon') && p.have !== false) logStock(f.id, 'outs'); // ran low / out
@@ -2281,9 +2289,8 @@ function stockLevel(f) {
   if (!pantryHas(f.id)) return 'out';
   if (p.qty == null) return '';
   const { su, g } = suOf(f);
-  if (f.key === 'cat-wet') return p.qty <= 3 * g ? 'low' : '';
+  if (countLow(f) != null) return p.qty < countLow(f) ? 'low' : ''; // counted: cat food < 7 packets (a week), bin bags 5 or fewer
   if (su === 'roll') return p.qty <= 2 ? 'low' : '';
-  if (su === 'bag') return p.qty <= 5 ? 'low' : ''; // bin bags: a new roll when 5 are left
   if (su === 'g') return p.qty <= 150 ? 'low' : '';
   return p.qty < g ? 'low' : ''; // less than one whole pack/bottle/loaf left
 }

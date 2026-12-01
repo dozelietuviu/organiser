@@ -93,10 +93,11 @@ function regularsToday(d) {
 }
 function regularsView() {
   const R = RG();
-  return `<div class="card">${dishesRow()}</div>
+  return `<div class="card">${laundryBoard()}</div>
+    <div class="card">${dishesRow()}</div>
     <div class="card"><h2>Bins</h2><div class="bins">${R.bins.filter(b => !b.off).map(binTile).join('')}</div>
       <p class="muted xs">Tap a bin when it's full or when you took it out. Each one learns its own rhythm. Overflowing bins give the pet a poop.</p></div>
-    ${laundryView()}`;
+    ${laundryView(true)}`;
 }
 function bindRegulars(v) {
   bindLaundry(v);

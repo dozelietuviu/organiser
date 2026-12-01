@@ -31,7 +31,7 @@ function startLoad(c, size) {
 }
 function loadStep(id) {
   const l = LA().loads.find(x => x.id === id); if (!l) return;
-  if (!l.hung) { l.hung = Date.now(); toast('Hung up to dry ✓'); } else { l.fold = Date.now(); toast(`${LCOL[l.c][0]} folded. Load complete ✨`); }
+  if (!l.hung) { l.hung = Date.now(); toast('Hung up to dry ✓'); } else { l.fold = Date.now(); toast(`${LCOL[l.c][0]} off the line. Load complete ✨`); }
   save(); render();
 }
 function undoLoad(id) {
@@ -68,14 +68,13 @@ const agoTxt = ms => { const h = (Date.now() - ms) / 36e5; return h < 1 ? Math.m
 function loadCard(l) {
   const step = l.hung ? 'Hanging' : 'Washing', since = l.hung || l.start, long = l.hung ? Date.now() - l.hung > 24 * 36e5 : Date.now() - l.start > 3 * 36e5;
   return `<div class="laload ${long ? 'late' : ''}">${loadArt(l)}<div class="grow"><b class="small">${LCOL[l.c][0]} · ${l.size === 1 ? 'full' : 'half'} load</b>
-    <div class="muted xs"><span class="${l.hung ? '' : 'on'}">Washing</span> → <span class="${l.hung ? 'on' : ''}">Hung</span> → Folded · ${step.toLowerCase()} ${agoTxt(since)}${long ? (l.hung ? '. Fold it today?' : '. Ready to hang!') : ''}</div></div>
-    <button class="mini primary" data-lstep="${l.id}">${l.hung ? 'Folded ✓' : 'Hung'}</button><button class="mini ghost" data-lundo="${l.id}" title="Undo">↶</button></div>`;
+    <div class="muted xs">${step.toLowerCase()} ${agoTxt(since)}${long ? (l.hung ? '. Take it off today?' : '. Ready to hang!') : ''}</div></div>
+    <button class="mini primary" data-lstep="${l.id}">${l.hung ? 'Taken off ✓' : 'Hung it'}</button><button class="mini ghost" data-lundo="${l.id}" title="Undo">↶</button></div>`;
 }
 function basketCol(c, compact) {
   const [st, txt] = pileState(c), lvl = pileLevel(c), other = startedToday(LOTHER[c]), ign = ignoredToday(c), busy = activeLoads().some(l => l.c === c && !l.hung);
-  const btns = busy ? '<span class="muted xs">in the machine</span>' : ign ? `<span class="muted xs">Ignored today</span> <button class="mini ghost" data-lign="${c}|0">↶</button>`
-    : other && !UI['lAny' + c] ? `<span class="muted xs">${LCOL[c][0]} tomorrow 🙂</span> <button class="mini ghost" data-lany="${c}">anyway</button>`
-    : `<button class="mini primary" data-lload="${c}|1">Full load</button><button class="mini" data-lload="${c}|0.5">Half load</button>${st === 'low' ? '' : `<button class="mini ghost" data-lign="${c}|1">I'm ignoring it</button>`}`;
+  const btns = ign ? `<span class="muted xs">Ignored today</span> <button class="mini ghost" data-lign="${c}|0">↶</button>`
+    : `${other && !busy ? `<div class="muted xs" style="width:100%">${LOTHER[c] === 'dark' ? 'Darks' : 'Lights'} went in today, ${LCOL[c][0].toLowerCase()} tomorrow is nicer 🙂</div>` : ''}<button class="mini primary" data-lload="${c}|1">Full load</button><button class="mini" data-lload="${c}|0.5">Half load</button>${st === 'low' ? '' : `<button class="mini ghost" data-lign="${c}|1">I'm ignoring it</button>`}`;
   return `<div class="labasket ${st}"><button class="labtn" data-lset="${c}" title="How full is it really?">${basketSvg(c)}</button><div class="grow"><b>${LCOL[c][0]}</b> <span class="small ${st === 'over' ? 'warn' : 'muted'}">${txt}</span>
     <div class="labar"><i style="width:${Math.min(100, lvl / 1.5 * 100)}%"></i></div>${compact && st === 'low' ? '' : `<div class="row wrap gap">${btns}</div>`}</div></div>`;
 }
@@ -85,14 +84,14 @@ function laundryBits(d) {
   const act = activeLoads(), show = ['dark', 'light'].filter(c => pileLevel(c) >= 1 && !ignoredToday(c));
   if (!act.length && !show.length) return '';
   const tue = dowIdx(d) === 1 && show.length ? '<div class="muted xs">Tuesday, laundry day? 🫧</div>' : '';
-  return `${tue}${act.map(loadCard).join('')}${show.map(c => basketCol(c, true)).join('')}`;
+  return `${tue}${act.length ? laundryBoard(true) : ''}${show.map(c => basketCol(c, true)).join('')}`;
 }
-function laundryView() {
+function laundryView(noBoard) {
   const L = LA(), act = activeLoads(), since = Date.now() - 30 * DAY_MS, recent = L.loads.filter(l => l.start > since);
   const st = c => { const ls = recent.filter(l => l.c === c); return `${ls.length} load${ls.length === 1 ? '' : 's'} (${ls.filter(l => l.size === 1).length} full, ${ls.filter(l => l.size < 1).length} half) · about every ${laRate(c)} days`; };
   const folds = L.loads.filter(l => l.fold && l.hung && l.start > since), hang = folds.length ? r1(folds.reduce((a, l) => a + (l.fold - l.hung), 0) / folds.length / DAY_MS) : null;
   const skips = (L.skips || []).filter(s => s.d >= iso(new Date(since))).length;
-  return `${act.length ? `<div class="card"><h2>On the go</h2>${act.map(loadCard).join('')}</div>` : ''}
+  return `${noBoard ? '' : `<div class="card">${laundryBoard()}</div>`}
     <div class="card"><h2>Baskets</h2>${basketCol('dark')}${basketCol('light')}
       <p class="muted xs">Tap a basket to set how full it really is. One dark and one light load on separate days keeps it from piling up. Tuesday works well, any day is fine.</p></div>
     <div class="card"><h2>Last 30 days</h2><ul class="list"><li><div class="grow small">Darks</div><span class="small">${st('dark')}</span></li><li><div class="grow small">Lights</div><span class="small">${st('light')}</span></li>
@@ -105,6 +104,7 @@ function bindLaundry(v) {
     const body = dialog(`<h2>${LCOL[c][0]}: how full is it really?</h2><div class="chips">${[[0, 'Empty'], [.5, 'Half'], [1, 'Full load'], [1.6, 'Overflowing']].map(([x, l]) => `<button class="chip" data-lv="${x}">${l}</button>`).join('')}</div><p class="muted xs">Sets the basket to match real life. It keeps filling from here.</p>`, null);
     $$('[data-lv]', body).forEach(x => x.onclick = e => { e.preventDefault(); LA().piles[c] = { base: +x.dataset.lv, at: Date.now() }; save(); closeDlg(); render(); }); });
   $$('[data-lstep]', v).forEach(b => b.onclick = () => loadStep(b.dataset.lstep));
+  $$('[data-lall]', v).forEach(b => b.onclick = () => { const h = b.dataset.lall === 'hang'; for (const l of activeLoads().filter(l => !!l.hung === h)) h ? l.fold = Date.now() : l.hung = Date.now(); save(); render(); toast(h ? 'All off the line ✨' : 'All hung up ✓'); });
   $$('[data-lundo]', v).forEach(b => b.onclick = () => undoLoad(b.dataset.lundo));
   $$('[data-lany]', v).forEach(b => b.onclick = () => { UI['lAny' + b.dataset.lany] = 1; render(); });
   $$('[data-lign]', v).forEach(b => b.onclick = () => { const [c, on] = b.dataset.lign.split('|'), L = LA();
@@ -123,4 +123,16 @@ function laundryV1() {
 function laundryAlerts(out) {
   for (const l of activeLoads().filter(l => l.hung)) { const d = addDays(iso(new Date(l.hung)), 1);
     out[`fold-${l.id}`] = { at: atTime(d, '20:00'), title: 'Laundry', tag: 'basket', msg: 'The washing on the rack is dry by now. Fold it?' }; }
+}
+
+// laundry day board: several loads at once, each Washing → Hanging → Taken off
+function laundryBoard(compact) {
+  const L = LA(), act = activeLoads(), wash = act.filter(l => !l.hung), hang = act.filter(l => l.hung), done = L.loads.filter(l => l.fold && iso(new Date(l.fold)) === calToday());
+  const stage = (t, ls, all) => ls.length ? `<div class="lastage"><div class="row"><b class="small grow">${t} <span class="muted">${ls.length}</span></b>${ls.length > 1 ? `<button class="mini ghost" data-lall="${all}">${all === 'wash' ? 'All hung' : 'All taken off'}</button>` : ''}</div>${ls.map(loadCard).join('')}</div>` : '';
+  const cnt = c => done.filter(l => l.c === c).length;
+  return `${compact ? '' : '<h2>Laundry on the go</h2>'}
+    ${stage('🫧 Washing', wash, 'wash')}${stage('👕 Hanging', hang, 'hang')}
+    ${done.length ? `<div class="muted xs">✓ Done today: ${[cnt('dark') && cnt('dark') + ' dark', cnt('light') && cnt('light') + ' light'].filter(Boolean).join(', ')}</div>` : ''}
+    ${compact ? '' : `<div class="row wrap gap" style="margin-top:6px"><button class="mini primary" data-lload="dark|1">+ Dark load</button><button class="mini primary" data-lload="light|1">+ Light load</button><button class="mini" data-lload="dark|0.5">+ ½ dark</button><button class="mini" data-lload="light|0.5">+ ½ light</button></div>`}
+    ${!compact && !act.length ? '<p class="muted xs">Start a load and it shows here: washing → hanging → taken off. Several at once is fine.</p>' : ''}`;
 }

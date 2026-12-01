@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-01",
+ "updated": "2026-12-01b",
  "note": "Maintained by Claude. Prices (EUR per pack, or per kg where packG is 1000) are from ESTERA's Lidl receipts (5 Oct - 10 Nov 2026). Macros are typical values; correct them from the label in the app if needed.",
  "foods": [
   {
@@ -1756,7 +1756,8 @@
    "su": "pack",
    "suG": 1,
    "sname": "Wet cat food",
-   "always": true
+   "always": true,
+   "packG": 12
   },
   {
    "key": "cat-litter",
