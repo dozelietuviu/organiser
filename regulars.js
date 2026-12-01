@@ -14,6 +14,10 @@ function seedRegs() {
   if (S.tasks) S.tasks.list = S.tasks.list.filter(c => !['Empty trash', 'Take out recycling'].includes(c.name));
   R.seeded = 1; save();
 }
+// deposit bag (cans & bottles to return): a spinning gold coin instead of a trash bag, plus a "highest record"
+function depositV1() { const R = RG(); if (R.bins.some(b => b.col === 'coin')) return; R.bins.push({ id: uid(), name: 'Deposit', room: 'Cans & bottles to return', col: 'coin', gap: 14, log: [], at: Date.now() }); save(); }
+const COIN_ART = ['..............', '..............', '..............', '..............', '....kkkkkk....', '..kkyyyyyykk..', '.kyyhyyyyyyyk.', '.kyhyyddddyyk.', 'kyhyydyyyydyyk', 'kyhyydyyyydyyk', 'kyyyydyyyydyyk', 'kyyyydyyyydddk', '.kyyyyddddydk.', '.kyyyyyyyyddk.', '..kkyyyyddkk..', '....kkkkkk....', '..............'];
+const coinSvg = () => `<span class="coinspin">${pxArt(COIN_ART, { k: '#14121f', y: '#ffc42e', h: '#fff3a8', d: '#c98a12' })}</span>`;
 // learned gap: average days between the last 6 emptyings (needs 2), else the start guess
 function binGap(b) {
   const ts = (b.log || []).slice(-7); if (ts.length < 3) return b.gap;
@@ -35,21 +39,28 @@ function binAct(id, k) {
 // a trash bag in the bin's colour that fills up; tied when full, bits around it when overflowing
 const BAG_ART = { low: ['..............', '..............', '..............', '..............', '..............', '..............', '...k......k...', '...kk....kk...', '...kbkkkkbk...', '..kbbbbbbbbk..', '..kbhbbbbbbk..', '.kbbhbbbbbbbk.', '.kbbbbbbbbbbk.', '.kbbbbbbbbbbk.', '.kbbbbbbbbbbk.', '..kbbbbbbbbk..', '...kkkkkkkk...'], mid: ['..............', '..............', '..............', '..............', '....k....k....', '....kk..kk....', '....kbkkbk....', '...kbbbbbbk...', '..kbhbbbbbbk..', '..kbhbbbbbbk..', '.kbbhbbbbbbbk.', '.kbbbbbbbbbbk.', '.kbbbbbbbbbbk.', '.kbbbbbbbbbbk.', '.kbbbbbbbbbbk.', '..kbbbbbbbbk..', '...kkkkkkkk...'], full: ['....t....t....', '.....t..t.....', '......tt......', '......kk......', '.....kbbk.....', '....kbhbbk....', '...kbhhbbbk...', '..kbhbbbbbbk..', '..kbhbbbbbbk..', '.kbbbbbbbbbbk.', '.kbbbbbbbbbbk.', '.kbbbbbbbbbbk.', '.kbbbbbbbbbbk.', '.kbbbbbbbbbbk.', '.kbbbbbbbbbbk.', '..kbbbbbbbbk..', '...kkkkkkkk...'], over: ['....t....t....', '.....t..t.....', '......tt......', '......kk......', '.....kbbk.....', '....kbhbbk....', '...kbhhbbbk...', '..kbhbbbbbbk..', '..kbhbbbbbbk..', '.kbbbbbbbbbbk.', '.kbbbbbbbbbbk.', '.kbbbbbbbbbbk.', '.kbbbbbbbbbbk.', 'pkbbbbbbbbbbk.', '.kbbbbbbbbbbky', 'y.kbbbbbbbbk.p', 'p..kkkkkkkk.yy'] };
 function bagSvg(col, lvl) {
+  if (col === 'coin') return coinSvg();
   const [c, h] = BIN_COL[col] || BIN_COL.black;
   return pxArt(BAG_ART[lvl >= 1.5 ? 'over' : lvl >= 1 ? 'full' : lvl >= .5 ? 'mid' : 'low'], { b: c, h, k: '#14121f', t: '#ff8c2a', p: '#e2402c', y: '#ffd23f' });
 }
 function binTile(b) {
   const [st, txt] = binState(b);
-  return `<button class="bintile ${st}" data-bin="${b.id}">${bagSvg(b.col, binLevel(b) + (st === 'over' ? .6 : 0))}<span class="small">${esc(b.name)}</span><span class="xs ${['full', 'over'].includes(st) ? 'warn' : 'muted'}">${txt}</span></button>`;
+  const rec = b.col === 'coin' && RG().depBest ? `<span class="xs muted">🏆 ${esc(String(RG().depBest))}</span>` : '';
+  return `<button class="bintile ${st}" data-bin="${b.id}">${bagSvg(b.col, binLevel(b) + (st === 'over' ? .6 : 0))}<span class="small">${esc(b.name)}</span><span class="xs ${['full', 'over'].includes(st) ? 'warn' : 'muted'}">${txt}</span>${rec}</button>`;
 }
 function binDialog(b) {
   const [st, txt] = binState(b), n = (b.log || []).length;
   const body = dialog(`<div class="row"><span class="binbig">${bagSvg(b.col, binLevel(b))}</span><div class="grow"><h2>${esc(b.name)}</h2><div class="muted small">${esc(b.room)} · ${txt}</div></div></div>
-    <div class="row wrap gap" style="margin-top:10px"><button class="primary" data-ba="out">Took it out ✓</button>${b.full ? '' : '<button data-ba="full">It\'s full</button>'}<button data-ba="half">Half full</button>${binLevel(b) >= .5 ? '<button class="ghost" data-ba="notyet">Not yet (+1 day)</button>' : ''}</div>
+    ${b.col === 'coin' ? `<label class="small">How much did you get back? <input name="amt" inputmode="decimal" placeholder="e.g. 2.40" style="width:90px"></label><p class="muted xs">🏆 Highest record: ${RG().depBest ? esc(String(RG().depBest)) : 'none yet'}</p>` : ''}
+    <div class="row wrap gap" style="margin-top:10px"><button class="primary" data-ba="out">${b.col === 'coin' ? 'Returned them ✓' : 'Took it out ✓'}</button>${b.full ? '' : '<button data-ba="full">It\'s full</button>'}<button data-ba="half">Half full</button>${binLevel(b) >= .5 ? '<button class="ghost" data-ba="notyet">Not yet (+1 day)</button>' : ''}</div>
     ${bagFood(b) ? `<p class="muted xs">${esc(sn(bagFood(b)))}: ${pantryQty(bagFood(b).id) === Infinity ? '?' : r0(pantryQty(bagFood(b).id))} bags left in the pantry</p>` : ''}
     <p class="small">${n >= 3 ? `Learned: it fills about every ${binGap(b)} days (from ${n - 1} times).` : `Guessing every ${b.gap} days for now. After 2 more emptyings it knows your rhythm.`}</p>
     <div class="row wrap gap">${b.undo ? '<button class="mini ghost" data-ba="undo">Undo last</button>' : ''}<label class="small">Start guess (days) <input name="gap" inputmode="numeric" value="${b.gap}" style="width:60px"></label></div>`, f => { const g = num(f.gap.value); if (g > 0) b.gap = g; });
-  $$('[data-ba]', body).forEach(x => x.onclick = e => { e.preventDefault(); closeDlg(); binAct(b.id, x.dataset.ba); });
+  $$('[data-ba]', body).forEach(x => x.onclick = e => { e.preventDefault();
+    // deposit: only the record is kept; a higher amount replaces it
+    const a = b.col === 'coin' && x.dataset.ba === 'out' ? num((body.querySelector('[name=amt]') || {}).value || '') : 0;
+    closeDlg(); binAct(b.id, x.dataset.ba);
+    if (a > 0 && a > (RG().depBest || 0)) { RG().depBest = a; save(); render(); setTimeout(() => toast(`🏆 New record: ${a}!`), 60); } });
 }
 
 // ---- dishes: the goal is an empty sink (morning, after cooking, before bed). No streaks: the sink just fills up
@@ -106,5 +117,5 @@ function bindRegulars(v) {
 }
 
 // bin bags in the pantry, one product per colour (glass has no bag): each emptying uses one bag
-const bagFood = b => b.col === 'glass' ? null : S.foods.find(f => f.key === 'bin-bags-' + b.col && S.pantry[f.id]);
+const bagFood = b => ['glass', 'coin'].includes(b.col) ? null : S.foods.find(f => f.key === 'bin-bags-' + b.col && S.pantry[f.id]);
 function bagUse(b, n) { const f = bagFood(b); if (!f) return; const p = S.pantry[f.id]; if (p.qty == null) return; p.qty = Math.max(0, p.qty - n); p.have = p.qty > 0; }

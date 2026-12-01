@@ -2554,7 +2554,7 @@ VIEWS.tasks = choresView; BIND.tasks = v => { bindChores(v); bindChoresPage(v); 
 VIEWS.plants = plantsView; BIND.plants = bindPlants;
 VIEWS.wardrobe = wardrobeView; BIND.wardrobe = bindWardrobe;
 VIEWS.laundry = regularsView; BIND.laundry = bindRegulars;
-seedChores(); laundryV1(); seedRegs(); seedPlants(); seedWardrobe(); wardrobeCountsV1(); wardrobePerfumeV1(); cardsIntoPantry(); seedBeauty(); beautyWeather(); pxTabs(); fixCardsV1(); prepSetupV1(); seedBody(); pantryGenericV1();
+seedChores(); laundryV1(); seedRegs(); depositV1(); seedPlants(); seedWardrobe(); wardrobeCountsV1(); wardrobePerfumeV1(); cardsIntoPantry(); seedBeauty(); beautyWeather(); pxTabs(); fixCardsV1(); prepSetupV1(); seedBody(); pantryGenericV1();
 // goals made before 'did nothing' existed start counting from today, so their past isn't held against them
 if ((G().list || []).some(g => !g.created)) { G().list.forEach(g => { g.created ||= today(); }); save(); }
 VIEWS.beauty = beautyView; BIND.beauty = bindBeauty;
