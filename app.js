@@ -1343,7 +1343,8 @@ VIEWS.today = () => {
   ${choresToday(d)}`;
 };
 BIND.today = v => {
-  bindDayBar(v); bindWater(v); bindCat(v, UI.day); bindHoliday(v); bindWake(v, UI.day); bindSleep(v); bindChores(v); bindRegulars(v); bindBeautyToday(v); bindPixelStatus(v);
+  bindDayBar(v); bindWater(v); bindCat(v, UI.day); bindHoliday(v);
+  const pk = $('#chPeek', v); if (pk) pk.onclick = () => { UI.choresPeek = true; render(); }; bindWake(v, UI.day); bindSleep(v); bindChores(v); bindRegulars(v); bindBeautyToday(v); bindPixelStatus(v);
   const gt = $('#goTrain', v); if (gt) gt.onclick = () => go('train');
   bindHabits(v, UI.day);
   const at = $('#ateSmth', v); if (at) at.onclick = () => quickUnpl();
@@ -2495,7 +2496,8 @@ function openSettings() {
   const body = dialog(`<h2>Settings</h2>
     <h3>Look</h3><div class="chips">${LOOKS.map(([k, l]) => `<button class="chip ${(s.theme || 'ocean') === k ? 'on' : ''}" data-look="${k}">${l}</button>`).join('')}</div>
     <p class="muted small">Auto: pastel by day, night look after sunset.</p>
-    <label>Day starts at <span class="muted small">(chores and reminders appear then, or when you tap I'm up)</span></label><input name="dayStartH" type="number" min="4" max="14" value="${s.dayStartH ?? 9}">
+    <label>Day starts at <span class="muted small">(reminders appear then, or when you tap I'm up)</span></label><input name="dayStartH" type="number" min="4" max="14" value="${s.dayStartH ?? 9}">
+    <label>Chores start at <span class="muted small">(weekdays; weekends from the morning)</span></label><input name="choreH" type="number" min="5" max="23" value="${s.choreH ?? 20}">
     ${modesBlock(s)}
     <h3>Holiday</h3><button class="mini" id="holSet">✈️ ${S.holiday ? `Holiday ${fmtDay(S.holiday.from)}${S.holiday.to ? ' – ' + fmtDay(S.holiday.to) : ''} · edit` : 'Going away'}</button>
     <h3>Daily targets</h3>
@@ -2515,7 +2517,7 @@ function openSettings() {
     <div class="row wrap gap"><button class="mini" id="exp">⬇ Download backup</button><label class="btn mini">⬆ Restore<input type="file" id="imp" accept=".json,application/json" hidden></label><button class="mini" id="paste">📋 Paste data</button></div>
     <p class="muted small">Food list updated ${esc(S.dataUpdated || '—')}. Phone storage used: ${Math.round(storeSize() / 2.5e4)}% ${storeSize() > 2e6 ? '⚠️ nearly full, archive or remove some photos' : ''}</p>`, b => {
     for (const k of ['kcal', 'p', 'c', 'f', 'fib', 'minP', 'gapH', 'portionStart', 'jonasDinner', 'jonasLunch']) s[k] = num(b[k].value) || s[k];
-    saveModes(b, s); const dh = parseInt(b.dayStartH.value); if (dh >= 4 && dh <= 14) s.dayStartH = dh;
+    saveModes(b, s); const dh = parseInt(b.dayStartH.value); if (dh >= 4 && dh <= 14) s.dayStartH = dh; const chh = parseInt(b.choreH.value); if (chh >= 5 && chh <= 23) s.choreH = chh;
     s.waterMl = Math.round(num(b.waterL.value) * 1000) || s.waterMl; s.glassMl = Math.round(num(b.glassL.value) * 1000) || s.glassMl || 250;
     s.water = Math.max(1, Math.ceil(s.waterMl / s.glassMl)); // taps (glasses) to reach the ml goal
     if (b.sheetUrl.value.trim() !== s.sheetUrl) { s.sheetUrl = b.sheetUrl.value.trim(); s.sheetSeen = ''; setTimeout(sheetWatch, 100); }

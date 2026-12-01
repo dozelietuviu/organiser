@@ -177,6 +177,9 @@ const freezerRow = fz => `<li class="chore"><div class="row"><div class="grow">�
 // top of Today: only what's due (nothing shows when nothing is due), so the morning plan is one glance
 function choresToday(d) {
   if (d !== today() || !dayStarted() || onHoliday()) return ''; const l = dueNow(), fz = freezerChore(), pj = prepJobs(), pl = typeof plantsDue === 'function' ? plantsDue() : []; if (!l.length && !fz && !pj.length && !pl.length) return '';
+  // weekdays the chores start in the evening (Settings: chore time, default 20:00); before that just a quiet line
+  const ch = S.settings.choreH ?? 20, wk = parseDay(d).getDay() % 6 !== 0, n = l.length + pj.length + pl.length + (fz ? 1 : 0);
+  if (wk && today() === calToday() && new Date().getHours() < ch && !UI.choresPeek) return `<div class="card compact"><div class="row"><div class="grow">🧹 Chores tonight <span class="muted small">· ${n} from ${String(ch).padStart(2, '0')}:00</span></div><button class="mini ghost" id="chPeek">Show</button></div></div>`;
   const shown = l.slice(0, 6);
   return `<div class="card"><div class="row"><h2 class="grow">Chores today</h2><button class="mini ghost" data-gochores>All</button></div>
     <ul class="list">${pj.map(prepRow).join('')}${fz ? freezerRow(fz) : ''}${pl.map(plantRow).join('')}${shown.map(c => choreRow(c)).join('')}</ul>${l.length > shown.length ? `<p class="muted small">+${l.length - shown.length} more in Household › Chores</p>` : ''}</div>`;
