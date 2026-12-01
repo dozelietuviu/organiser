@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-28",
+ "updated": "2026-12-01",
  "note": "Maintained by Claude. Prices (EUR per pack, or per kg where packG is 1000) are from ESTERA's Lidl receipts (5 Oct - 10 Nov 2026). Macros are typical values; correct them from the label in the app if needed.",
  "foods": [
   {
@@ -1815,8 +1815,8 @@
    "sname": "Kitchen roll"
   },
   {
-   "key": "bin-bags",
-   "name": "Bin bags 60 L",
+   "key": "bin-bags-yellow",
+   "name": "Bin bags yellow (Bedroom bin)",
    "cat": "Household",
    "place": "Household",
    "shop": "Lidl",
@@ -1829,9 +1829,95 @@
    "f": 0,
    "fib": 0,
    "price": 1.19,
-   "su": "roll",
+   "su": "bag",
    "suG": 1,
-   "sname": "Bin bags"
+   "sname": "Bin bags yellow",
+   "packG": 20,
+   "always": true
+  },
+  {
+   "key": "bin-bags-orange",
+   "name": "Bin bags orange (Toilet bin)",
+   "cat": "Household",
+   "place": "Household",
+   "shop": "Lidl",
+   "kind": "item",
+   "regular": true,
+   "pantry": true,
+   "kcal": 0,
+   "p": 0,
+   "c": 0,
+   "f": 0,
+   "fib": 0,
+   "price": 1.19,
+   "su": "bag",
+   "suG": 1,
+   "sname": "Bin bags orange",
+   "packG": 20,
+   "always": true
+  },
+  {
+   "key": "bin-bags-black",
+   "name": "Bin bags black (Bathroom bin)",
+   "cat": "Household",
+   "place": "Household",
+   "shop": "Lidl",
+   "kind": "item",
+   "regular": true,
+   "pantry": true,
+   "kcal": 0,
+   "p": 0,
+   "c": 0,
+   "f": 0,
+   "fib": 0,
+   "price": 1.19,
+   "su": "bag",
+   "suG": 1,
+   "sname": "Bin bags black",
+   "packG": 20,
+   "always": true
+  },
+  {
+   "key": "bin-bags-pink",
+   "name": "Bin bags pink (Plastic & cardboard)",
+   "cat": "Household",
+   "place": "Household",
+   "shop": "Lidl",
+   "kind": "item",
+   "regular": true,
+   "pantry": true,
+   "kcal": 0,
+   "p": 0,
+   "c": 0,
+   "f": 0,
+   "fib": 0,
+   "price": 1.19,
+   "su": "bag",
+   "suG": 1,
+   "sname": "Bin bags pink",
+   "packG": 20,
+   "always": true
+  },
+  {
+   "key": "bin-bags-grey",
+   "name": "Bin bags grey (Food scraps)",
+   "cat": "Household",
+   "place": "Household",
+   "shop": "Lidl",
+   "kind": "item",
+   "regular": true,
+   "pantry": true,
+   "kcal": 0,
+   "p": 0,
+   "c": 0,
+   "f": 0,
+   "fib": 0,
+   "price": 1.19,
+   "su": "bag",
+   "suG": 1,
+   "sname": "Bin bags grey",
+   "packG": 20,
+   "always": true
   },
   {
    "key": "wipes",
@@ -2227,7 +2313,8 @@
  ],
  "removed": [
   "kefir-yog",
-  "bifido-yog"
+  "bifido-yog",
+  "bin-bags"
  ],
  "cards": [
   {

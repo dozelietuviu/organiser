@@ -25,10 +25,11 @@ const binsDue = () => RG().bins.filter(b => !b.off && ['due', 'full', 'over'].in
 const binsOverflow = () => RG().bins.filter(b => !b.off && binState(b)[0] === 'over').length ? 1 : 0; // a pet poop
 function binAct(id, k) {
   const b = RG().bins.find(x => x.id === id); if (!b) return;
-  if (k === 'out') { b.undo = { at: b.at, full: b.full, ext: b.ext }; if (!(b.log || []).length) b.log = [b.at]; b.log.push(Date.now()); b.log = b.log.slice(-12); b.at = Date.now(); b.full = null; b.ext = 0; toast(`${b.name} out ✓`); }
+  if (k === 'out') { bagUse(b, 1); b.undo = { at: b.at, full: b.full, ext: b.ext }; if (!(b.log || []).length) b.log = [b.at]; b.log.push(Date.now()); b.log = b.log.slice(-12); b.at = Date.now(); b.full = null; b.ext = 0; toast(`${b.name} out ✓`); }
   if (k === 'full') { b.full = Date.now(); toast('Noted: full 🗑️'); }
-  if (k === 'notyet') { b.ext = r1((Date.now() - b.at) / 864e5 - binGap(b) + 1); toast('Ok, I\'ll wait a bit longer'); }
-  if (k === 'undo' && b.undo) { if (b.log.length && b.log[b.log.length - 1] === b.at) b.log.pop(); Object.assign(b, b.undo); b.undo = null; }
+  if (k === 'notyet') { b.ext = r1(Math.max(b.ext || 0, (Date.now() - b.at) / 864e5 - binGap(b)) + 1); toast('Ok, pushed back a day'); }
+  if (k === 'half') { b.full = null; b.ext = 0; b.at = Date.now() - binGap(b) * .5 * 864e5; toast('Half full, noted'); }
+  if (k === 'undo' && b.undo) { bagUse(b, -1); if (b.log.length && b.log[b.log.length - 1] === b.at) b.log.pop(); Object.assign(b, b.undo); b.undo = null; }
   save(); render();
 }
 // a trash bag in the bin's colour that fills up; tied when full, bits around it when overflowing
@@ -44,37 +45,43 @@ function binTile(b) {
 function binDialog(b) {
   const [st, txt] = binState(b), n = (b.log || []).length;
   const body = dialog(`<div class="row"><span class="binbig">${bagSvg(b.col, binLevel(b))}</span><div class="grow"><h2>${esc(b.name)}</h2><div class="muted small">${esc(b.room)} · ${txt}</div></div></div>
-    <div class="row wrap gap" style="margin-top:10px"><button class="primary" data-ba="out">Took it out ✓</button>${b.full ? '' : '<button data-ba="full">It\'s full</button>'}${st === 'due' ? '<button class="ghost" data-ba="notyet">Not yet</button>' : ''}</div>
+    <div class="row wrap gap" style="margin-top:10px"><button class="primary" data-ba="out">Took it out ✓</button>${b.full ? '' : '<button data-ba="full">It\'s full</button>'}<button data-ba="half">Half full</button>${binLevel(b) >= .5 ? '<button class="ghost" data-ba="notyet">Not yet (+1 day)</button>' : ''}</div>
+    ${bagFood(b) ? `<p class="muted xs">${esc(sn(bagFood(b)))}: ${pantryQty(bagFood(b).id) === Infinity ? '?' : r0(pantryQty(bagFood(b).id))} bags left in the pantry</p>` : ''}
     <p class="small">${n >= 3 ? `Learned: it fills about every ${binGap(b)} days (from ${n - 1} times).` : `Guessing every ${b.gap} days for now. After 2 more emptyings it knows your rhythm.`}</p>
     <div class="row wrap gap">${b.undo ? '<button class="mini ghost" data-ba="undo">Undo last</button>' : ''}<label class="small">Start guess (days) <input name="gap" inputmode="numeric" value="${b.gap}" style="width:60px"></label></div>`, f => { const g = num(f.gap.value); if (g > 0) b.gap = g; });
   $$('[data-ba]', body).forEach(x => x.onclick = e => { e.preventDefault(); closeDlg(); binAct(b.id, x.dataset.ba); });
 }
 
-// ---- dishes: at least 3 times a day. Each wash is a plate; 3 plates = a star for the day, stars make a streak ----
-const DISH_GOAL = 3;
-const dishesOn = d => (RG().dishes[d] || []).length;
-function dishStreak(d = today()) { let n = 0, x = dishesOn(d) >= DISH_GOAL ? d : addDays(d, -1); while (dishesOn(x) >= DISH_GOAL) { n++; x = addDays(x, -1); } return n; }
-// dirty dishes pile up from the last wash (a plate every ~2.5 h while you're up)
-function sinkPile() { const ts = RG().dishes[today()] || [], last = ts.length ? ts[ts.length - 1] : null, from = last || (dayStarted() ? atTime(today(), (B().wake || {})[calToday()] || '08:00') : Date.now()); return Math.max(0, Math.min(5, Math.floor((Date.now() - from) / 9e6))); }
+// ---- dishes: the goal is an empty sink (morning, after cooking, before bed). No streaks: the sink just fills up
+// while you're awake and after meals, and gets gloomy when it's full. "Sink is empty" clears it with a bit of praise.
+const DISH_YAY = ['✨ You\'re done! Sparkling kitchen', '✨ Empty sink. Future you says thank you', '✨ Look at that shine', '✨ Done! Kitchen glow-up complete', '✨ Clean slate. Lovely'];
+const dishLast = () => { const R = RG(); let last = 0; for (const d of [today(), addDays(today(), -1)]) for (const t of R.dishes[d] || []) last = Math.max(last, t); return last; };
+// dirty dishes: one every ~3 awake hours since the last wash, plus one per meal logged since then (max 5)
+function sinkPile() {
+  if (!dayStarted()) return 0;
+  const last = dishLast(), wake = atTime(today(), (B().wake || {})[calToday()] || (B().wake || {})[today()] || '08:00'), from = Math.max(last, wake);
+  const meals = (S.log[today()] || []).filter(e => e.at && e.at > from).length;
+  return Math.max(0, Math.min(5, Math.floor((Date.now() - from) / 108e5) + meals));
+}
 function dishWash() {
-  const R = RG(), d = today(); (R.dishes[d] ||= []).push(Date.now()); const n = dishesOn(d), s = dishStreak(d);
-  if (n === DISH_GOAL) { R.best = Math.max(R.best || 0, s); toast(s > 1 ? `⭐ 3 for 3! ${s}-day streak 🔥` : '⭐ 3 for 3! Sparkling kitchen'); } else toast(n < DISH_GOAL ? `Dishes ✓ ${n}/${DISH_GOAL}` : 'Extra clean ✨');
-  // keep 90 days
+  const R = RG(), d = today(); (R.dishes[d] ||= []).push(Date.now());
   for (const k of Object.keys(R.dishes)) if (k < addDays(d, -90)) delete R.dishes[k];
-  save(); render();
+  save(); render(); toast(DISH_YAY[Math.floor(Math.random() * DISH_YAY.length)]);
 }
 function dishUndo() { const a = RG().dishes[today()]; if (a && a.length) { a.pop(); save(); render(); } }
-const SINK_ART = (n, done) => {
+const SINK_ART = (n, sparkle) => {
   const rows = ['..............', '..............', '..............', '..............', '..............', '..............', '..............', '.kkkkkkkkkkkk.', '.kssssssssssk.', '.kssssssssssk.', '..kssssssssk..', '...kkkkkkkk...', '......kk......', '......kk......'].map(r => [...r]);
   for (let i = 0; i < n; i++) { const y = 7 - i - 1; for (let x = 3; x <= 10; x++) rows[y][x] = x === 3 || x === 10 ? 'k' : i % 2 ? 'q' : 'w'; rows[y][5 + (i % 3)] = 'f'; }
-  if (done && !n) { rows[3][3] = rows[2][4] = rows[3][5] = rows[4][4] = 'y'; rows[1][10] = rows[0][11] = rows[1][12] = rows[2][11] = 'y'; }
-  return pxArt(rows.map(r => r.join('')), { s: '#a9c9ec', w: '#fbfbf8', q: '#f1e4c6', f: '#c99a5e', k: '#14121f', y: '#ffd23f' });
+  if (n >= 5) { for (const [x, y] of [[1, 0], [2, 0], [3, 0], [0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [1, 2], [3, 2]]) rows[y][x] = y === 2 ? 'r' : 'g'; } // a little rain cloud
+  if (sparkle && !n) { rows[3][3] = rows[2][4] = rows[3][5] = rows[4][4] = 'y'; rows[1][10] = rows[0][11] = rows[1][12] = rows[2][11] = 'y'; }
+  return pxArt(rows.map(r => r.join('')), { s: '#a9c9ec', w: '#fbfbf8', q: '#f1e4c6', f: '#c99a5e', k: '#14121f', y: '#ffd23f', g: '#7d7f9a', r: '#6fc3ff' });
 };
 function dishesRow() {
-  const d = today(), n = dishesOn(d), s = dishStreak(d), pile = sinkPile(), week = Array.from({ length: 7 }, (_, i) => addDays(d, i - 6));
-  return `<div class="dishrow"><span class="sink">${SINK_ART(pile, n >= DISH_GOAL)}</span><div class="grow"><b>Dishes</b> <span class="plates">${Array.from({ length: Math.max(DISH_GOAL, n) }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span> <span class="small muted">${n}/${DISH_GOAL}</span>
-    <div class="muted xs">${s ? `🔥 ${s}-day streak` : 'Do 3 today to start a streak'}${RG().best ? ` · best ${RG().best}` : ''} · ${week.map(x => dishesOn(x) >= DISH_GOAL ? '⭐' : x === d ? '·' : '☆').join('')}</div></div>
-    <button class="mini primary" data-dish="1">Did the dishes</button>${n ? '<button class="mini ghost" data-dish="0" title="Undo">↶</button>' : ''}</div>`;
+  const n = sinkPile(), last = dishLast(), fresh = last && Date.now() - last < 45 * 6e4;
+  const msg = fresh ? '✨ You\'re done! Enjoy the clean kitchen.' : n === 0 ? (last && iso(new Date(last)) < calToday() ? '✨ You woke up to an empty sink. Last-night you is a hero.' : '✨ Empty sink. Lovely.')
+    : n <= 2 ? 'A few dishes waiting.' : n <= 4 ? 'The sink is filling up.' : 'The kitchen looks a bit sad 😔 A quick wash and it\'s happy again.';
+  return `<div class="dishrow ${n >= 5 ? 'gloom' : ''}"><span class="sink">${SINK_ART(n, !n)}</span><div class="grow"><b>Dishes</b><div class="small ${n >= 5 ? 'warn' : 'muted'}">${msg}</div>${last ? `<div class="muted xs">last washed ${hm(last)}</div>` : ''}</div>
+    ${n ? '<button class="mini primary" data-dish="1">Sink is empty ✨</button>' : ''}${fresh ? '<button class="mini ghost" data-dish="0" title="Undo">↶</button>' : ''}</div>`;
 }
 
 // ---- Today: one "Regulars" card: dishes always, plus full baskets, loads on the go and full bins ----
@@ -96,3 +103,7 @@ function bindRegulars(v) {
   $$('[data-bin]', v).forEach(b => b.onclick = () => binDialog(RG().bins.find(x => x.id === b.dataset.bin)));
   $$('[data-dish]', v).forEach(b => b.onclick = () => +b.dataset.dish ? dishWash() : dishUndo());
 }
+
+// bin bags in the pantry, one product per colour (glass has no bag): each emptying uses one bag
+const bagFood = b => b.col === 'glass' ? null : S.foods.find(f => f.key === 'bin-bags-' + b.col && S.pantry[f.id]);
+function bagUse(b, n) { const f = bagFood(b); if (!f) return; const p = S.pantry[f.id]; if (p.qty == null) return; p.qty = Math.max(0, p.qty - n); p.have = p.qty > 0; }

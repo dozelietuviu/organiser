@@ -2283,6 +2283,7 @@ function stockLevel(f) {
   const { su, g } = suOf(f);
   if (f.key === 'cat-wet') return p.qty <= 3 * g ? 'low' : '';
   if (su === 'roll') return p.qty <= 2 ? 'low' : '';
+  if (su === 'bag') return p.qty <= 5 ? 'low' : ''; // bin bags: a new roll when 5 are left
   if (su === 'g') return p.qty <= 150 ? 'low' : '';
   return p.qty < g ? 'low' : ''; // less than one whole pack/bottle/loaf left
 }
