@@ -147,8 +147,10 @@ function seedWardrobe() {
 }
 
 // ---- laundry: a worn piece is in the wash until the Laundry chore is done (after its wears-per-wash) ----
-const laundryLast = () => ((CH().list || []).find(c => c.name === 'Laundry') || {}).last || '';
-const wearsSince = it => { const l = laundryLast(); return (it.w || []).filter(d => d > l).length; };
+// light colours go in the Lights load, the rest in Darks; clean again once a load of that group is folded
+const LIGHT_COLS = ['white', 'egret', 'ivory', 'cream', 'pearl', 'pink', 'powder', 'peach', 'pistachio', 'sage', 'lavender', 'camel', 'aqua', 'coral', 'gold'];
+const laundryLast = it => typeof lastFolded === 'function' ? lastFolded(it && LIGHT_COLS.includes(it.col) ? 'light' : 'dark') : '';
+const wearsSince = it => { const l = laundryLast(it); return (it.w || []).filter(d => d > l).length; };
 const isDirty = it => wWash(it) > 0 && wearsSince(it) >= wWash(it);
 const lastWorn = it => (it.w || []).slice(-1)[0];
 const replaceBy = it => it.got ? addMonths(it.got + '-01', wRep(it)) : null;
@@ -226,7 +228,7 @@ const SLOT_ORDER = ['outer', 'mid', 'top', 'dress', 'bottom', 'thermtop', 'therm
 function outfitCard() {
   const w = WD(), d = today(), worn = (w.wore || {})[d];
   if (worn) { const its = worn.map(id => w.items.find(i => i.id === id)).filter(Boolean);
-    return `<div class="card"><div class="row"><h2 class="grow">Today's outfit</h2><button class="mini ghost" id="wUnwear">Undo</button></div><div class="wfit">${its.map(it => `<div class="wpiece">${wIcon(it.kind, it.col, 'wic', it.name)}<span class="xs">${esc(it.name)}</span></div>`).join('')}</div><p class="muted small">Worn ✓ Washables go in the wash until Laundry is ticked off.</p></div>`; }
+    return `<div class="card"><div class="row"><h2 class="grow">Today's outfit</h2><button class="mini ghost" id="wUnwear">Undo</button></div><div class="wfit">${its.map(it => `<div class="wpiece">${wIcon(it.kind, it.col, 'wic', it.name)}<span class="xs">${esc(it.name)}</span></div>`).join('')}</div><p class="muted small">Worn ✓ Washables go in the wash until a load of their colour is folded.</p></div>`; }
   const { o, line } = outfitFor(d), ps = SLOT_ORDER.filter(s => o[s]);
   if (!o.top && !o.dress) return `<div class="card"><h2>Today's outfit</h2><p class="muted small">Mark what you have in the list below (tap the <b>need</b> pill) and outfits start showing here.</p></div>`;
   return `<div class="card"><h2>Today's outfit</h2><p class="small">${esc(line)}</p>

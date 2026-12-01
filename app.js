@@ -206,11 +206,11 @@ function portionLimit() {
 // on Sat/Sun you plan the coming week, so Plan/Shop open on next week
 const planWeek = () => [0, 6].includes(new Date().getDay()) ? addDays(monday(today()), 7) : monday(today());
 const UI = { tab: 'today', day: today(), food: 'log', home: 'tasks', body: 'body', week: planWeek(), search: '' };
-const TITLES = { goals: 'Goals', train: 'Train', body: 'Body', today: 'Today', log: 'Log', plan: 'Plan', cards: 'Meal cards', tasks: 'Chores', plants: 'Plants', pantry: 'Pantry', shop: 'Shopping', beauty: 'Beauty', wardrobe: 'Wardrobe' };
+const TITLES = { goals: 'Goals', train: 'Train', body: 'Body', today: 'Today', log: 'Log', plan: 'Plan', cards: 'Meal cards', tasks: 'Chores', laundry: 'Laundry', plants: 'Plants', pantry: 'Pantry', shop: 'Shopping', beauty: 'Beauty', wardrobe: 'Wardrobe' };
 const VIEWS = {}, BIND = {};
 // bottom tabs with sub-pages (the segmented bar at the top): Food = log/plan/cards, Household = chores/pantry/shop
-const SUBTABS = { food: ['log', 'plan', 'cards'], home: ['tasks', 'plants', 'pantry', 'shop'], body: ['body', 'beauty', 'wardrobe'] };
-const SUB_LABELS = { log: 'Log', plan: 'Plan', cards: 'Cards', tasks: 'Chores', plants: 'Plants', pantry: 'Pantry', shop: 'Shop', body: 'Body', beauty: 'Beauty', wardrobe: 'Wardrobe' };
+const SUBTABS = { food: ['log', 'plan', 'cards'], home: ['tasks', 'laundry', 'plants', 'pantry', 'shop'], body: ['body', 'beauty', 'wardrobe'] };
+const SUB_LABELS = { log: 'Log', plan: 'Plan', cards: 'Cards', tasks: 'Chores', laundry: 'Laundry', plants: 'Plants', pantry: 'Pantry', shop: 'Shop', body: 'Body', beauty: 'Beauty', wardrobe: 'Wardrobe' };
 function render() {
   applyTheme();
   const sub = SUBTABS[UI.tab], view = sub ? UI[UI.tab] : UI.tab;
@@ -1339,10 +1339,11 @@ VIEWS.today = () => {
   ${catCard(d)}
   <div class="card"><h2>Habits</h2>${habitRows(d)}</div>
   ${beautyToday(d)}
+  ${laundryToday(d)}
   ${choresToday(d)}`;
 };
 BIND.today = v => {
-  bindDayBar(v); bindWater(v); bindCat(v, UI.day); bindHoliday(v); bindWake(v, UI.day); bindSleep(v); bindChores(v); bindBeautyToday(v); bindPixelStatus(v);
+  bindDayBar(v); bindWater(v); bindCat(v, UI.day); bindHoliday(v); bindWake(v, UI.day); bindSleep(v); bindChores(v); bindLaundry(v); bindBeautyToday(v); bindPixelStatus(v);
   const gt = $('#goTrain', v); if (gt) gt.onclick = () => go('train');
   bindHabits(v, UI.day);
   const at = $('#ateSmth', v); if (at) at.onclick = () => quickUnpl();
@@ -2398,8 +2399,8 @@ async function sheetWatch() {
 // ("At:" = when), using a fixed sequence ID per alert so it can be moved or cancelled later.
 // Wording stays generic (no weights, no health details) because messages pass through ntfy's server.
 // S.alerts = { topic, on:{stop,drink,gap,water}, sent:{seq: unixSeconds} }
-const ALERT_KINDS = [['stop', '🚱 Stop drinking, 30 min before meals'], ['drink', '💧 Drink again, 30 min after eating'], ['gap', '⏰ Too long since you ate'], ['water', '💧 Water reminder when you\'re behind'], ['eat', '🍴 Eating time, at each meal time'], ['meal', '🍽 Log your meal, 15 min after meal time'], ['mood', '🔮 Mood + cycle heads-up (mood ones start once you have 2+ cycles of moods logged)'], ['goals', '🎯 Log your goals, 10 PM (skipped if you already logged one that day)']];
-const alOn = (a, k) => a.on[k] ?? (k === 'goals'); // goals reminder is on unless turned off
+const ALERT_KINDS = [['stop', '🚱 Stop drinking, 30 min before meals'], ['drink', '💧 Drink again, 30 min after eating'], ['gap', '⏰ Too long since you ate'], ['water', '💧 Water reminder when you\'re behind'], ['eat', '🍴 Eating time, at each meal time'], ['meal', '🍽 Log your meal, 15 min after meal time'], ['mood', '🔮 Mood + cycle heads-up (mood ones start once you have 2+ cycles of moods logged)'], ['goals', '🎯 Log your goals, 10 PM (skipped if you already logged one that day)'], ['laundry', '🧺 Fold the laundry, 8 PM the day after it was hung']];
+const alOn = (a, k) => a.on[k] ?? (k === 'goals' || k === 'laundry'); // goals reminder is on unless turned off
 const DRINK_SLOTS = ['Breakfast', 'Lunch', 'Snack', 'Dinner'];
 const AL = () => { const a = S.alerts ||= {}; a.on ||= {}; a.sent ||= {}; return a; };
 const atTime = (d, hhmm) => { const [h, m] = hhmm.split(':').map(Number); const x = parseDay(d); x.setHours(h, m, 0, 0); return x.getTime(); };
@@ -2436,6 +2437,7 @@ function wantedAlerts() {
     const done = G().list.some(g => (g.log || []).some(x => x.d === d) || (g.todos || []).some(t => t.done === d)) || (d === d0 && S.goalsTouched === d0);
     if (!done) out[`goals-${d}`] = { at: atTime(d, '22:00'), title: 'Goals check-in', tag: 'dart', msg: 'Log today: minutes, questions, ticks. Small steps count.', click: location.origin + location.pathname };
   }
+  if (alOn(a, 'laundry')) laundryAlerts(out);
   for (const k of Object.keys(out)) if (out[k].at < now + 15e3 || out[k].at > now + 2.9 * 864e5) delete out[k];
   return out;
 }
@@ -2536,7 +2538,8 @@ function openSettings() {
 VIEWS.tasks = choresView; BIND.tasks = v => { bindChores(v); bindChoresPage(v); };
 VIEWS.plants = plantsView; BIND.plants = bindPlants;
 VIEWS.wardrobe = wardrobeView; BIND.wardrobe = bindWardrobe;
-seedChores(); seedPlants(); seedWardrobe(); wardrobeCountsV1(); wardrobePerfumeV1(); cardsIntoPantry(); seedBeauty(); beautyWeather(); pxTabs(); fixCardsV1(); prepSetupV1(); seedBody(); pantryGenericV1();
+VIEWS.laundry = laundryView; BIND.laundry = bindLaundry;
+seedChores(); laundryV1(); seedPlants(); seedWardrobe(); wardrobeCountsV1(); wardrobePerfumeV1(); cardsIntoPantry(); seedBeauty(); beautyWeather(); pxTabs(); fixCardsV1(); prepSetupV1(); seedBody(); pantryGenericV1();
 // goals made before 'did nothing' existed start counting from today, so their past isn't held against them
 if ((G().list || []).some(g => !g.created)) { G().list.forEach(g => { g.created ||= today(); }); save(); }
 VIEWS.beauty = beautyView; BIND.beauty = bindBeauty;

@@ -267,3 +267,18 @@ details.fold[open] > summary { margin-bottom: 8px; }
 .wtrend .wsw { width: 30px; height: 30px; display: inline-block; }
 .wic { filter: drop-shadow(0 0 .6px rgba(255,255,255,.35)); }
 .wic.dk { filter: drop-shadow(0 0 .7px rgba(255,240,220,.75)); }
+
+/* laundry */
+.lapx { width: 44px; height: 44px; flex: none; }
+.labasket { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.07); }
+.labasket:first-of-type { border-top: none; }
+.labasket .lapx { width: 56px; height: 63px; }
+.labasket .row { margin-top: 6px; }
+.labar { height: 6px; border-radius: 3px; background: rgba(255,255,255,.1); margin-top: 4px; overflow: hidden; }
+.labar i { display: block; height: 100%; background: #6fc3ff; }
+.labasket.full .labar i { background: #ffd23f; }
+.labasket.over .labar i { background: #e2402c; }
+.labasket .warn { color: var(--warn); font-weight: 600; }
+.laload { display: flex; gap: 10px; align-items: center; padding: 8px 0; }
+.laload.late b { color: var(--warn); }
+.laload span.on { color: #6fc3ff; font-weight: 600; }
