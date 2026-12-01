@@ -323,12 +323,13 @@ function waterRow(day) {
     <div class="row gap bottlerow"><button class="mini" data-sip>💧 I'm sipping</button><button class="mini primary" data-bottle>Bottle empty</button><span class="grow"></span><button class="mini ghost" data-bsize title="Bottle size"><span class="bottlebar">${Array.from({ length: bc }, (_, i) => `<i class="${i < bt ? 'on' : ''}"></i>`).join('')}</span></button></div>
     ${sips ? `<div class="muted small">${sips} sip${sips > 1 ? 's' : ''} today · last ${hm(((S.day[day] || {}).sips || []).slice(-1)[0])}</div>` : ''}`;
 }
-// bottle drinking: each "I'm sipping" fills one cup of the current bottle (up to one short of full),
-// "Bottle empty" fills the rest. The water reminder counts from the last sip.
+// bottle drinking: each "I'm sipping" fills one step of the bottle bar only (glasses stay as they are);
+// "Bottle empty" adds the whole bottle to the glasses and resets the bar. Glass taps are separate glasses.
+// The water reminder counts from the last sip.
 function bottleTap(kind) {
   const dd = S.day[UI.day] ||= {}, bc = S.settings.bottleCups || 4, bt = dd.bottle || 0; dd.waterAt = Date.now();
-  if (kind === 'sip') { (dd.sips ||= []).push(Date.now()); if (bt < bc - 1) { dd.water = (dd.water || 0) + 1; dd.bottle = bt + 1; } save(); render(); toast(`💧 Sip logged${bt < bc - 1 ? ' (+1 cup)' : ''}`); return; }
-  const add = bc - bt; dd.water = (dd.water || 0) + add; dd.bottle = 0; save(); render(); toast(`Bottle done ✓ +${add} cup${add > 1 ? 's' : ''}`);
+  if (kind === 'sip') { (dd.sips ||= []).push(Date.now()); if (bt < bc) dd.bottle = bt + 1; save(); render(); toast('💧 Sip logged'); return; }
+  dd.water = (dd.water || 0) + bc; dd.bottle = 0; save(); render(); toast(`Bottle done ✓ +${bc} glass${bc > 1 ? 'es' : ''}`);
 }
 const bindWater = v => { $$('[data-w]', v).forEach(b => b.onclick = () => { const dd = S.day[UI.day] ||= {}; const n = +b.dataset.w; dd.water = dd.water === n ? n - 1 : n; dd.waterAt = Date.now(); save(); render(); });
   $$('[data-sip]', v).forEach(b => b.onclick = () => bottleTap('sip')); $$('[data-bottle]', v).forEach(b => b.onclick = () => bottleTap('empty'));
@@ -467,7 +468,7 @@ function bindHabits(v, d) {
     save(); render(); });
   $$('[data-hcfg]', v).forEach(x => x.onclick = () => habitEdit(x.dataset.hcfg));
   $$('[data-hab]', v).forEach(x => x.onclick = () => { const [k, n] = x.dataset.hab.split('|'); const o = b[k] ||= {}, was = o[d] || 0;
-    const add = () => { o[d] = Math.max(0, was + +n); if (k === 'alcohol' && o[d] !== was) habDrink(d, +n); if (k === 'alcohol' && !o[d] && b.drinkWhy) delete b.drinkWhy[d]; save(); render(); };
+    const add = () => { o[d] = Math.max(0, was + +n); if (HAB_FOOD[k] && o[d] !== was) habDrink(d, +n, k); if (k === 'alcohol' && !o[d] && b.drinkWhy) delete b.drinkWhy[d]; save(); render(); };
     // first drink of the day: what's the occasion?
     if (k === 'alcohol' && +n > 0 && !(b.drinkWhy || {})[d]) return drinkWhy(d, add);
     if (k === 'alcohol' && +n > 0 && b.drinkWhy[d] === 'free') toast('❗ Still freestyle: birthdays & weddings only');
@@ -481,11 +482,14 @@ function drinkWhy(d, then) {
     if (x.dataset.why === 'free') setTimeout(() => toast('❗ Off-habit: birthdays & weddings only. Logged anyway'), 50); });
 }
 // alcohol +1 logs a standard glass of red wine (150 ml, about 125 kcal) as Unplanned; −1 takes the last one off
+// coffee +1 logs a single black espresso (30 ml, about 3 kcal) the same way
 const WINE = { name: 'Red wine, 1 glass (150 ml)', kcal: 125, p: .1, c: 3.8, f: 0, fib: 0 };
-function habDrink(d, n) {
-  const L = S.log[d] ||= [];
-  if (n > 0) { L.push(Object.assign({ id: uid(), at: d === today() ? Date.now() : parseDay(d).getTime() + 20 * 36e5, slot: UNPL, g: 0, hab: 'alcohol' }, WINE)); toast('🍷 +125 kcal added to the log'); }
-  else { const i = L.map(e => e.hab).lastIndexOf('alcohol'); if (i >= 0) L.splice(i, 1); }
+const ESPRESSO = { name: 'Black espresso (30 ml)', kcal: 3, p: .1, c: 0, f: .1, fib: 0 };
+const HAB_FOOD = { alcohol: [WINE, '🍷', 20], coffee: [ESPRESSO, '☕', 9] };
+function habDrink(d, n, k = 'alcohol') {
+  const L = S.log[d] ||= [], [food, ic, hr] = HAB_FOOD[k];
+  if (n > 0) { L.push(Object.assign({ id: uid(), at: d === today() ? Date.now() : parseDay(d).getTime() + hr * 36e5, slot: UNPL, g: 0, hab: k }, food)); toast(`${ic} +${food.kcal} kcal added to the log`); }
+  else { const i = L.map(e => e.hab).lastIndexOf(k); if (i >= 0) L.splice(i, 1); }
 }
 function habitEdit(k) {
   const b = B(), c = habCfg(k);
@@ -1333,7 +1337,7 @@ VIEWS.today = () => {
   ${trainToday(d)}
   ${hol ? '' : `<div class="card compact" data-gofood>${barsLine(tot)}</div>`}
   ${d === today() && !hol ? '<div class="row" style="margin:-4px 0 12px"><button class="mini" id="ateSmth">🍓 Ate something</button></div>' : ''}
-  ${nm ? `<div class="card"><div class="row"><div class="grow"><div class="muted small">Next · ${nm.slot} ${SLOTS.find(s => s.id === nm.slot).time}</div><div class="h">${nm.card ? esc(nm.card.name) : 'Nothing planned'}</div>
+  ${nm ? `<div class="card nextmeal"><div class="row"><div class="grow"><div class="muted small">Next · ${nm.slot} ${SLOTS.find(s => s.id === nm.slot).time}</div><div class="h">${nm.card ? esc(nm.card.name) : 'Nothing planned'}</div>
     ${nm.card ? `<div class="muted small">${r0(cardTotals(nm.card).kcal)} kcal · P ${r0(cardTotals(nm.card).p)} g · ${r0(cardGrams(nm.card))} g</div>` : ''}</div>
     <div class="row" style="flex-direction:column;align-items:stretch;gap:6px">${nm.card ? `<button class="primary mini" data-lognext="${nm.slot}">Log it</button>` : `<button class="mini" data-gofood>Add</button>`}<button class="mini ghost" data-skip="${nm.slot}">Skipped</button></div></div></div>` : ''}
   ${catCard(d)}
@@ -1349,6 +1353,7 @@ BIND.today = v => {
   bindHabits(v, UI.day);
   const at = $('#ateSmth', v); if (at) at.onclick = () => quickUnpl();
   $$('[data-gofood]', v).forEach(b => b.onclick = () => go('log'));
+  $$('.nextmeal', v).forEach(c => c.addEventListener('click', e => { if (!e.target.closest('button')) go('log'); }));
   $$('[data-skip]', v).forEach(b => b.onclick = () => skipDialog(b.dataset.skip));
   $$('[data-lognext]', v).forEach(b => b.onclick = () => { const slot = b.dataset.lognext; logCardDialog(plannedCard(today(), slot), slot); });
 };
