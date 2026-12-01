@@ -80,12 +80,12 @@ function basketCol(c, compact) {
     <div class="labar"><i style="width:${Math.min(100, lvl / 1.5 * 100)}%"></i></div>${compact && st === 'low' ? '' : `<div class="row wrap gap">${btns}</div>`}</div></div>`;
 }
 // Today: only when a basket is full (and not ignored) or a load is on the go
-function laundryToday(d) {
+function laundryBits(d) {
   if (d !== today() || onHoliday(d)) return '';
   const act = activeLoads(), show = ['dark', 'light'].filter(c => pileLevel(c) >= 1 && !ignoredToday(c));
   if (!act.length && !show.length) return '';
   const tue = dowIdx(d) === 1 && show.length ? '<div class="muted xs">Tuesday, laundry day? 🫧</div>' : '';
-  return `<div class="card"><div class="row"><h2 class="grow">Laundry</h2><button class="mini ghost" data-go="laundry">Open</button></div>${tue}${act.map(loadCard).join('')}${show.map(c => basketCol(c, true)).join('')}</div>`;
+  return `${tue}${act.map(loadCard).join('')}${show.map(c => basketCol(c, true)).join('')}`;
 }
 function laundryView() {
   const L = LA(), act = activeLoads(), since = Date.now() - 30 * DAY_MS, recent = L.loads.filter(l => l.start > since);

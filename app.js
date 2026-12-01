@@ -206,11 +206,11 @@ function portionLimit() {
 // on Sat/Sun you plan the coming week, so Plan/Shop open on next week
 const planWeek = () => [0, 6].includes(new Date().getDay()) ? addDays(monday(today()), 7) : monday(today());
 const UI = { tab: 'today', day: today(), food: 'log', home: 'tasks', body: 'body', week: planWeek(), search: '' };
-const TITLES = { goals: 'Goals', train: 'Train', body: 'Body', today: 'Today', log: 'Log', plan: 'Plan', cards: 'Meal cards', tasks: 'Chores', laundry: 'Laundry', plants: 'Plants', pantry: 'Pantry', shop: 'Shopping', beauty: 'Beauty', wardrobe: 'Wardrobe' };
+const TITLES = { goals: 'Goals', train: 'Train', body: 'Body', today: 'Today', log: 'Log', plan: 'Plan', cards: 'Meal cards', tasks: 'Chores', laundry: 'Regular household', plants: 'Plants', pantry: 'Pantry', shop: 'Shopping', beauty: 'Beauty', wardrobe: 'Wardrobe' };
 const VIEWS = {}, BIND = {};
 // bottom tabs with sub-pages (the segmented bar at the top): Food = log/plan/cards, Household = chores/pantry/shop
 const SUBTABS = { food: ['log', 'plan', 'cards'], home: ['tasks', 'laundry', 'plants', 'pantry', 'shop'], body: ['body', 'beauty', 'wardrobe'] };
-const SUB_LABELS = { log: 'Log', plan: 'Plan', cards: 'Cards', tasks: 'Chores', laundry: 'Laundry', plants: 'Plants', pantry: 'Pantry', shop: 'Shop', body: 'Body', beauty: 'Beauty', wardrobe: 'Wardrobe' };
+const SUB_LABELS = { log: 'Log', plan: 'Plan', cards: 'Cards', tasks: 'Chores', laundry: 'Regulars', plants: 'Plants', pantry: 'Pantry', shop: 'Shop', body: 'Body', beauty: 'Beauty', wardrobe: 'Wardrobe' };
 function render() {
   applyTheme();
   const sub = SUBTABS[UI.tab], view = sub ? UI[UI.tab] : UI.tab;
@@ -1339,11 +1339,11 @@ VIEWS.today = () => {
   ${catCard(d)}
   <div class="card"><h2>Habits</h2>${habitRows(d)}</div>
   ${beautyToday(d)}
-  ${laundryToday(d)}
+  ${regularsToday(d)}
   ${choresToday(d)}`;
 };
 BIND.today = v => {
-  bindDayBar(v); bindWater(v); bindCat(v, UI.day); bindHoliday(v); bindWake(v, UI.day); bindSleep(v); bindChores(v); bindLaundry(v); bindBeautyToday(v); bindPixelStatus(v);
+  bindDayBar(v); bindWater(v); bindCat(v, UI.day); bindHoliday(v); bindWake(v, UI.day); bindSleep(v); bindChores(v); bindRegulars(v); bindBeautyToday(v); bindPixelStatus(v);
   const gt = $('#goTrain', v); if (gt) gt.onclick = () => go('train');
   bindHabits(v, UI.day);
   const at = $('#ateSmth', v); if (at) at.onclick = () => quickUnpl();
@@ -2538,8 +2538,8 @@ function openSettings() {
 VIEWS.tasks = choresView; BIND.tasks = v => { bindChores(v); bindChoresPage(v); };
 VIEWS.plants = plantsView; BIND.plants = bindPlants;
 VIEWS.wardrobe = wardrobeView; BIND.wardrobe = bindWardrobe;
-VIEWS.laundry = laundryView; BIND.laundry = bindLaundry;
-seedChores(); laundryV1(); seedPlants(); seedWardrobe(); wardrobeCountsV1(); wardrobePerfumeV1(); cardsIntoPantry(); seedBeauty(); beautyWeather(); pxTabs(); fixCardsV1(); prepSetupV1(); seedBody(); pantryGenericV1();
+VIEWS.laundry = regularsView; BIND.laundry = bindRegulars;
+seedChores(); laundryV1(); seedRegs(); seedPlants(); seedWardrobe(); wardrobeCountsV1(); wardrobePerfumeV1(); cardsIntoPantry(); seedBeauty(); beautyWeather(); pxTabs(); fixCardsV1(); prepSetupV1(); seedBody(); pantryGenericV1();
 // goals made before 'did nothing' existed start counting from today, so their past isn't held against them
 if ((G().list || []).some(g => !g.created)) { G().list.forEach(g => { g.created ||= today(); }); save(); }
 VIEWS.beauty = beautyView; BIND.beauty = bindBeauty;

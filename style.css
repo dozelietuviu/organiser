@@ -283,3 +283,17 @@ details.fold[open] > summary { margin-bottom: 8px; }
 .laload.late b { color: var(--warn); }
 .laload span.on { color: #6fc3ff; font-weight: 600; }
 .labtn { background: none; border: none; padding: 0; }
+
+/* regulars */
+.bins { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+.bintile { display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: 1px solid rgba(127,127,160,.25); border-radius: 10px; padding: 6px 2px; text-align: center; line-height: 1.15; }
+.bintile .lapx { width: 42px; height: 51px; }
+.bintile.full, .bintile.over { border-color: var(--warn); }
+.bintile .warn, .xs.warn { color: var(--warn); font-weight: 600; }
+.binbig .lapx { width: 64px; height: 78px; }
+.dishrow { display: flex; gap: 10px; align-items: center; }
+.dishrow .sink .lapx { width: 48px; height: 48px; }
+.plates { display: inline-flex; gap: 3px; vertical-align: middle; }
+.plates i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #6fc3ff; }
+.plates i.on { background: #ffd23f; border-color: #ffd23f; }
+.laintoday { margin-top: 8px; border-top: 1px solid rgba(127,127,160,.2); padding-top: 6px; }
