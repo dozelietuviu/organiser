@@ -1344,6 +1344,7 @@ VIEWS.today = () => {
   <div class="card"><h2>Habits</h2>${habitRows(d)}</div>
   ${beautyToday(d)}
   ${regularsToday(d)}
+  ${bagsToday(d)}
   ${choresToday(d)}`;
 };
 BIND.today = v => {

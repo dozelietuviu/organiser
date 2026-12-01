@@ -106,12 +106,13 @@ function regularsView() {
   const R = RG();
   return `<div class="card">${laundryBoard()}</div>
     <div class="card">${dishesRow()}</div>
+    <div class="card">${bagsCard(false)}</div>
     <div class="card"><h2>Bins</h2><div class="bins">${R.bins.filter(b => !b.off).map(binTile).join('')}</div>
       <p class="muted xs">Tap a bin when it's full or when you took it out. Each one learns its own rhythm. Overflowing bins give the pet a poop.</p></div>
     ${laundryView(true)}`;
 }
 function bindRegulars(v) {
-  bindLaundry(v);
+  bindLaundry(v); bindBags(v);
   $$('[data-bin]', v).forEach(b => b.onclick = () => binDialog(RG().bins.find(x => x.id === b.dataset.bin)));
   $$('[data-dish]', v).forEach(b => b.onclick = () => +b.dataset.dish ? dishWash() : dishUndo());
 }

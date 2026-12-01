@@ -308,3 +308,6 @@ details.fold[open] > summary { margin-bottom: 8px; }
 .coinspin { display: inline-block; animation: coinspin 1.6s steps(8) infinite; transform-origin: center; }
 @keyframes coinspin { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(.12); } }
 @media (prefers-reduced-motion: reduce) { .coinspin { animation: none; } }
+
+.bagrow { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(127,127,160,.18); }
+.bagrow .chips { margin-top: 6px; }
