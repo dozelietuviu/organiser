@@ -282,3 +282,4 @@ details.fold[open] > summary { margin-bottom: 8px; }
 .laload { display: flex; gap: 10px; align-items: center; padding: 8px 0; }
 .laload.late b { color: var(--warn); }
 .laload span.on { color: #6fc3ff; font-weight: 600; }
+.labtn { background: none; border: none; padding: 0; }

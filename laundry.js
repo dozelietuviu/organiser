@@ -76,7 +76,7 @@ function basketCol(c, compact) {
   const btns = busy ? '<span class="muted xs">in the machine</span>' : ign ? `<span class="muted xs">Ignored today</span> <button class="mini ghost" data-lign="${c}|0">↶</button>`
     : other && !UI['lAny' + c] ? `<span class="muted xs">${LCOL[c][0]} tomorrow 🙂</span> <button class="mini ghost" data-lany="${c}">anyway</button>`
     : `<button class="mini primary" data-lload="${c}|1">Full load</button><button class="mini" data-lload="${c}|0.5">Half load</button>${st === 'low' ? '' : `<button class="mini ghost" data-lign="${c}|1">I'm ignoring it</button>`}`;
-  return `<div class="labasket ${st}">${basketSvg(c)}<div class="grow"><b>${LCOL[c][0]}</b> <span class="small ${st === 'over' ? 'warn' : 'muted'}">${txt}</span>
+  return `<div class="labasket ${st}"><button class="labtn" data-lset="${c}" title="How full is it really?">${basketSvg(c)}</button><div class="grow"><b>${LCOL[c][0]}</b> <span class="small ${st === 'over' ? 'warn' : 'muted'}">${txt}</span>
     <div class="labar"><i style="width:${Math.min(100, lvl / 1.5 * 100)}%"></i></div>${compact && st === 'low' ? '' : `<div class="row wrap gap">${btns}</div>`}</div></div>`;
 }
 // Today: only when a basket is full (and not ignored) or a load is on the go
@@ -94,13 +94,16 @@ function laundryView() {
   const skips = (L.skips || []).filter(s => s.d >= iso(new Date(since))).length;
   return `${act.length ? `<div class="card"><h2>On the go</h2>${act.map(loadCard).join('')}</div>` : ''}
     <div class="card"><h2>Baskets</h2>${basketCol('dark')}${basketCol('light')}
-      <p class="muted xs">One dark and one light load on separate days keeps it from piling up. Tuesday works well, any day is fine.</p></div>
+      <p class="muted xs">Tap a basket to set how full it really is. One dark and one light load on separate days keeps it from piling up. Tuesday works well, any day is fine.</p></div>
     <div class="card"><h2>Last 30 days</h2><ul class="list"><li><div class="grow small">Darks</div><span class="small">${st('dark')}</span></li><li><div class="grow small">Lights</div><span class="small">${st('light')}</span></li>
       ${hang != null ? `<li><div class="grow small">Hung → folded</div><span class="small">${hang} days on average</span></li>` : ''}<li><div class="grow small">Ignored</div><span class="small">${skips}×</span></li></ul>
       <p class="muted xs">The baskets learn how fast they fill from your loads (after 3 of each). Towels and bedding stay as chores.</p></div>`;
 }
 function bindLaundry(v) {
   $$('[data-lload]', v).forEach(b => b.onclick = () => { const [c, s] = b.dataset.lload.split('|'); startLoad(c, +s); });
+  $$('[data-lset]', v).forEach(b => b.onclick = () => { const c = b.dataset.lset;
+    const body = dialog(`<h2>${LCOL[c][0]}: how full is it really?</h2><div class="chips">${[[0, 'Empty'], [.5, 'Half'], [1, 'Full load'], [1.6, 'Overflowing']].map(([x, l]) => `<button class="chip" data-lv="${x}">${l}</button>`).join('')}</div><p class="muted xs">Sets the basket to match real life. It keeps filling from here.</p>`, null);
+    $$('[data-lv]', body).forEach(x => x.onclick = e => { e.preventDefault(); LA().piles[c] = { base: +x.dataset.lv, at: Date.now() }; save(); closeDlg(); render(); }); });
   $$('[data-lstep]', v).forEach(b => b.onclick = () => loadStep(b.dataset.lstep));
   $$('[data-lundo]', v).forEach(b => b.onclick = () => undoLoad(b.dataset.lundo));
   $$('[data-lany]', v).forEach(b => b.onclick = () => { UI['lAny' + b.dataset.lany] = 1; render(); });
