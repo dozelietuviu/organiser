@@ -1,7 +1,9 @@
 // Household › Laundry: two baskets (darks, lights) that fill a little every day. A load goes Washing → Hung → Folded.
 // The fill speed is learned from your loads. Darks and lights on separate days; Tuesday is a nice day but not fixed.
-const LA = () => (S.laundry ||= { piles: { dark: { base: .5, at: Date.now() }, light: { base: .5, at: Date.now() } }, rate: { dark: 4, light: 4 }, loads: [], skips: [], ignore: {} });
-const LCOL = { dark: ['Darks', '#2a3156', '#4a5490'], light: ['Lights', '#f1e4c6', '#fffaf0'] };
+const LA = () => { const L = (S.laundry ||= { piles: { dark: { base: .5, at: Date.now() }, light: { base: .5, at: Date.now() } }, rate: { dark: 4, light: 4 }, loads: [], skips: [], ignore: {} });
+  if (!L.piles.mix) { L.piles.mix = { base: .3, at: Date.now() }; L.rate.mix = 7; } return L; }; // third basket: mixed colours
+const LKINDS = ['dark', 'light', 'mix'];
+const LCOL = { dark: ['Darks', '#2a3156', '#4a5490'], light: ['Lights', '#f1e4c6', '#fffaf0'], mix: ['Mix', '#c2187a', '#3cc6c6'] };
 const LOTHER = { dark: 'light', light: 'dark' };
 const DAY_MS = 864e5;
 
@@ -16,7 +18,7 @@ function laRate(c) {
   return Math.min(14, Math.max(2, r1(days / Math.max(.5, size))));
 }
 const pileLevelRaw = c => { const p = LA().piles[c]; return Math.max(0, p.base + (Date.now() - p.at) / ((LA().rate[c] || 4) * DAY_MS)); };
-const laOverflow = () => ['dark', 'light'].some(c => pileLevel(c) >= 1.5) ? 1 : 0; // a pet poop
+const laOverflow = () => LKINDS.some(c => pileLevel(c) >= 1.5) ? 1 : 0; // a pet poop
 const activeLoads = () => LA().loads.filter(l => !l.fold);
 const startedToday = c => LA().loads.some(l => l.c === c && iso(new Date(l.start)) === calToday());
 const ignoredToday = c => LA().ignore[c] === today();
@@ -79,7 +81,7 @@ function loadCard(l) {
     <button class="mini primary" data-lstep="${l.id}">${l.hung ? 'Taken off ✓' : 'Hung it'}</button><button class="mini ghost" data-lundo="${l.id}" title="Undo">↶</button></div>`;
 }
 function basketCol(c, compact) {
-  const [st, txt] = pileState(c), lvl = pileLevel(c), other = startedToday(LOTHER[c]), ign = ignoredToday(c), busy = activeLoads().some(l => l.c === c && !l.hung);
+  const [st, txt] = pileState(c), lvl = pileLevel(c), other = LOTHER[c] && startedToday(LOTHER[c]), ign = ignoredToday(c), busy = activeLoads().some(l => l.c === c && !l.hung);
   const btns = ign ? `<span class="muted xs">Ignored today</span> <button class="mini ghost" data-lign="${c}|0">↶</button>`
     : `${other && !busy ? `<div class="muted xs" style="width:100%">${LOTHER[c] === 'dark' ? 'Darks' : 'Lights'} went in today, ${LCOL[c][0].toLowerCase()} tomorrow is nicer 🙂</div>` : ''}<button class="mini primary" data-lload="${c}|1">Full load</button><button class="mini" data-lload="${c}|0.5">Half load</button>${st === 'low' ? '' : `<button class="mini ghost" data-lign="${c}|1">I'm ignoring it</button>`}`;
   return `<div class="labasket ${st}"><button class="labtn" data-lset="${c}" title="How full is it really?">${basketSvg(c)}</button><div class="grow"><b>${LCOL[c][0]}</b> <span class="small ${st === 'over' ? 'warn' : 'muted'}">${txt}</span>
@@ -88,7 +90,7 @@ function basketCol(c, compact) {
 // Today: only when a basket is full (and not ignored) or a load is on the go
 function laundryBits(d) {
   if (d !== today() || onHoliday(d)) return '';
-  const act = activeLoads(), show = ['dark', 'light'].filter(c => pileLevel(c) >= 1 && !ignoredToday(c));
+  const act = activeLoads(), show = LKINDS.filter(c => pileLevel(c) >= 1 && !ignoredToday(c));
   if (!act.length && !show.length) return '';
   const tue = dowIdx(d) === 1 && show.length ? '<div class="muted xs">Tuesday, laundry day? 🫧</div>' : '';
   return `${tue}${act.length ? laundryBoard(true) : ''}${show.map(c => basketCol(c, true)).join('')}`;
@@ -99,9 +101,9 @@ function laundryView(noBoard) {
   const folds = L.loads.filter(l => l.fold && l.hung && l.start > since), hang = folds.length ? r1(folds.reduce((a, l) => a + (l.fold - l.hung), 0) / folds.length / DAY_MS) : null;
   const skips = (L.skips || []).filter(s => s.d >= iso(new Date(since))).length;
   return `${noBoard ? '' : `<div class="card">${laundryBoard()}</div>`}
-    <div class="card"><h2>Baskets</h2>${basketCol('dark')}${basketCol('light')}
+    <div class="card"><h2>Baskets</h2>${basketCol('dark')}${basketCol('light')}${basketCol('mix')}
       <p class="muted xs">Tap a basket to set how full it really is. One dark and one light load on separate days keeps it from piling up. Tuesday works well, any day is fine.</p></div>
-    <div class="card"><h2>Last 30 days</h2><ul class="list"><li><div class="grow small">Darks</div><span class="small">${st('dark')}</span></li><li><div class="grow small">Lights</div><span class="small">${st('light')}</span></li>
+    <div class="card"><h2>Last 30 days</h2><ul class="list"><li><div class="grow small">Darks</div><span class="small">${st('dark')}</span></li><li><div class="grow small">Lights</div><span class="small">${st('light')}</span></li><li><div class="grow small">Mix</div><span class="small">${st('mix')}</span></li>
       ${hang != null ? `<li><div class="grow small">Hung → folded</div><span class="small">${hang} days on average</span></li>` : ''}<li><div class="grow small">Ignored</div><span class="small">${skips}×</span></li></ul>
       <p class="muted xs">The baskets learn how fast they fill from your loads (after 3 of each). Towels and bedding stay as chores.</p></div>`;
 }
@@ -139,8 +141,8 @@ function laundryBoard(compact) {
   const cnt = c => done.filter(l => l.c === c).length;
   return `${compact ? '' : '<h2>Laundry on the go</h2>'}
     ${stage('🫧 Washing', wash, 'wash')}${stage('👕 Hanging', hang, 'hang')}
-    ${done.length ? `<div class="muted xs">✓ Done today: ${[cnt('dark') && cnt('dark') + ' dark', cnt('light') && cnt('light') + ' light'].filter(Boolean).join(', ')}</div>` : ''}
-    ${compact ? '' : `<div class="row wrap gap" style="margin-top:6px"><button class="mini primary" data-lload="dark|1">+ Dark load</button><button class="mini primary" data-lload="light|1">+ Light load</button><button class="mini" data-lload="dark|0.5">+ ½ dark</button><button class="mini" data-lload="light|0.5">+ ½ light</button></div>`}
+    ${done.length ? `<div class="muted xs">✓ Done today: ${[cnt('dark') && cnt('dark') + ' dark', cnt('light') && cnt('light') + ' light', cnt('mix') && cnt('mix') + ' mix'].filter(Boolean).join(', ')}</div>` : ''}
+    ${compact ? '' : `<div class="row wrap gap" style="margin-top:6px"><button class="mini primary" data-lload="dark|1">+ Dark load</button><button class="mini primary" data-lload="light|1">+ Light load</button><button class="mini primary" data-lload="mix|1">+ Mix load</button><button class="mini" data-lload="dark|0.5">+ ½ dark</button><button class="mini" data-lload="light|0.5">+ ½ light</button><button class="mini" data-lload="mix|0.5">+ ½ mix</button></div>`}
     ${!compact && !act.length ? '<p class="muted xs">Start a load and it shows here: washing → hanging → taken off. Several at once is fine.</p>' : ''}`;
 }
 
@@ -148,7 +150,7 @@ function laundryBoard(compact) {
 // a load still in the machine after 3 h, or hanging for more than a day
 function laundryWarn() {
   const out = [], act = activeLoads();
-  for (const c of ['dark', 'light']) if (pileLevel(c) >= 1.5) out.push(`${LCOL[c][0].toLowerCase()} basket overflowing`);
+  for (const c of LKINDS) if (pileLevel(c) >= 1.5) out.push(`${LCOL[c][0].toLowerCase()} basket overflowing`);
   if (act.some(l => !l.hung && Date.now() - l.start > 3 * 36e5)) out.push('a load is waiting in the machine');
   if (act.some(l => l.hung && Date.now() > dryAt(l) + 864e5)) out.push('washing dry for a day, take it off');
   return out.join(' · ');
