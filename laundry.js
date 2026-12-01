@@ -65,10 +65,17 @@ const LOAD_ART = {
 };
 const loadArt = l => pxArt(LOAD_ART[l.fold ? 'fold' : l.hung ? 'hung' : 'wash'], { c: LCOL[l.c][1], h: LCOL[l.c][2] });
 const agoTxt = ms => { const h = (Date.now() - ms) / 36e5; return h < 1 ? Math.max(1, Math.round(h * 60)) + ' min' : h < 24 ? Math.round(h) + ' h' : Math.round(h / 24) + ' day' + (h >= 36 ? 's' : ''); };
+// air-drying time from the weather (same forecast as the skin card): cold and damp = slow
+function dryDays() {
+  const w = typeof wxToday === 'function' ? wxToday() : null, t = w ? w.tmax : [-2, -1, 4, 11, 17, 21, 23, 22, 17, 10, 4, 0][new Date().getMonth()], rh = w ? w.rh : 80;
+  return Math.min(3.5, (t < 5 ? 2.5 : t < 12 ? 2 : t < 20 ? 1.5 : 1) + (rh >= 85 ? .5 : 0));
+}
+const dryAt = l => l.hung + dryDays() * 864e5;
+const dryTxt = l => { const left = dryAt(l) - Date.now(); return left <= 0 ? 'should be dry' : left < 864e5 ? 'dry by ' + (iso(new Date(dryAt(l))) === calToday() ? 'tonight' : 'tomorrow') : 'dry ~' + DOW(iso(new Date(dryAt(l)))); };
 function loadCard(l) {
-  const step = l.hung ? 'Hanging' : 'Washing', since = l.hung || l.start, long = l.hung ? Date.now() - l.hung > 24 * 36e5 : Date.now() - l.start > 3 * 36e5;
+  const step = l.hung ? 'Hanging' : 'Washing', since = l.hung || l.start, long = l.hung ? Date.now() > dryAt(l) + 864e5 : Date.now() - l.start > 3 * 36e5;
   return `<div class="laload ${long ? 'late' : ''}">${loadArt(l)}<div class="grow"><b class="small">${LCOL[l.c][0]} · ${l.size === 1 ? 'full' : 'half'} load</b>
-    <div class="muted xs">${step.toLowerCase()} ${agoTxt(since)}${long ? (l.hung ? '. Take it off today?' : '. Ready to hang!') : ''}</div></div>
+    <div class="muted xs">${step.toLowerCase()} ${agoTxt(since)}${l.hung ? ' · ' + dryTxt(l) : ''}${long ? (l.hung ? '. Take it off today?' : '. Ready to hang!') : ''}</div></div>
     <button class="mini primary" data-lstep="${l.id}">${l.hung ? 'Taken off ✓' : 'Hung it'}</button><button class="mini ghost" data-lundo="${l.id}" title="Undo">↶</button></div>`;
 }
 function basketCol(c, compact) {
@@ -121,7 +128,7 @@ function laundryV1() {
 }
 // phone alert: the evening after a load was hung, if it isn't folded yet
 function laundryAlerts(out) {
-  for (const l of activeLoads().filter(l => l.hung)) { const d = addDays(iso(new Date(l.hung)), 1);
+  for (const l of activeLoads().filter(l => l.hung)) { const d = iso(new Date(dryAt(l) + 6 * 36e5)); // the evening it should be dry
     out[`fold-${l.id}`] = { at: atTime(d, '20:00'), title: 'Laundry', tag: 'basket', msg: 'The washing on the rack is dry by now. Fold it?' }; }
 }
 
@@ -143,6 +150,6 @@ function laundryWarn() {
   const out = [], act = activeLoads();
   for (const c of ['dark', 'light']) if (pileLevel(c) >= 1.5) out.push(`${LCOL[c][0].toLowerCase()} basket overflowing`);
   if (act.some(l => !l.hung && Date.now() - l.start > 3 * 36e5)) out.push('a load is waiting in the machine');
-  if (act.some(l => l.hung && Date.now() - l.hung > 24 * 36e5)) out.push('washing hanging over a day');
+  if (act.some(l => l.hung && Date.now() > dryAt(l) + 864e5)) out.push('washing dry for a day, take it off');
   return out.join(' · ');
 }

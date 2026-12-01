@@ -2407,7 +2407,7 @@ async function sheetWatch() {
 // ("At:" = when), using a fixed sequence ID per alert so it can be moved or cancelled later.
 // Wording stays generic (no weights, no health details) because messages pass through ntfy's server.
 // S.alerts = { topic, on:{stop,drink,gap,water}, sent:{seq: unixSeconds} }
-const ALERT_KINDS = [['stop', '🚱 Stop drinking, 30 min before meals'], ['drink', '💧 Drink again, 30 min after eating'], ['gap', '⏰ Too long since you ate'], ['water', '💧 Water reminder when you\'re behind'], ['eat', '🍴 Eating time, at each meal time'], ['meal', '🍽 Log your meal, 15 min after meal time'], ['mood', '🔮 Mood + cycle heads-up (mood ones start once you have 2+ cycles of moods logged)'], ['goals', '🎯 Log your goals, 10 PM (skipped if you already logged one that day)'], ['laundry', '🧺 Fold the laundry, 8 PM the day after it was hung']];
+const ALERT_KINDS = [['stop', '🚱 Stop drinking, 30 min before meals'], ['drink', '💧 Drink again, 30 min after eating'], ['gap', '⏰ Too long since you ate'], ['water', '💧 Water reminder when you\'re behind'], ['eat', '🍴 Eating time, at each meal time'], ['meal', '🍽 Log your meal, 15 min after meal time'], ['mood', '🔮 Mood + cycle heads-up (mood ones start once you have 2+ cycles of moods logged)'], ['goals', '🎯 Log your goals, 10 PM (skipped if you already logged one that day)'], ['laundry', '🧺 Take the washing off, 8 PM on the day it should be dry (from the weather)']];
 const alOn = (a, k) => a.on[k] ?? (k === 'goals' || k === 'laundry'); // goals reminder is on unless turned off
 const DRINK_SLOTS = ['Breakfast', 'Lunch', 'Snack', 'Dinner'];
 const AL = () => { const a = S.alerts ||= {}; a.on ||= {}; a.sent ||= {}; return a; };
