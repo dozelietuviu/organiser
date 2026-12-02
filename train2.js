@@ -11,10 +11,11 @@
 
 // which muscle groups a day type uses (5-6 exercises)
 const PLAN_GROUPS = {
-  'Full body': ['Legs', 'Glutes', 'Push', 'Pull', 'Shoulders', 'Core'],
-  'Upper body': ['Push', 'Pull', 'Shoulders', 'Arms', 'Pull', 'Core'],
-  'Lower body': ['Legs', 'Glutes', 'Legs', 'Glutes', 'Core'],
-  'Core + cardio': ['Core', 'Core', 'Core', 'Cardio'],
+  // 90-minute mornings: 6 exercises (core + cardio: 4 core and a cardio block)
+  'Full body': ['Legs', 'Pull', 'Push', 'Glutes', 'Shoulders', 'Core'],
+  'Upper body': ['Pull', 'Push', 'Pull', 'Shoulders', 'Push', 'Arms'],
+  'Lower body': ['Legs', 'Glutes', 'Legs', 'Glutes', 'Legs', 'Glutes'],
+  'Core + cardio': ['Core', 'Core', 'Core', 'Core', 'Cardio'],
 };
 // ESTERA's week from 2 Dec 2026: 90 min gym mornings (8:45-10:15), set once; she can still change it in Train
 function trainWeekV2() {
@@ -92,4 +93,71 @@ function bindLiveEasy(v) {
   $$('[data-exopen]', v).forEach(b => b.onclick = () => { L.items[+b.dataset.exopen].open = true; save(); render(); });
   $$('[data-exclose]', v).forEach(b => b.onclick = () => { const it = L.items[+b.dataset.exclose]; it.open = false; if (!it.sets.some(x => x.done)) it.sets.forEach(x => { x.done = true; }); save(); render(); });
   $$('[data-exup]', v).forEach(b => b.onclick = () => { const [i, w] = at(b.dataset.exup); L.items[+i].sets.forEach(s => { s.w = w; }); save(); render(); toast(`${w} kg it is 💪`); });
+}
+
+// ESTERA's exercise cards, renamed 2 Dec 2026 to what's on the gym floor at Gym+ Europa (machines first).
+// Same ids, so past logs stay linked. w: true = the equipment changed, so the last weight is cleared.
+const EX_V2 = {
+  'lowbar-squat': ['Smith machine squat', 'Legs', 4, '8-10', 'Bar on upper back, feet a little forward, sit down between heels, drive up', true],
+  'highbar-eccentric': ['Smith machine squat, slow down (5 s)', 'Legs', 4, '5', 'Count 5 seconds on the way down, drive up fast'],
+  'seated-db-press': ['Shoulder press machine', 'Shoulders', 3, '8-10', 'Back flat on the pad, press up without locking elbows', true],
+  'pull-up': ['Assisted pull-up machine', 'Pull', 3, '8-12', 'Weight = help. Less help over time. Chest up, pull elbows down'],
+  'bb-sldl': ['Romanian deadlift (dumbbells)', 'Glutes', 3, '10', 'Soft knees, push hips back until hamstrings stretch, squeeze glutes up'],
+  'hammer-curl': ['Hammer curl (dumbbells)', 'Arms', 3, '10-12', 'Palms facing in, elbows at your sides'],
+  'weighted-crunch': ['Ab crunch machine', 'Core', 3, '12-15', 'Curl ribs to hips, slow on the way back', true],
+  'flat-bench': ['Smith machine bench press', 'Push', 4, '8', 'Bar to mid-chest, shoulder blades pinched'],
+  'cable-row-traps': ['Cable face pull (rope)', 'Pull', 3, '12', 'Rope at face height, pull to your eyes, elbows high'],
+  'rfe-lunge': ['Bulgarian split squat (back foot on bench)', 'Legs', 3, '8 each leg', 'Front knee over toes, drop straight down'],
+  'cable-delt-fly': ['Cable lateral raise', 'Shoulders', 3, '12 each side', 'Cable low, raise arm to shoulder height'],
+  'close-grip-tri': ['Close-grip press (triceps)', 'Arms', 3, '10', 'Hands shoulder-width, elbows close to body'],
+  'sl-hip-thrust': ['Single-leg hip thrust (bench)', 'Glutes', 3, '8-10 each leg', 'Upper back on bench, push through heel, pause at top'],
+  'plate-twist': ['Russian twist (weight plate)', 'Core', 3, '16', 'Lean back a little, turn shoulders side to side'],
+  'bb-deadlift': ['Trap bar deadlift', 'Glutes', 4, '6-8', 'Stand in the middle, flat back, push the floor away'],
+  'low-incline-db': ['Incline dumbbell press', 'Push', 3, '8-10', 'Bench low incline, lower to upper chest'],
+  'bb-row': ['Smith machine bent-over row', 'Pull', 3, '10', 'Hinge forward, pull bar to belly button', true],
+  'ffe-lunge': ['Lunge, front foot on step', 'Legs', 3, '10 each leg', 'Front foot on a step, back knee down slow'],
+  'cable-rdl': ['Cable Romanian deadlift', 'Glutes', 3, '12', 'Low cable between legs, hips back, squeeze up'],
+  'db-lateral': ['Lateral raise (dumbbells)', 'Shoulders', 3, '10-12', 'Raise to shoulder height, soft elbows'],
+  'seated-cable-row': ['Seated cable row', 'Pull', 3, '10-12', 'Tall chest, pull handle to lower ribs, squeeze'],
+  'incline-bb': ['Incline Smith machine press', 'Push', 4, '8', 'Bench at 30°, bar to upper chest', true],
+  'incline-curl': ['Incline dumbbell curl', 'Arms', 3, '10-12', 'Bench at 45-60°, arms hang straight, curl slow'],
+  'plank-pullthrough': ['Plank with dumbbell pull-through', 'Core', 3, '30 s', 'High plank, drag the dumbbell under you, hips still'],
+  'push-up': ['Push-ups', 'Push', 4, '8-10', 'Knees down is fine. Chest to floor'],
+  'inverted-row': ['Inverted row (Smith machine bar)', 'Pull', 4, '10-12', 'Bar at hip height, body straight, chest to bar'],
+  'split-squat': ['Smith machine split squat', 'Legs', 4, '6-8 each leg', 'Long stance, drop back knee straight down'],
+  'rear-delt-fly': ['Reverse pec deck (rear delts)', 'Shoulders', 3, '12-15', 'Face the pad, sweep arms back wide', true],
+  'oh-tricep': ['Cable overhead triceps extension', 'Arms', 3, '10-12', 'Rope, face away, elbows by ears'],
+  'v-situp': ['V-sit-ups', 'Core', 3, '10-12', 'Arms and legs meet in the middle'],
+  'lying-leg-curl': ['Lying leg curl machine', 'Legs', 3, '10-12', 'Hips down on the pad, curl heels to glutes'],
+  'lat-pulldown': ['Lat pulldown machine', 'Pull', 3, '8-12', 'Bar to upper chest, elbows down and back'],
+  'leg-press': ['Leg press machine', 'Legs', 4, '10-12', 'Feet mid-plate, lower to 90°, push through heels'],
+  'bb-hip-thrust': ['Hip thrust machine', 'Glutes', 4, '8-10', 'Upper back on pad, pause 1 s at the top'],
+  'chest-supported-row': ['Seated row machine (chest pad)', 'Pull', 3, '10-12', 'Chest on pad, pull handles back, pause'],
+  'cable-crunch': ['Cable crunch (rope)', 'Core', 3, '12-15', 'Kneel, rope by head, crunch elbows to thighs'],
+  'chest-press-machine': ['Chest press machine', 'Push', 4, '8-10', 'Handles at mid-chest, press out, slow back'],
+  'seated-cable-row-sternum': ['Wide-grip seated cable row', 'Pull', 3, '10-12', 'Wide bar, pull to lower chest'],
+  'cable-tricep-pushdown': ['Triceps pushdown (cable)', 'Arms', 3, '10-12', 'Elbows pinned, push rope down'],
+  'leg-extension': ['Leg extension machine', 'Legs', 3, '10-12', 'Knee lines up with the pivot, lift and lower slow'],
+  'standing-calf-raise': ['Calf raise machine', 'Legs', 3, '12-15', 'Deep stretch at the bottom, pause at the top'],
+  'cardio-stretch-block': ['Cardio machine + stretch', 'Cardio', 1, '45 min', 'Treadmill, bike or stair climber 30 min, then 15 min stretch'],
+};
+const EX_NEW = [
+  ['abductor-machine', 'Hip abductor machine (outer thigh)', 'Glutes', 3, '12-15', 'Sit tall, push knees out, slow back in'],
+  ['adductor-machine', 'Hip adductor machine (inner thigh)', 'Legs', 3, '12-15', 'Squeeze knees together, slow back out'],
+  ['glute-kickback-machine', 'Glute kickback machine', 'Glutes', 3, '12 each leg', 'Push the pad back with your heel, squeeze at the top'],
+  ['seated-leg-curl', 'Seated leg curl machine', 'Legs', 3, '10-12', 'Pad above heels, curl down, slow up'],
+  ['back-extension', 'Back extension bench', 'Glutes', 3, '12-15', 'Hips on the pad, round down, squeeze glutes up'],
+  ['pec-deck', 'Pec deck (chest fly machine)', 'Push', 3, '12', 'Elbows soft, bring pads together, slow back'],
+  ['plank', 'Plank', 'Core', 3, '30-45 s', 'Elbows under shoulders, squeeze glutes, breathe'],
+  ['knee-raise', 'Knee raises (captain\'s chair)', 'Core', 3, '10-12', 'Back on the pad, lift knees to chest, no swinging'],
+  ['incline-walk', 'Incline treadmill walk', 'Cardio', 1, '20-30 min', 'Incline 8-12, speed 4.5-5.5, no holding on'],
+  ['stair-climber', 'Stair climber', 'Cardio', 1, '15-20 min', 'Light hands, steady pace'],
+];
+function exercisesV2() {
+  if (S.exV2) return; const t = T();
+  for (const e of t.ex) { const v = EX_V2[e.id]; if (!v) continue; Object.assign(e, { name: v[0], group: v[1], sets: v[2], reps: v[3], cues: v[4] }); if (v[5] && e.last) e.last.w = ''; }
+  for (const [id, name, group, sets, reps, cues] of EX_NEW) if (!t.ex.some(e => e.id === id)) t.ex.push({ id, name, group, sets, reps, cues, src: 'own' });
+  // Gemini's own sessions (Full Body A, Focus…) go: days are built from the cards above. James's PT sessions stay.
+  t.sessions = t.sessions.filter(s => s.src === 'PT');
+  S.exV2 = 1; save();
 }

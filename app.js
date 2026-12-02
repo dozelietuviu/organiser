@@ -621,7 +621,8 @@ function vitEdit() {
 // ---------- TRAIN ----------
 // S.train = { ex:[{id,name,group,src,sets,reps,cues,last:{w,r}}], sessions:[{id,name,src,ex:[id]}], week:{0..6: plan}, logs:[{id,date,name,items:[{ex,name,sets:[{w,r}]}]}], live, watch:{day:{steps,kcal}} }
 const GROUPS = ['Legs', 'Glutes', 'Push', 'Pull', 'Shoulders', 'Arms', 'Core', 'Cardio'];
-const DAY_PLANS = ['Rest', 'PT with James', 'Muay Thai', 'Walk', 'Full body', 'Upper body', 'Lower body', 'Core + cardio', ...GROUPS];
+// the day types in the week planner: just what's in the plan (muscle groups stay for picking cards)
+const DAY_PLANS = ['Rest', 'Lower body', 'Upper body', 'Full body', 'Core + cardio', 'Cardio', 'Walk', 'PT with James', 'Muay Thai'];
 const T = () => { const t = S.train ||= {}; for (const [k, v] of Object.entries({ ex: [], sessions: [], week: {}, logs: [], watch: {} })) t[k] ||= v;
   for (const k of Object.keys(t.week)) { const w = t.week[k]; if (typeof w === 'string') t.week[k] = { am: w, pm: '' }; else if (Array.isArray(w)) t.week[k] = { am: w[0] || '', pm: w[1] || '' }; } return t; };
 // each day has a morning and an evening slot (Core in the morning + Muay Thai in the evening)
@@ -657,6 +658,19 @@ function pickCardio(add) {
   $$('.chip input', body).forEach(x => x.onchange = () => x.parentElement.classList.toggle('on', x.checked));
 }
 const doneOn = (d, x) => T().logs.some(l => l.date === d && l.name === x);
+// skipped a planned workout: logged, with a disappointed cat (or your own picture: S.settings.skipPic)
+const SKIP_CAT = ['.k............k.', '.kk..........kk.', '.kgk........kgk.', '.kggkkkkkkkkggk.', 'kggggggggggggggk', 'kgkkkkggggkkkkgk', 'kgkwkkggggkwkkgk', 'kgkkkkggggkkkkgk', 'kgkkkkggggkkkkgk', 'kggkkggllggkkggk', 'kggggglkklgggggk', 'kgggggllllgggggk', '.kggggggggggggk.', '..kkggggggggkk..', '....kkkkkkkk....', '................'];
+const SKIP_GUILT = ['The dumbbells will remember this.', 'Future you just sighed.', 'You said you would go. 👀', 'Not even a walk?', 'The cat is disappointed.', 'Your leggings were ready.', 'One set. Just one?'];
+const skippedOn = (d, x) => ((T().skips || {})[d] || []).includes(x);
+function skipWorkout(d, x) {
+  const pic = S.settings.skipPic ? `<img src="${S.settings.skipPic}" alt="" class="skippic">` : `<div class="skipcat">${pxArt(SKIP_CAT, { k: '#111', g: '#8d8d8d', l: '#d6d6d6', w: '#fff' })}<b>go gym</b></div>`;
+  const body = dialog(`<div class="center">${pic}<p class="h">${SKIP_GUILT[Math.floor(Math.random() * SKIP_GUILT.length)]}</p><p class="muted small">Skip ${esc(x.toLowerCase())}?</p></div>
+    <p class="row gap"><label class="btn mini ghost">🖼 Use my own picture<input type="file" accept="image/*" id="skipPicIn" hidden></label>${S.settings.skipPic ? '<button class="mini ghost" id="skipPicRm">Back to the cat</button>' : ''}</p>`, () => {
+    const s = (T().skips ||= {}); (s[d] ||= []).includes(x) || s[d].push(x); toast('Skipped. Tomorrow then 💪'); }, 'Skip anyway');
+  $('#skipPicIn', body).onchange = async e => { const f = e.target.files[0]; if (!f) return; S.settings.skipPic = await shrink(f, 480); save(); closeDlg(); skipWorkout(d, x); };
+  const rm = $('#skipPicRm', body); if (rm) rm.onclick = e => { e.preventDefault(); delete S.settings.skipPic; save(); closeDlg(); skipWorkout(d, x); };
+}
+
 async function loadTrainSeed() {
   if (S.train && S.train.ex && S.train.ex.length) return;
   try { const r = await fetch('data/train.json', { cache: 'no-cache' }); if (!r.ok) return; const j = await r.json();
@@ -683,14 +697,14 @@ VIEWS.train = () => {
   <div class="card ${plans.length ? 'is-today' : ''}">${(() => { const w = t.week[dowIdx(d)] || {}, rows = AMPM.filter(([k]) => w[k]);
       if (!rows.length) return `<div class="muted small">${DOWS[dowIdx(d)]} plan</div><div class="row"><div class="h grow">Nothing planned</div><button class="mini" id="startAny">Start a session</button></div>`;
       return rows.map(([k, lab]) => { const x = w[k], ok = doneOn(d, x);
-        return `<div class="muted small" style="margin-top:6px">${DOWS[dowIdx(d)]} ${lab.toLowerCase()}</div><div class="row"><div class="h grow">${esc(x)}</div>${x === 'Rest' ? '' : ok ? '<span class="good">✓</span>' : canStart(x) ? `<button class="primary" data-st="${esc(x)}">Start</button>` : `<button class="mini" data-tk="${esc(x)}">Mark done</button>`}</div>`; }).join(''); })()}
+        return `<div class="muted small" style="margin-top:6px">${DOWS[dowIdx(d)]} ${lab.toLowerCase()}</div><div class="row"><div class="h grow">${esc(x)}</div>${x === 'Rest' ? '' : ok ? '<span class="good">✓</span>' : skippedOn(d, x) ? `<button class="mini ghost" data-unskip="${esc(x)}">😿 skipped · undo</button>` : `${canStart(x) ? `<button class="primary" data-st="${esc(x)}">Start</button>` : `<button class="mini" data-tk="${esc(x)}">Mark done</button>`}<button class="mini ghost" data-tskip="${esc(x)}">Skip</button>`}</div>`; }).join(''); })()}
     ${done.length ? `<p class="good small">✓ Done today: ${done.map(l => esc(l.name)).join(', ')}</p>` : ''}</div>
   <div class="card"><div class="row"><h2 class="grow">Watch</h2><span class="muted small">${wkSteps.length ? `avg ${r0(wkSteps.reduce((a, x) => a + x, 0) / wkSteps.length)} steps this week` : 'goal 10k steps'}</span></div>
     <div class="row gap"><input id="wSteps" inputmode="numeric" placeholder="steps" value="${w.steps ?? ''}"><input id="wKcal" inputmode="numeric" placeholder="workout kcal" value="${w.kcal ?? ''}"><button class="mini" id="wSave">Save</button></div>
     ${w.steps ? `<div class="bar"><i style="width:${Math.min(100, w.steps / 100)}%"></i></div>` : ''}</div>
   <div class="card"><div class="row"><h2 class="grow">My week</h2></div>
     <div class="row pslot"><span class="slot w"></span><span class="grow muted small">Morning</span><span class="grow muted small">Evening</span></div>
-    ${DOWS.map((n, i) => `<div class="row pslot"><span class="slot w">${n}</span>${AMPM.map(([k]) => `<select class="grow" data-wk="${i}|${k}"><option value="">—</option>${DAY_PLANS.map(x => `<option ${(t.week[i] || {})[k] === x ? 'selected' : ''}>${x}</option>`).join('')}</select>`).join('')}</div>`).join('')}</div>
+    ${DOWS.map((n, i) => `<div class="row pslot"><span class="slot w">${n}</span>${AMPM.map(([k]) => `<select class="grow" data-wk="${i}|${k}"><option value="">—</option>${[...new Set([...DAY_PLANS, (t.week[i] || {})[k]].filter(Boolean))].map(x => `<option ${(t.week[i] || {})[k] === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`).join('')}</div>`).join('')}</div>
   <details class="card fold"><summary class="row"><h2 class="grow">Exercise cards</h2><span class="muted small">${t.ex.length} ▾</span></summary><p><button class="primary mini" id="exNew">+ New</button></p>
     ${GROUPS.map(g => { const l = t.ex.filter(e => e.group === g); return l.length ? `<h3>${g}</h3><ul class="list">${l.map(e => `<li data-ex="${e.id}"><div class="grow">${esc(e.name)} <span class="chip sm">${e.src === 'own' ? 'own' : 'PT'}</span><div class="muted small">${e.sets}×${esc(e.reps)} · last ${esc(lastTxt(e))}${e.cues ? ' · ' + esc(e.cues) : ''}</div></div><span>›</span></li>`).join('')}</ul>` : ''; }).join('')}</details>
   <details class="card fold"><summary class="row"><h2 class="grow">History</h2><span class="muted small">${t.logs.length} ▾</span></summary>${t.logs.length ? `<ul class="list">${t.logs.slice(-10).reverse().map(l => `<li data-log="${l.id}"><div class="grow">${esc(l.name)}<div class="muted small">${fmtDay(l.date)} · ${l.items.length ? l.items.some(i => i.cardio) && l.items.every(i => i.cardio) ? esc(l.items.map(i => i.name + (i.min ? ' ' + i.min + ' min' : '')).join(', ')) : `${l.items.length} exercises · ${l.items.reduce((a, i) => a + i.sets.length, 0)} sets` : 'done'}</div></div><span>›</span></li>`).join('')}</ul>` : '<p class="muted small">Finished sessions show here.</p>'}</details>`;
@@ -701,6 +715,8 @@ BIND.train = v => {
   bindDayBar(v);
   $$('[data-st]', v).forEach(b => b.onclick = () => startSession(b.dataset.st));
   $$('[data-tk]', v).forEach(b => b.onclick = () => tickPlan(d, b.dataset.tk));
+  $$('[data-tskip]', v).forEach(b => b.onclick = () => skipWorkout(d, b.dataset.tskip));
+  $$('[data-unskip]', v).forEach(b => b.onclick = () => { const s = (t.skips || {})[d] || []; t.skips[d] = s.filter(x => x !== b.dataset.unskip); save(); render(); });
   const sa = $('#startAny', v); if (sa) sa.onclick = pickSession;
   $('#wSave', v).onclick = () => { const s = parseInt($('#wSteps', v).value) || 0, k = parseInt($('#wKcal', v).value) || 0; if (s || k) t.watch[d] = { steps: s, kcal: k }; else t.watch[d] = undefined; save(); toast('Saved ✓'); render(); };
   $$('[data-wk]', v).forEach(x => x.onchange = () => { const [i, k] = x.dataset.wk.split('|'); (t.week[i] ||= { am: '', pm: '' })[k] = x.value; save(); render(); });
@@ -2600,7 +2616,7 @@ VIEWS.tasks = choresView; BIND.tasks = v => { bindChores(v); bindChoresPage(v); 
 VIEWS.plants = plantsView; BIND.plants = bindPlants;
 VIEWS.wardrobe = wardrobeView; BIND.wardrobe = bindWardrobe;
 VIEWS.laundry = regularsView; BIND.laundry = bindRegulars;
-seedChores(); laundryV1(); seedRegs(); cardPartsV1(); trainWeekV2(); depositV1(); seedPlants(); seedWardrobe(); wardrobeCountsV1(); wardrobePerfumeV1(); cardsIntoPantry(); seedBeauty(); beautyWeather(); pxTabs(); fixCardsV1(); prepSetupV1(); seedBody(); pantryGenericV1();
+seedChores(); laundryV1(); seedRegs(); exercisesV2(); cardPartsV1(); trainWeekV2(); depositV1(); seedPlants(); seedWardrobe(); wardrobeCountsV1(); wardrobePerfumeV1(); cardsIntoPantry(); seedBeauty(); beautyWeather(); pxTabs(); fixCardsV1(); prepSetupV1(); seedBody(); pantryGenericV1();
 // goals made before 'did nothing' existed start counting from today, so their past isn't held against them
 if ((G().list || []).some(g => !g.created)) { G().list.forEach(g => { g.created ||= today(); }); save(); }
 VIEWS.beauty = beautyView; BIND.beauty = bindBeauty;
