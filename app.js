@@ -592,7 +592,7 @@ function vitEdit() {
 // ---------- TRAIN ----------
 // S.train = { ex:[{id,name,group,src,sets,reps,cues,last:{w,r}}], sessions:[{id,name,src,ex:[id]}], week:{0..6: plan}, logs:[{id,date,name,items:[{ex,name,sets:[{w,r}]}]}], live, watch:{day:{steps,kcal}} }
 const GROUPS = ['Legs', 'Glutes', 'Push', 'Pull', 'Shoulders', 'Arms', 'Core', 'Cardio'];
-const DAY_PLANS = ['Rest', 'PT with James', 'Muay Thai', 'Walk', 'Full body', 'Upper body', 'Lower body', ...GROUPS];
+const DAY_PLANS = ['Rest', 'PT with James', 'Muay Thai', 'Walk', 'Full body', 'Upper body', 'Lower body', 'Core + cardio', ...GROUPS];
 const T = () => { const t = S.train ||= {}; for (const [k, v] of Object.entries({ ex: [], sessions: [], week: {}, logs: [], watch: {} })) t[k] ||= v;
   for (const k of Object.keys(t.week)) { const w = t.week[k]; if (typeof w === 'string') t.week[k] = { am: w, pm: '' }; else if (Array.isArray(w)) t.week[k] = { am: w[0] || '', pm: w[1] || '' }; } return t; };
 // each day has a morning and an evening slot (Core in the morning + Muay Thai in the evening)
@@ -641,7 +641,7 @@ const lastTxt = e => e.last ? `${e.last.w}${/^[\d.]+$/.test(e.last.w) ? ' kg' : 
 function planExercises(plan) {
   const t = T(), s = t.sessions.find(x => x.name === plan);
   if (s) return s.ex.map(exById).filter(Boolean);
-  const g = plan === 'Upper body' ? ['Push', 'Pull', 'Shoulders', 'Arms'] : plan === 'Lower body' ? ['Legs', 'Glutes'] : plan === 'Full body' ? GROUPS : [plan];
+  const g = plan === 'Upper body' ? ['Push', 'Pull', 'Shoulders', 'Arms'] : plan === 'Lower body' ? ['Legs', 'Glutes'] : plan === 'Full body' ? GROUPS : plan === 'Core + cardio' ? ['Core', 'Cardio'] : [plan];
   return t.ex.filter(e => g.includes(e.group));
 }
 VIEWS.train = () => {
@@ -2555,7 +2555,7 @@ VIEWS.tasks = choresView; BIND.tasks = v => { bindChores(v); bindChoresPage(v); 
 VIEWS.plants = plantsView; BIND.plants = bindPlants;
 VIEWS.wardrobe = wardrobeView; BIND.wardrobe = bindWardrobe;
 VIEWS.laundry = regularsView; BIND.laundry = bindRegulars;
-seedChores(); laundryV1(); seedRegs(); depositV1(); seedPlants(); seedWardrobe(); wardrobeCountsV1(); wardrobePerfumeV1(); cardsIntoPantry(); seedBeauty(); beautyWeather(); pxTabs(); fixCardsV1(); prepSetupV1(); seedBody(); pantryGenericV1();
+seedChores(); laundryV1(); seedRegs(); trainWeekV2(); depositV1(); seedPlants(); seedWardrobe(); wardrobeCountsV1(); wardrobePerfumeV1(); cardsIntoPantry(); seedBeauty(); beautyWeather(); pxTabs(); fixCardsV1(); prepSetupV1(); seedBody(); pantryGenericV1();
 // goals made before 'did nothing' existed start counting from today, so their past isn't held against them
 if ((G().list || []).some(g => !g.created)) { G().list.forEach(g => { g.created ||= today(); }); save(); }
 VIEWS.beauty = beautyView; BIND.beauty = bindBeauty;

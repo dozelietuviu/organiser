@@ -14,7 +14,15 @@ const PLAN_GROUPS = {
   'Full body': ['Legs', 'Glutes', 'Push', 'Pull', 'Shoulders', 'Core'],
   'Upper body': ['Push', 'Pull', 'Shoulders', 'Arms', 'Pull', 'Core'],
   'Lower body': ['Legs', 'Glutes', 'Legs', 'Glutes', 'Core'],
+  'Core + cardio': ['Core', 'Core', 'Core', 'Cardio'],
 };
+// ESTERA's week from 2 Dec 2026: 90 min gym mornings (8:45-10:15), set once; she can still change it in Train
+function trainWeekV2() {
+  if (S.trainWeekV2) return; const t = T();
+  [['Lower body', 'Cardio'], ['Core + cardio', 'Walk'], ['PT with James', 'Cardio'], ['Core + cardio', 'Walk'], ['Upper body', 'Cardio'], ['Full body', 'Walk'], ['Rest', 'Rest']]
+    .forEach(([am, pm], i) => t.week[i] = { am, pm });
+  S.trainWeekV2 = 1; save();
+}
 // last date an exercise was done ('' = never), so the longest-rested one comes first
 const lastDone = id => { const l = T().logs.filter(x => x.items.some(i => i.ex === id)).map(x => x.date).sort(); return l[l.length - 1] || ''; };
 function buildSession(plan, avoid = []) {
