@@ -323,3 +323,9 @@ dialog { margin: 8px auto auto; max-height: calc(100dvh - 16px); }
 .skipcat .lapx { width: 150px; height: 150px; display: block; }
 .skipcat b { position: absolute; left: 0; right: 0; top: 4px; font: 800 34px/1 system-ui, sans-serif; color: #fff; text-shadow: 0 2px 0 #000; }
 .skippic { max-width: 100%; max-height: 300px; border-radius: 6px; }
+
+.card.weighalert { border: 2px solid #e2402c !important; background: color-mix(in srgb, #e2402c 18%, var(--card)) !important; animation: weighpulse 1.6s ease-in-out infinite; }
+.card.weighalert .h { color: #ff6b57; }
+.card.weighalert .row { margin-top: 8px; }
+@keyframes weighpulse { 50% { box-shadow: 0 0 0 4px rgba(226, 64, 44, .35); } }
+@media (prefers-reduced-motion: reduce) { .card.weighalert { animation: none; } }

@@ -1369,11 +1369,16 @@ function bindCat(v, d) {
   $$('[data-scoop]', v).forEach(b => b.onclick = () => { const dd = S.day[d] ||= {}; (dd.scoop ||= {})[b.dataset.scoop] = new Date().toTimeString().slice(0, 5); save(); render(); toast('Bagged ✓ Fresh litter, happy cat'); });
   const cs = $('#catShop', v); if (cs) cs.onclick = () => { const f = catFood(); S.extras ||= []; if (!S.extras.some(x => x.key === f.key)) S.extras.push({ id: uid(), key: f.key, name: sn(f), qty: 1, cat: f.cat || 'Cat', price: f.price || 0 }); save(); toast('On the shopping list ✓'); render(); };
 }
+// red weigh-in alert at the top of Today until today's weight is in (best first thing, before food)
+const weighAlert = d => d !== today() || onHoliday(d) || B().weights[d] ? '' : `<div class="card weighalert"><div class="h">🚨 Weigh in! ⚖️</div>
+  <div class="small">Before you eat or drink. Every day, so the weekly average is right.</div>
+  <div class="row gap"><input id="waIn" inputmode="decimal" placeholder="kg" class="grow"><button class="primary" id="waSave">Save</button></div></div>`;
 VIEWS.today = () => {
   holidayCheck();
   const d = UI.day, hol = onHoliday(d), tot = sumM(S.log[d] || []), nm = d === today() && !hol ? nextMeal() : null;
   const ws = warnings(d, 'today');
   return `${dayBar()}
+  ${weighAlert(d)}
   ${pixelStatus(d)}
   ${holidayCard(d)}
   ${ws.map(([k, t]) => `<div class="note ${k}">${t}</div>`).join('')}
@@ -1393,6 +1398,7 @@ VIEWS.today = () => {
   ${choresToday(d)}`;
 };
 BIND.today = v => {
+  const wa = $('#waSave', v); if (wa) wa.onclick = () => { const x = num($('#waIn', v).value); if (!(x > 20 && x < 300)) { toast('Type your weight in kg'); return; } const b = B(); b.weights[today()] = x; b.start ||= { date: today(), weight: x }; save(); render(); toast('⚖️ Logged ✓'); };
   bindDayBar(v); bindWater(v); bindCat(v, UI.day); bindHoliday(v);
   const pk = $('#chPeek', v); if (pk) pk.onclick = () => { UI.choresPeek = true; render(); }; bindWake(v, UI.day); bindSleep(v); bindChores(v); bindRegulars(v); bindBeautyToday(v); bindPixelStatus(v);
   const gt = $('#goTrain', v); if (gt) gt.onclick = () => go('train');
