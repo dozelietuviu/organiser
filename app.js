@@ -1261,6 +1261,22 @@ function importTrain(d) {
   let wk = 0; for (const [k, v] of Object.entries(d.week || {})) { const i = DOWS.indexOf(String(k).slice(0, 3)); if (i < 0) continue; t.week[i] = { am: (v && v.am) || '', pm: (v && v.pm) || '' }; wk++; }
   return { ex, ses, wk };
 }
+// pantry stock Claude sends: { kind:'organiser-pantry', items:[{ food, g (omit = have it, amount unknown; 0 = out), place, item, kcal,p,c,f,fib }], shop:[food names] }
+function importPantry(d) {
+  const low = x => (x || '').trim().toLowerCase(), live = S.foods.filter(f => !f.hidden);
+  const find = n => live.find(f => low(f.name) === low(n)) || live.find(f => low(sn(f)) === low(n));
+  let n = 0, nw = 0, sh = 0;
+  for (const it of d.items || []) {
+    if (!it || !it.food) continue; let f = find(it.food);
+    if (!f) { f = { id: uid(), kind: it.item ? 'item' : 'food', name: it.food.trim(), brand: '', kcal: num(it.kcal), p: num(it.p), c: num(it.c), f: num(it.f), fib: num(it.fib), unit: '', unitG: 0, shop: it.shop || 'Lidl', place: it.place || 'Cupboard', cat: it.cat || (it.item ? 'Household' : 'Food'), src: 'import', su: it.item ? 'pc' : 'g', suG: 1 }; S.foods.push(f); nw++; }
+    const p = S.pantry[pid(f.id)] ||= { place: it.place || f.place || 'Cupboard' };
+    if (it.place) p.place = it.place;
+    p.qty = it.g == null ? null : num(it.g); p.have = it.g !== 0; n++;
+  }
+  S.extras ||= [];
+  for (const x of d.shop || []) { const f = find(x), name = f ? sn(f) : x; if (S.extras.some(e => xName(e) === name)) continue; S.extras.push({ id: uid(), ...(f ? { key: f.key || f.id } : {}), name, qty: 1, cat: (f && f.cat) || 'Food' }); sh++; }
+  save(); return { n, nw, sh };
+}
 function importCards(list) {
   const low = x => (x || '').trim().toLowerCase();
   const live = S.foods.filter(f => !f.hidden), findFood = n => live.find(f => low(f.name) === low(n)) || live.filter(f => low(f.sname) === low(n)).sort((a, b) => (b.key ? 1 : 0) - (a.key ? 1 : 0))[0];
@@ -2611,11 +2627,13 @@ function openSettings() {
   $('#alerts', body).onclick = e => { e.preventDefault(); alertsDialog(); };
   $('#exp', body).onclick = e => { e.preventDefault(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' })); a.download = `organiser-backup-${today()}.json`; a.click(); };
   $('#paste', body).onclick = e => { e.preventDefault();
-    const pb = dialog(`<h2>Paste data</h2><p class="muted small">Paste the text Claude or Gemini sent you (meal cards, goals, body data). Several blocks at once is fine.</p><textarea name="t" rows="8"></textarea>`, f => {
+    const pb = dialog(`<h2>Paste data</h2><p class="muted small">Paste the text Claude or Gemini sent you (meal cards, pantry, goals, body data). Several blocks at once is fine.</p><textarea name="t" rows="8"></textarea>`, f => {
       try { const blocks = parsePasted(f.t.value);
         const cards = blocks.flatMap(d => Array.isArray(d) ? d : d.kind === 'organiser-cards' ? d.cards || [] : []);
         if (cards.length) { const r = importCards(cards); cardsToast(r); go('cards'); return; }
         const d = blocks[0];
+        const pn = blocks.filter(x => x.kind === 'organiser-pantry');
+        if (pn.length) { const r = pn.map(importPantry).reduce((a, x) => ({ n: a.n + x.n, nw: a.nw + x.nw, sh: a.sh + x.sh })); toast(`${r.n} in the pantry${r.nw ? ` · ${r.nw} new foods` : ''}${r.sh ? ` · ${r.sh} on the Shop list` : ''} ✓`); go('pantry'); return; }
         const tr = blocks.filter(x => x.kind === 'organiser-train');
         if (tr.length) { const r = tr.map(importTrain).reduce((a, x) => ({ ex: a.ex + x.ex, ses: a.ses + x.ses, wk: a.wk + x.wk })); toast(`${r.ex} exercises · ${r.ses} sessions${r.wk ? ` · ${r.wk} days planned` : ''} ✓`); go('train'); return; }
         if (d.kind === 'organiser-wardrobe' && d.meas) { wardrobeMeas(d.meas); toast('Measurements in ✓'); go('wardrobe'); return; }
