@@ -1426,7 +1426,7 @@ BIND.today = v => {
   bindTonight(v);
   // tap anywhere on a card with data-goto (not its buttons or fields) to open that page
   $$('[data-goto]', v).forEach(c => c.onclick = e => { if (e.target.closest('button,input,select,textarea,label,a')) return; go(c.dataset.goto); });
-  $$('[data-ami]', v).forEach(b => b.onclick = () => { const d = calToday(), p = ((BG().packed[d] ||= {}).work ||= []), i = b.dataset.ami, at = p.indexOf(i); at >= 0 ? p.splice(at, 1) : p.push(i); save(); render(); });
+  $$('[data-ami]', v).forEach(b => b.onclick = () => { const d = calToday(), p = amTicks(d), i = b.dataset.ami, at = p.indexOf(i); at >= 0 ? p.splice(at, 1) : p.push(i); save(); render(); });
   const wa = $('#waSave', v); if (wa) wa.onclick = () => { const x = num($('#waIn', v).value); if (!(x > 20 && x < 300)) { toast('Type your weight in kg'); return; } const b = B(); b.weights[today()] = x; b.start ||= { date: today(), weight: x }; save(); render(); toast('⚖️ Logged ✓'); };
   bindDayBar(v); bindWater(v); bindCat(v, UI.day); bindHoliday(v);
   const pk = $('#chPeek', v); if (pk) pk.onclick = () => { UI.choresPeek = true; render(); }; bindWake(v, UI.day); bindSleep(v); bindChores(v); bindRegulars(v); bindBeautyToday(v); bindPixelStatus(v);

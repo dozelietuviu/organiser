@@ -12,11 +12,13 @@ const BG = () => { const g = S.bags ||= { lists: {}, days: {}, skip: {}, packed:
 const bagDay = () => new Date().getHours() < 14 ? calToday() : addDays(calToday(), 1);
 const bagOn = (k, d) => BG().days[k].includes(dowIdx(d)) && !(BG().skip[d] || {})[k] && !onHoliday(d);
 const bagTicks = (k, d) => ((BG().packed[d] || {})[k] || []);
-// things done in the morning, not the night before (fridge food, creatine): they go on the red morning card with the weigh-in
-const AM_ITEMS = ['Breakfast', 'Lunch', 'Water bottle with creatine'];
-const nightList = k => BG().lists[k].filter(i => !AM_ITEMS.includes(i));
+// morning checks on the red card with the weigh-in: breakfast + lunch out of the fridge, creatine in the bottle.
+// Breakfast and lunch stay on the evening list too (that's when they're made); creatine is morning only.
+const AM_ITEMS = ['Breakfast', 'Lunch', 'Water bottle with creatine'], AM_ONLY = ['Water bottle with creatine'];
+const nightList = k => BG().lists[k].filter(i => !AM_ONLY.includes(i));
+const amTicks = d => ((BG().packed[d] ||= {}).am ||= []);
 const amList = d => bagOn('work', d) ? BG().lists.work.filter(i => AM_ITEMS.includes(i)) : [];
-const amLeft = d => amList(d).filter(i => !bagTicks('work', d).includes(i));
+const amLeft = d => amList(d).filter(i => !((BG().packed[d] || {}).am || []).includes(i));
 const bagLeft = (k, d) => nightList(k).filter(i => !bagTicks(k, d).includes(i)).length;
 const gymCheckDue = () => { const c = BG().check; return Date.now() - (c.at || 0) >= c.every * 864e5; };
 // 2 Dec 2026: WFH moved from Tuesday to Wednesday: work bag Mon/Tue/Thu/Fri, gym bag Mon-Fri (PT on Wednesday)
