@@ -372,7 +372,7 @@ function nextMeal() {
   }
   return null;
 }
-const plannedCard = (d, slot) => myCards(d, slot)[0] || null;
+const plannedCard = (d, slot) => cardById(Object.keys((((S.plan[d] || {}).packed) || {})[slot] || {})[0]) || myCards(d, slot)[0] || null; // packed food first
 
 // ---------- BODY ----------
 // S.body = { weights:{day:kg}, meas:{day:{waist,hips}}, start, periods:[{start,end}], sym:{day:{dis,mood}}, vit:{day:{id:true}}, vitSlots, smoke:{since,best,slips}, coffee:{day:n}, alcohol:{day:n} }
@@ -1389,9 +1389,14 @@ function bindCat(v, d) {
   const cs = $('#catShop', v); if (cs) cs.onclick = () => { const f = catFood(); S.extras ||= []; if (!S.extras.some(x => x.key === f.key)) S.extras.push({ id: uid(), key: f.key, name: sn(f), qty: 1, cat: f.cat || 'Cat', price: f.price || 0 }); save(); toast('On the shopping list ✓'); render(); };
 }
 // red weigh-in alert at the top of Today until today's weight is in (best first thing, before food)
-const weighAlert = d => d !== today() || onHoliday(d) || B().weights[d] ? '' : `<div class="card weighalert"><div class="h">🚨 Weigh in! ⚖️</div>
+const AM_ICON = { Breakfast: '🥣', Lunch: '🍱', 'Water bottle with creatine': '💧' };
+const weighAlert = d => { if (d !== today() || onHoliday(d)) return ''; const ad = calToday(), am = new Date().getHours() >= 5 && new Date().getHours() < 13 && typeof amLeft === 'function' ? amList(ad) : [], left = am.length ? amLeft(ad) : [];
+  if (B().weights[d] && !left.length) return '';
+  const chips = left.length ? `<div class="h" style="margin-top:6px">🚨 Before you leave</div><div class="chips">${am.map(i => `<button class="chip ${left.includes(i) ? '' : 'on'}" data-ami="${esc(i)}">${left.includes(i) ? '' : '✓ '}${AM_ICON[i] || ''} ${esc(i === 'Breakfast' || i === 'Lunch' ? i + ' from the fridge' : i === 'Water bottle with creatine' ? 'Creatine in your water bottle' : i)}</button>`).join('')}</div>` : '';
+  return B().weights[d] ? `<div class="card weighalert">${chips}</div>` : weighCard(chips); };
+const weighCard = chips => `<div class="card weighalert"><div class="h">🚨 Weigh in! ⚖️</div>
   <div class="small">Before you eat or drink. Every day, so the weekly average is right.</div>
-  <div class="row gap"><input id="waIn" inputmode="decimal" placeholder="kg" class="grow"><button class="primary" id="waSave">Save</button></div></div>`;
+  <div class="row gap"><input id="waIn" inputmode="decimal" placeholder="kg" class="grow"><button class="primary" id="waSave">Save</button></div>${chips}</div>`;
 VIEWS.today = () => {
   holidayCheck();
   const d = UI.day, hol = onHoliday(d), tot = sumM(S.log[d] || []), nm = d === today() && !hol ? nextMeal() : null;
@@ -1421,6 +1426,7 @@ BIND.today = v => {
   bindTonight(v);
   // tap anywhere on a card with data-goto (not its buttons or fields) to open that page
   $$('[data-goto]', v).forEach(c => c.onclick = e => { if (e.target.closest('button,input,select,textarea,label,a')) return; go(c.dataset.goto); });
+  $$('[data-ami]', v).forEach(b => b.onclick = () => { const d = calToday(), p = ((BG().packed[d] ||= {}).work ||= []), i = b.dataset.ami, at = p.indexOf(i); at >= 0 ? p.splice(at, 1) : p.push(i); save(); render(); });
   const wa = $('#waSave', v); if (wa) wa.onclick = () => { const x = num($('#waIn', v).value); if (!(x > 20 && x < 300)) { toast('Type your weight in kg'); return; } const b = B(); b.weights[today()] = x; b.start ||= { date: today(), weight: x }; save(); render(); toast('⚖️ Logged ✓'); };
   bindDayBar(v); bindWater(v); bindCat(v, UI.day); bindHoliday(v);
   const pk = $('#chPeek', v); if (pk) pk.onclick = () => { UI.choresPeek = true; render(); }; bindWake(v, UI.day); bindSleep(v); bindChores(v); bindRegulars(v); bindBeautyToday(v); bindPixelStatus(v);
@@ -1448,8 +1454,8 @@ VIEWS.log = () => {
     ${recent.length ? `<div class="chips">${recent.map(f => `<button class="chip" data-food="${f.id}">${esc(f.name)}</button>`).join('')}</div>` : ''}
     <div id="results"></div><div id="shopRes"></div></div>
   ${SLOTS.map(s => {
-    const list = es.filter(e => e.slot === s.id), t = sumM(list), g = list.reduce((a, e) => a + (e.g || 0), 0), pcs = myCards(d, s.id);
     const pkd = ((((S.plan[d] || {}).packed) || {})[s.id]) || {};
+    const list = es.filter(e => e.slot === s.id), t = sumM(list), g = list.reduce((a, e) => a + (e.g || 0), 0), pkc = Object.keys(pkd).map(cardById).filter(Boolean), pcs = pkc.length ? pkc : myCards(d, s.id); // packed food replaces the plan for that slot
     const planBtn = pc => { const pk = pkd[pc.id], k = pk ? itemsTotals(myItems(pc).map(i => ({ foodId: i.foodId, g: pk[i.foodId] ?? i.g }))).kcal : cardTotals(pc).kcal;
       return `<button class="planned" data-logcard="${pc.id}" data-slot="${s.id}">${pk ? '📦 Packed' : 'Planned'}: <b>${esc(pc.name)}</b> · ${r0(k)} kcal · tap to log</button>`; };
     // planned cards still to eat; once you've logged something that isn't on the plan, the plan for this slot is done
@@ -1666,6 +1672,8 @@ function logBatchDialog(c, slot) {
   $$('[data-svq]', body).forEach(x => x.onclick = e => { e.preventDefault(); body.sv.value = x.dataset.svq; $$('[data-svq]', body).forEach(y => y.classList.toggle('on', y === x)); upd(); });
   body.sv.oninput = upd; body.pg.oninput = upd; upd();
 }
+// packing in the evening (from 17:00) is for tomorrow's meals
+const packDay = day => day !== today() ? day : today() !== calToday() ? calToday() : new Date().getHours() >= 17 ? addDays(calToday(), 1) : day;
 function logCardDialog(c, slot) {
   if (!c) return;
   if (isBatch(c)) return logBatchDialog(c, slot);
@@ -1678,7 +1686,7 @@ function logCardDialog(c, slot) {
     <p class="muted" id="lsum"></p>
     ${c.method ? `<details><summary class="muted small">📖 Method${c.prep ? ` · ${c.prep} min` : ''}</summary><p class="small" style="white-space:pre-line">${esc(c.method)}</p></details>` : ''}
     ${slotSelect(sl0)}
-    <p><button class="mini" id="packIt">📦 Save as packed (log later)</button></p>`, b => {
+    <div class="row gap"><button class="mini" id="packIt">📦 Packed for ${packDay(day) === day ? 'today' : DOW(packDay(day))}</button>${packDay(day) === day ? '' : `<button class="mini ghost" id="packToday">for ${DOW(day)}</button>`}</div>`, b => {
     const it = items(), t = itemsTotals(it), g = it.reduce((a, x) => a + x.g, 0), changed = it.some((x, n) => Math.abs(x.g - c.items[n].g) > 0.4);
     addLog({ slot: b.slot.value, card: c.id, name: c.name + (changed ? ' (weighed)' : ''), g, kcal: t.kcal, p: t.p, c: t.c, f: t.f, fib: t.fib, items: it });
     const pd = (S.plan[day] || {}).packed; if (pd && pd[sl0]) delete pd[sl0][c.id];
@@ -1687,7 +1695,9 @@ function logCardDialog(c, slot) {
   const items = () => base.map((x, n) => ({ foodId: x.foodId, g: num(($(`[data-gi="${n}"]`, body) || {}).value) || 0 }));
   const upd = () => { const it = items(), t = itemsTotals(it); let run = 0; it.forEach((x, n) => { run += x.g; const e = $(`[data-sc="${n}"]`, body); if (e) e.textContent = '⚖ ' + r0(run); }); $('#lsum', body).textContent = `${r0(t.kcal)} kcal · P ${r0(t.p)} · C ${r0(t.c)} · F ${r0(t.f)} · Fib ${r0(t.fib)} · ${r0(it.reduce((a, x) => a + x.g, 0))} g`; };
   $$('.gin', body).forEach(x => x.oninput = upd); upd();
-  $('#packIt', body).onclick = e => { e.preventDefault(); const p = dayPlan(day); p.packed ||= {}; const m = (p.packed[sl0] ||= {}); m[c.id] = Object.fromEntries(items().map(x => [x.foodId, x.g])); save(); closeDlg(); render(); toast('📦 Packed. Tap it to log when you eat'); };
+  const pack = pd => { const p = dayPlan(pd); p.packed ||= {}; const m = (p.packed[sl0] ||= {}); m[c.id] = Object.fromEntries(items().map(x => [x.foodId, x.g])); save(); closeDlg(); render(); toast(`📦 Packed for ${pd === calToday() ? 'today' : fmtDay(pd)}. Tap it in Log to log when you eat`); };
+  $('#packIt', body).onclick = e => { e.preventDefault(); pack(packDay(day)); };
+  const pt = $('#packToday', body); if (pt) pt.onclick = e => { e.preventDefault(); pack(day); };
 }
 
 // ---------- barcode + Open Food Facts ----------

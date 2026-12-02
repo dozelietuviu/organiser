@@ -12,7 +12,12 @@ const BG = () => { const g = S.bags ||= { lists: {}, days: {}, skip: {}, packed:
 const bagDay = () => new Date().getHours() < 14 ? calToday() : addDays(calToday(), 1);
 const bagOn = (k, d) => BG().days[k].includes(dowIdx(d)) && !(BG().skip[d] || {})[k] && !onHoliday(d);
 const bagTicks = (k, d) => ((BG().packed[d] || {})[k] || []);
-const bagLeft = (k, d) => BG().lists[k].filter(i => !bagTicks(k, d).includes(i)).length;
+// things done in the morning, not the night before (fridge food, creatine): they go on the red morning card with the weigh-in
+const AM_ITEMS = ['Breakfast', 'Lunch', 'Water bottle with creatine'];
+const nightList = k => BG().lists[k].filter(i => !AM_ITEMS.includes(i));
+const amList = d => bagOn('work', d) ? BG().lists.work.filter(i => AM_ITEMS.includes(i)) : [];
+const amLeft = d => amList(d).filter(i => !bagTicks('work', d).includes(i));
+const bagLeft = (k, d) => nightList(k).filter(i => !bagTicks(k, d).includes(i)).length;
 const gymCheckDue = () => { const c = BG().check; return Date.now() - (c.at || 0) >= c.every * 864e5; };
 // 2 Dec 2026: WFH moved from Tuesday to Wednesday: work bag Mon/Tue/Thu/Fri, gym bag Mon-Fri (PT on Wednesday)
 function bagsV2() { if (S.bagsV2 > 1) return; const g = BG(); if (String(g.days.work) === '0,2,3,4') g.days.work = [0, 1, 3, 4]; if (['0,2,3,4', '0,1,3,4'].includes(String(g.days.gym))) g.days.gym = [0, 1, 2, 3, 4]; S.bagsV2 = 2; save(); }
@@ -20,11 +25,11 @@ function bagsTidy() { const g = BG(), keep = addDays(calToday(), -3); for (const
 
 function bagsCard(compact) {
   const g = BG(), d = bagDay(), when = d === calToday() ? 'today' : 'tomorrow';
-  const one = k => { const def = BAG_DEF[k], on = bagOn(k, d), left = bagLeft(k, d), n = g.lists[k].length;
+  const one = k => { const def = BAG_DEF[k], on = bagOn(k, d), left = bagLeft(k, d), n = nightList(k).length;
     if (!on) return `<div class="row bagrow"><div class="grow"><b>${def.icon} ${def.name}</b> <span class="muted small">not needed ${when}</span></div>${(g.skip[d] || {})[k] ? `<button class="mini ghost" data-bagskip="${k}">Need it</button>` : ''}</div>`;
     if (compact && !left) return `<div class="row bagrow"><b class="grow">${def.icon} ${def.name}</b><span class="small">✓ packed</span></div>`;
     return `<div class="bagrow"><div class="row"><div class="grow"><b>${def.icon} ${def.name}</b> <span class="muted small">${left ? `${n - left}/${n} packed` : '✓ all packed'}</span></div><button class="mini ghost" data-bagskip="${k}">${k === 'work' ? 'WFH' : 'No gym'}</button></div>
-      <div class="chips">${g.lists[k].map(i => `<button class="chip sm ${bagTicks(k, d).includes(i) ? 'on' : ''}" data-bagi="${k}|${esc(i)}">${bagTicks(k, d).includes(i) ? '✓ ' : ''}${esc(i)}</button>`).join('')}</div></div>`; };
+      <div class="chips">${nightList(k).map(i => `<button class="chip sm ${bagTicks(k, d).includes(i) ? 'on' : ''}" data-bagi="${k}|${esc(i)}">${bagTicks(k, d).includes(i) ? '✓ ' : ''}${esc(i)}</button>`).join('')}</div></div>`; };
   const c = g.check, due = gymCheckDue(), ago = c.at ? Math.floor((Date.now() - c.at) / 864e5) : null;
   const chk = !due && compact ? '' : `<div class="bagrow"><div class="row"><div class="grow"><b>🧼 Wash & refill gym bag</b> <span class="small ${due ? 'warnc' : 'muted'}">${due ? 'due' : 'done'}${ago != null ? ` · last ${ago ? ago + ' day' + (ago > 1 ? 's' : '') + ' ago' : 'today'}` : ''} · every ${c.every} days</span></div></div>
     ${due ? `<div class="chips">${c.list.map(i => `<button class="chip sm ${c.ticks[i] ? 'on' : ''}" data-bagc="${esc(i)}">${c.ticks[i] ? '✓ ' : ''}${esc(i)}</button>`).join('')}</div><div class="right"><button class="mini primary" data-bagcdone>All checked ✓</button></div>` : ''}</div>`;
