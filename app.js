@@ -1278,7 +1278,7 @@ function importCards(list) {
     if (!items.length) { skipped++; continue; }
     const slot = CARD_TYPES.includes(cardType(c.slot)) ? cardType(c.slot) : 'Meal';
     const note = c.note || '', method = c.method || (Array.isArray(c.steps) ? c.steps.map((x, i) => `${i + 1}. ${x}`).join('\n') : c.steps || ''), prep = num(c.prepMin || c.prep) || 0;
-    const o = { name: c.name.trim(), slot, stars: old ? old.stars : Math.min(5, Math.max(1, +c.stars || 3)), items, jonas: c.jonas !== false && slot === 'Meal', jonasKcal: num(c.jonasKcal) || 0, long: !!c.long || prep >= 60, prep, method, note, ...(c.ahead ? { ahead: c.ahead, aheadDay: c.aheadDay ?? 6 } : {}) };
+    const o = { name: c.name.trim(), slot, stars: old ? old.stars : Math.min(5, Math.max(1, +c.stars || 3)), items, jonas: c.jonas !== false && slot === 'Meal', jonasKcal: num(c.jonasKcal) || 0, long: !!c.long || prep >= 60, prep, method, note, ...(c.ahead ? { ahead: c.ahead, aheadDay: c.aheadDay ?? 6 } : {}), ...(c.home ? { home: true } : {}), ...(c.backup ? { backup: true } : {}) };
     const sv = num(c.servings); o.batch = !sv && old && isBatch(old) ? old.batch : sv > 1 ? { serv: sv, cookedG: num(c.cookedG) || (old && old.batch ? old.batch.cookedG : 0) || 0, left: old && old.batch ? old.batch.left || 0 : 0 } : undefined;
     if (old) { Object.assign(old, o); updated++; } else { S.cards.push(Object.assign({ id: uid() }, o)); added++; }
   }
@@ -1387,6 +1387,7 @@ VIEWS.today = () => {
   ${sleepCard(d)}
   <div class="card">${waterRow(d)}</div>
   ${trainToday(d)}
+  ${hol ? '' : tonightToday(d)}
   ${hol ? '' : `<div class="card compact" data-gofood>${barsLine(tot)}</div>`}
   ${d === today() && !hol ? '<div class="row" style="margin:-4px 0 12px"><button class="mini" id="ateSmth">🍓 Ate something</button></div>' : ''}
   ${nm ? `<div class="card nextmeal"><div class="row"><div class="grow"><div class="muted small">Next · ${nm.slot} ${SLOTS.find(s => s.id === nm.slot).time}</div><div class="h">${nm.card ? esc(nm.card.name) : 'Nothing planned'}</div>
@@ -1400,6 +1401,7 @@ VIEWS.today = () => {
   ${choresToday(d)}`;
 };
 BIND.today = v => {
+  bindTonight(v);
   // tap anywhere on a card with data-goto (not its buttons or fields) to open that page
   $$('[data-goto]', v).forEach(c => c.onclick = e => { if (e.target.closest('button,input,select,textarea,label,a')) return; go(c.dataset.goto); });
   const wa = $('#waSave', v); if (wa) wa.onclick = () => { const x = num($('#waIn', v).value); if (!(x > 20 && x < 300)) { toast('Type your weight in kg'); return; } const b = B(); b.weights[today()] = x; b.start ||= { date: today(), weight: x }; save(); render(); toast('⚖️ Logged ✓'); };
@@ -1915,7 +1917,7 @@ VIEWS.cards = () => {
   return `${upcomingCard()}
   ${reviewCard()}
   ${groups.map(([t, list]) => `<div class="card"><h2>${t === 'Extra' ? 'Extras (Jonas only)' : t === 'Dessert' ? 'Desserts <span class="muted small">· Jonas</span>' : t === 'Meal' ? 'Meals <span class="muted small">· lunch or dinner</span>' : t}${S.settings.fixed[t] ? ' <span class="muted small">· set</span>' : ''}</h2>
-    ${list.length ? `<ul class="list">${list.map(c => { const x = cardTotals(c); return `<li data-edit="${c.id}"><div class="grow">${esc(c.name)} ${stars(c.stars)}${S.settings.fixed[t] === c.id ? ' <span class="chip sm on">fixed</span>' : ''}<div class="muted small">${r0(x.kcal)} kcal · P ${r0(x.p)} · Fib ${r0(x.fib)} · ${isBatch(c) ? `🍲 ${c.batch.serv} servings${c.batch.cookedG ? ` of ${r0(cardGrams(c))} g` : ''}${c.batch.left ? ` · 🧊 ${r1(c.batch.left)} in stock` : ''}` : r0(cardGrams(c)) + ' g'}${c.jonas ? ' · + Jonas' : ''}${c.prep ? ` · ⏱ ${c.prep} min` : c.long ? ' · ⏱ 60+ min' : ''} · ${haveText(c)}</div>${looksWhole(c) ? `<button class="note warn sm wholebtn" data-whole="${c.id}">⚠️ Looks like a whole recipe. Tap to set servings</button>` : ''}</div><button class="mini ghost" data-view="${c.id}">📖</button><span>✎</span></li>`; }).join('')}</ul>` : '<p class="muted small">None yet.</p>'}</div>`).join('')}
+    ${list.length ? `<ul class="list">${list.map(c => { const x = cardTotals(c); return `<li data-edit="${c.id}"><div class="grow">${esc(c.name)} ${stars(c.stars)}${S.settings.fixed[t] === c.id ? ' <span class="chip sm on">fixed</span>' : ''}${c.home ? ' <span class="chip sm">🏠 my dinner</span>' : ''}${c.backup ? ' <span class="chip sm">🧊 backup</span>' : ''}<div class="muted small">${r0(x.kcal)} kcal · P ${r0(x.p)} · Fib ${r0(x.fib)} · ${isBatch(c) ? `🍲 ${c.batch.serv} servings${c.batch.cookedG ? ` of ${r0(cardGrams(c))} g` : ''}${c.batch.left ? ` · 🧊 ${r1(c.batch.left)} in stock` : ''}` : r0(cardGrams(c)) + ' g'}${c.jonas ? ' · + Jonas' : ''}${c.prep ? ` · ⏱ ${c.prep} min` : c.long ? ' · ⏱ 60+ min' : ''} · ${haveText(c)}</div>${looksWhole(c) ? `<button class="note warn sm wholebtn" data-whole="${c.id}">⚠️ Looks like a whole recipe. Tap to set servings</button>` : ''}</div><button class="mini ghost" data-view="${c.id}">📖</button><span>✎</span></li>`; }).join('')}</ul>` : '<p class="muted small">None yet.</p>'}</div>`).join('')}
   <div class="card"><div class="row"><h2 class="grow">Prepped foods</h2><button class="mini" id="newRec">+ New</button></div><p class="muted small">Things you make in bulk and use inside meal cards: marinated eggs, cooked buckwheat, kimchi, sauces. Prep chores and fridge stock come from these.</p>
     ${recipes.length ? `<ul class="list">${recipes.map(f => `<li data-rec="${f.id}"><div class="grow">${esc(f.name)}<div class="muted small">${f.prep ? `${DOWS[f.prep.day]} · keeps ${f.prep.keeps || '?'} days · ${pantryQty(f.id) > 0 && pantryQty(f.id) < 1e9 ? esc(stockText(f, pantryQty(f.id))) + ' left' : 'none left'}` : 'sauce / recipe'} · ${r0(f.kcal)} kcal /100 g</div></div><span>✎</span></li>`).join('')}</ul>` : ''}</div>
   <div class="card"><div class="row"><h2 class="grow">All foods</h2><button class="mini" id="foods">Open</button></div></div>`;
@@ -1963,6 +1965,7 @@ function cardDialog(c) {
     <p class="muted" id="sum"></p>
     <div id="jbox"><label class="row tick"><input type="checkbox" name="jonas" ${c.jonas ? 'checked' : ''}> Also cook a Jonas portion</label>
       <div id="jkbox"><label>Jonas portion kcal (empty = ${S.settings.jonasDinner} at dinner, ${S.settings.jonasLunch} at lunch)</label><input name="jk" inputmode="numeric" value="${c.jonasKcal || ''}"><p class="muted small" id="jsum"></p></div><div id="jcook"></div></div>
+    <div id="rolebox"><label>Meal role</label><select name="role"><option value="">Dinner for Jonas (and lunch for both)</option><option value="home" ${c.home ? 'selected' : ''}>🏠 My home plate (my dinner)</option><option value="backup" ${c.backup ? 'selected' : ''}>🧊 Freezer backup (late nights)</option></select></div>
     <label class="row tick" id="fixbox"><input type="checkbox" name="fixed" ${S.settings.fixed[c.slot] === c.id && c.id ? 'checked' : ''}> Use as the set ${esc(c.slot || '')} every day</label>
     <h3>Make ahead</h3><div id="prepd"></div>
     <div class="row"><div class="grow"><label>Other prep step <span class="muted small">(optional)</span></label><input name="ahead" value="${esc(c.ahead || '')}" placeholder="e.g. Make 4 yoghurt jars"></div>
@@ -1980,6 +1983,7 @@ function cardDialog(c) {
     if (b.kind.value === 'batch' && !bt) { toast('How many servings does it make?'); return false; }
     o.batch = bt ? { serv: num(b.serv.value), cookedG: num(b.ckg.value) || 0, left: num(b.left.value) || 0 } : undefined;
     Object.assign(o, { ahead: b.ahead.value.trim(), aheadDay: +b.aheadDay.value, name: b.name.value.trim(), slot: b.slot.value, stars: +b.stars.value, items, jonas: b.jonas.checked && b.slot.value === 'Meal', jonasKcal: num(b.jk.value) || 0, prep: num(b.prep.value) || 0, long: b.long.checked || num(b.prep.value) >= 60, method: b.method.value.trim(), note: b.note.value.trim() });
+    const role = b.slot.value === 'Meal' ? b.role.value : ''; o.home = role === 'home' || undefined; o.backup = role === 'backup' || undefined;
     if (isNew) S.cards.push(o);
     for (const k in S.settings.fixed) if (S.settings.fixed[k] === o.id) delete S.settings.fixed[k];
     if (b.fixed.checked && o.slot !== 'Meal') S.settings.fixed[o.slot] = o.id;
@@ -1995,7 +1999,7 @@ function cardDialog(c) {
     $('#jsum', body).textContent = k && bt ? `Jonas gets about ${r1(k)} servings (${r0(t.kcal * k)} kcal).` : k ? `Jonas gets about ${r0(t.kcal * k)} kcal (${r1(k)}× your portion, about ${r0(items.reduce((a, i) => a + i.g, 0) * k)} g). In Plan, set For: Jonas or Both to cook it and add it to the shopping list.` : '';
     const pf = [...new Set(all.map(i => foodById(i.foodId)).filter(isPrepped))];
     $('#prepd', body).innerHTML = pf.length ? `<p class="small">Prepped: ${pf.map(f => `<b>${esc(f.name)}</b> (${DOWS[f.prep.day]})`).join(', ')}</p><p class="muted small">Their prep chores come by themselves when this card is planned. Change them under Meal cards › Prepped foods.</p>` : '<p class="muted small">Using a prepped food (Korean eggs, cooked buckwheat…) as an ingredient brings its prep chore by itself.</p>';
-    $('#jbox', body).classList.toggle('hidden', body.slot.value !== 'Meal'); $('#fixbox', body).classList.toggle('hidden', ['Meal', ...JONAS_ONLY].includes(body.slot.value));
+    $('#jbox', body).classList.toggle('hidden', body.slot.value !== 'Meal'); $('#rolebox', body).classList.toggle('hidden', body.slot.value !== 'Meal'); $('#fixbox', body).classList.toggle('hidden', ['Meal', ...JONAS_ONLY].includes(body.slot.value));
   };
   bindItems(body, null, upd); body.slot.onchange = upd; body.jonas.onchange = upd; body.jk.oninput = upd; body.ckg.oninput = upd;
   // switching Plate <-> Batch converts the amounts (your portion x servings = whole recipe) until you edit a gram yourself
@@ -2139,7 +2143,7 @@ const mealCards = (d, slot) => (((S.plan[d] || {}).meals || {})[slot] || []).map
 const whoOf = (d, slot) => ((S.plan[d] || {}).who || {})[slot] || WHO_DEFAULT[slot];
 const isCooked = (d, slot) => !!((S.plan[d] || {}).cooked || {})[slot];
 // what I eat from a slot (my Today / my day totals)
-const myCards = (d, slot) => PLAN_SLOTS.includes(slot) ? (whoOf(d, slot).includes('me') ? mealCards(d, slot) : []) : [cardById(S.settings.fixed[slot])].filter(Boolean);
+const myCards = (d, slot) => slot === 'Breakfast' ? myBreakfast(d) : slot === 'Dinner' ? myDinner(d) : PLAN_SLOTS.includes(slot) ? (whoOf(d, slot).includes('me') ? mealCards(d, slot) : []) : [cardById(S.settings.fixed[slot])].filter(Boolean);
 // portions to cook for one card in a slot: my portion = the card, Jonas's = scaled to his kcal
 const jonasPortion = (c, slot) => { const t = isSplit(c) ? itemsTotals(c.items).kcal : cardTotals(c).kcal; if (!t) return 0; const k = (c.jonasKcal || (slot === 'Lunch' ? S.settings.jonasLunch : S.settings.jonasDinner)) / t; return isBatch(c) ? Math.max(.5, Math.round(k * 2) / 2) : k; };
 const portionPair = (d, slot, c) => { const w = whoOf(d, slot); return [w.includes('me') ? 1 : 0, w.includes('j') ? jonasPortion(c, slot) : 0]; };
@@ -2623,6 +2627,7 @@ function openSettings() {
 
 // ---------- start ----------
 VIEWS.tasks = choresView; BIND.tasks = v => { bindChores(v); bindChoresPage(v); };
+VIEWS.plan = dinnerView; BIND.plan = bindDinner; // meal planning rebuilt 2 Dec 2026 (dinner.js)
 VIEWS.plants = plantsView; BIND.plants = bindPlants;
 VIEWS.wardrobe = wardrobeView; BIND.wardrobe = bindWardrobe;
 VIEWS.laundry = regularsView; BIND.laundry = bindRegulars;

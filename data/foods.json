@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-02a",
+ "updated": "2026-12-02b",
  "note": "Maintained by Claude. Prices (EUR per pack, or per kg where packG is 1000) are from ESTERA's Lidl receipts (5 Oct - 10 Nov 2026). Macros are typical values; correct them from the label in the app if needed.",
  "foods": [
   {
@@ -3132,6 +3132,232 @@
     {
      "food": "Salt",
      "g": 3
+    }
+   ]
+  },
+  {
+   "key": "home-omelette-bacon",
+   "name": "Bacon & mushroom omelette",
+   "slot": "Meal",
+   "home": true,
+   "stars": 4,
+   "jonas": false,
+   "prepMin": 10,
+   "note": "Your home plate: big, hot, done in 10 min.",
+   "steps": [
+    "Whisk 3 eggs with a pinch of salt.",
+    "Fry the fillings in the butter for 3-4 min.",
+    "Pour the eggs over, lid on, low heat 3-4 min until set.",
+    "Eat it first thing when you get home. That's dinner done."
+   ],
+   "items": [
+    {
+     "food": "Eggs ML (Kiaušiniai)",
+     "g": 165
+    },
+    {
+     "food": "Bacon cubes (Šoninė)",
+     "g": 30
+    },
+    {
+     "food": "White mushrooms (Pievagrybiai)",
+     "g": 120
+    },
+    {
+     "food": "Spinach",
+     "g": 40
+    },
+    {
+     "food": "Gouda cheese",
+     "g": 20
+    },
+    {
+     "food": "Butter 82%",
+     "g": 5
+    }
+   ]
+  },
+  {
+   "key": "home-omelette-feta",
+   "name": "Feta & spinach omelette",
+   "slot": "Meal",
+   "home": true,
+   "stars": 4,
+   "jonas": false,
+   "prepMin": 10,
+   "note": "Your home plate. Tomatoes on the side.",
+   "steps": [
+    "Whisk 3 eggs with a pinch of salt.",
+    "Fry the fillings in the butter for 3-4 min.",
+    "Pour the eggs over, lid on, low heat 3-4 min until set.",
+    "Eat it first thing when you get home. That's dinner done."
+   ],
+   "items": [
+    {
+     "food": "Eggs ML (Kiaušiniai)",
+     "g": 165
+    },
+    {
+     "food": "Feta",
+     "kcal": 264,
+     "p": 14,
+     "c": 4,
+     "f": 21,
+     "fib": 0,
+     "place": "Fridge",
+     "g": 40
+    },
+    {
+     "food": "Spinach",
+     "g": 60
+    },
+    {
+     "food": "Cottage cheese grains (Varškė grūdeliais)",
+     "g": 60
+    },
+    {
+     "food": "Cherry tomatoes",
+     "g": 100
+    },
+    {
+     "food": "Butter 82%",
+     "g": 5
+    }
+   ]
+  },
+  {
+   "key": "home-omelette-ham",
+   "name": "Ham, cheese & pepper omelette",
+   "slot": "Meal",
+   "home": true,
+   "stars": 4,
+   "jonas": false,
+   "prepMin": 10,
+   "note": "Your home plate.",
+   "steps": [
+    "Whisk 3 eggs with a pinch of salt.",
+    "Fry the fillings in the butter for 3-4 min.",
+    "Pour the eggs over, lid on, low heat 3-4 min until set.",
+    "Eat it first thing when you get home. That's dinner done."
+   ],
+   "items": [
+    {
+     "food": "Eggs ML (Kiaušiniai)",
+     "g": 165
+    },
+    {
+     "food": "Cooked pork ham, sliced (Kumpis)",
+     "g": 60
+    },
+    {
+     "food": "Gouda cheese",
+     "g": 20
+    },
+    {
+     "food": "Red pepper",
+     "g": 80
+    },
+    {
+     "food": "Spring onions (Laiškiniai svogūnai)",
+     "g": 10
+    },
+    {
+     "food": "Butter 82%",
+     "g": 5
+    }
+   ]
+  },
+  {
+   "key": "backup-koldunai",
+   "name": "Koldūnai (freezer)",
+   "slot": "Meal",
+   "backup": true,
+   "stars": 3,
+   "prepMin": 10,
+   "note": "Freezer backup for late nights.",
+   "steps": [
+    "Boil from frozen 6-8 min. Sour cream on the side."
+   ],
+   "items": [
+    {
+     "food": "Dumplings Močiutės koldūnai",
+     "g": 300
+    }
+   ]
+  },
+  {
+   "key": "backup-cepelinai",
+   "name": "Cepelinai (freezer)",
+   "slot": "Meal",
+   "backup": true,
+   "stars": 3,
+   "prepMin": 25,
+   "note": "Freezer backup for late nights.",
+   "steps": [
+    "Simmer from frozen about 20-25 min."
+   ],
+   "items": [
+    {
+     "food": "Cepelinai with meat",
+     "g": 400
+    }
+   ]
+  },
+  {
+   "key": "backup-pizza",
+   "name": "Frozen pizza",
+   "slot": "Meal",
+   "backup": true,
+   "stars": 3,
+   "prepMin": 15,
+   "note": "Freezer backup for late nights.",
+   "steps": [
+    "Oven 220°C, 12-15 min."
+   ],
+   "items": [
+    {
+     "food": "Pizza",
+     "g": 350,
+     "kcal": 250,
+     "p": 10,
+     "c": 30,
+     "f": 10,
+     "fib": 2,
+     "place": "Freezer"
+    }
+   ]
+  },
+  {
+   "key": "backup-nuggets",
+   "name": "Chicken nuggets & fries (freezer)",
+   "slot": "Meal",
+   "backup": true,
+   "stars": 3,
+   "prepMin": 20,
+   "note": "Freezer backup for late nights.",
+   "steps": [
+    "Oven or air fryer 200°C, 15-20 min."
+   ],
+   "items": [
+    {
+     "food": "Chicken nuggets, frozen",
+     "g": 200,
+     "kcal": 250,
+     "p": 14,
+     "c": 18,
+     "f": 14,
+     "fib": 1,
+     "place": "Freezer"
+    },
+    {
+     "food": "Oven fries, frozen",
+     "g": 150,
+     "kcal": 160,
+     "p": 2.5,
+     "c": 25,
+     "f": 5,
+     "fib": 2.5,
+     "place": "Freezer"
     }
    ]
   }
