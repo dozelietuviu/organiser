@@ -87,12 +87,14 @@ function girlsDinner(first, firstG, slot, keep) {
     <input name="gq" placeholder="Add a food…" autocomplete="off" enterkeyhint="search"><div id="gdRes"></div><div id="gdShop"></div>
     ${slotSelect(slot || UI.pendingSlot || nowSlot())}
     <label>Name <span class="muted small">(optional)</span></label><input name="gname" placeholder="Girls dinner" value="${esc(keep ? keep.name : '')}">
-    <label class="row tick"><input type="checkbox" name="gcard" ${keep && keep.card ? 'checked' : ''}> Save as a card too</label>`, f => {
+    <label class="row tick"><input type="checkbox" name="gcard" ${keep && keep.card ? 'checked' : ''}> Save as a card too</label>
+    ${keep && keep.packed ? '' : `<p><button class="mini" id="gdPack">📦 Pack for ${packDay(UI.day) === UI.day ? 'today' : DOW(packDay(UI.day))} (log later)</button></p>`}`, f => {
     const ok = items.filter(i => gOf(i) > 0); if (!ok.length) { toast('Add at least one food'); return false; }
     const name = f.gname.value.trim() || 'Girls dinner', plate = uid();
     for (const i of ok) { addLog(Object.assign({ slot: f.slot.value, name: i.food.name, g: gOf(i), plate, plateName: name }, macroFor(i.food, gOf(i))));
       S.recent = [i.food.id, ...S.recent.filter(x => x !== i.food.id)].slice(0, 12); }
     if (f.gcard.checked) S.cards.push({ id: uid(), name, slot: ['Lunch', 'Dinner'].includes(f.slot.value) ? 'Meal' : f.slot.value === UNPL ? 'Snack' : f.slot.value, stars: 3, items: ok.map(i => ({ foodId: i.food.id, g: r0(gOf(i)) })) });
+    if (keep && keep.packed) { const k = keep.packed, a = ((S.plan[k.d] || {}).plates || {})[k.sl]; if (a) S.plan[k.d].plates[k.sl] = a.filter(x => x.id !== k.id); }
     UI.pendingSlot = null; toast(`${name}: ${ok.length} foods logged ✓`);
   }, 'Log all');
   const list = $('#gdList', body), sum = $('#gdSum', body), res = $('#gdRes', body);
@@ -118,5 +120,10 @@ function girlsDinner(first, firstG, slot, keep) {
     res.innerHTML = searchLocal(body.gq.value); $$('[data-card]', res).forEach(x => x.remove()); // foods only here
     $$('[data-food]', res).forEach(x => x.onclick = e => { e.preventDefault(); pickFood(foodById(x.dataset.food)); }); shops();
   };
+  // pack it for later (evenings: tomorrow), log it when you eat it
+  const pk = $('#gdPack', body); if (pk) pk.onclick = e => { e.preventDefault(); const ok = items.filter(i => gOf(i) > 0); if (!ok.length) { toast('Add at least one food'); return; }
+    const pd = packDay(UI.day), sl = body.slot.value === UNPL ? 'Snack' : body.slot.value, p = dayPlan(pd); p.plates ||= {};
+    (p.plates[sl] ||= []).push({ id: uid(), name: body.gname.value.trim() || 'Girls dinner', items: ok.map(i => ({ foodId: i.food.id, g: r0(gOf(i)) })) });
+    save(); closeDlg(); render(); toast(`📦 Packed for ${pd === calToday() ? 'today' : DOW(pd)}. Tap it in Log when you eat`); };
   body.slot.onchange = showSum; noEnterSubmit(body.gq); draw();
 }
