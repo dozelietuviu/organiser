@@ -134,7 +134,29 @@ const itemsTotals = items => sumM(items.map(i => { const f = foodById(i.foodId);
 // Plate card: items = your portion, each part weighed. Batch card (pie, soup): items = the WHOLE recipe,
 // batch = { serv, cookedG, left }: one serving = your portion; left = servings in the fridge/freezer.
 const isBatch = c => !!(c && c.batch && c.batch.serv > 0);
-const myItems = c => isBatch(c) ? c.items.map(i => ({ foodId: i.foodId, g: i.g / c.batch.serv })) : c.items;
+// Split plate card: each item may have a part (meat, greens, carb, sauce). Carb and sauce go to Jonas only,
+// so your portion = the untagged + meat + greens items, and Jonas's portion = every item, scaled to his kcal.
+const PARTS = { meat: '🥩 Meat', greens: '🥦 Greens', carb: '🍚 Carb · J', sauce: '🥫 Sauce · J' };
+const mine = i => !i.part || i.part === 'meat' || i.part === 'greens';
+const isSplit = c => !isBatch(c) && (c.items || []).some(i => !mine(i));
+const myItems = c => isBatch(c) ? c.items.map(i => ({ foodId: i.foodId, g: i.g / c.batch.serv })) : isSplit(c) ? c.items.filter(mine) : c.items;
+// grams to cook for `me` of your portions and `j` Jonas portions (j counts whole-plate portions)
+// first guess of a food's part from its name (you check it on the card)
+const PART_RE = [['meat', /chicken|beef|pork|lamb|turkey|salmon|tuna|fish|sausage|chorizo|bacon|ham\b|mince|brisket|egg|prawn|shrimp|steak|chop/],
+  ['carb', /rice|potato|pasta|noodle|tortilla|wrap|bread|pastry|puff|couscous|bulgur|quinoa|buckwheat|orzo|gnocchi|chickpea|bean|lentil|corn|crumb|bun|pita/],
+  ['sauce', /oil|butter|honey|mustard|mayo|hellmann|sauce|paste|pesto|gochujang|soy|cream|yog|milk|cheese|parmesan|feta|gouda|cottage|avocado|salsa|chipotle|pur[eé]e|flour|sugar|syrup|vinegar|dressing|hummus/],
+  ['greens', /broccoli|cucumber|cabbage|pea|tomato|pepper|mushroom|asparagus|sprout|lettuce|spinach|carrot|beet|courgette|zucchini|kale|rocket|cauliflower|celery|leek|green/]];
+const guessPart = f => { const n = ((f && (f.name + ' ' + (f.key || ''))) || '').toLowerCase(); const m = PART_RE.find(([, re]) => re.test(n)); return m ? m[0] : ''; };
+// once (2 Dec 2026): tag the Jonas meal cards so your portion is meat + greens and carb + sauce go to Jonas.
+// Soups and stews stay whole.
+function cardPartsV1() {
+  if (S.cardPartsV1) return;
+  for (const c of S.cards) { if (c.slot !== 'Meal' || !c.jonas || isBatch(c) || /soup|borscht|stew/i.test(c.name) || c.items.some(i => i.part)) continue;
+    for (const i of c.items) { const p = guessPart(foodById(i.foodId)); if (p) i.part = p; }
+    if (!c.items.some(mine) || !c.items.some(i => !mine(i))) c.items.forEach(i => delete i.part); }
+  S.cardPartsV1 = 1; save();
+}
+const scaledItems = (c, me, j) => c.items.map(i => ({ foodId: i.foodId, g: i.g * ((mine(i) ? me : 0) + j) }));
 const cardTotals = c => itemsTotals(myItems(c));
 const cardGrams = c => isBatch(c) && c.batch.cookedG ? c.batch.cookedG / c.batch.serv : myItems(c).reduce((a, i) => a + i.g, 0);
 const amountText = (food, g) => food && food.unit && food.unitG && g % food.unitG === 0 ? `${g / food.unitG} ${food.unit}` : `${r0(g)} g`;
@@ -1226,7 +1248,7 @@ function importCards(list) {
       const n = it.food || it.name, g = num(it.g); if (!n || !g) continue;
       let f = findFood(n);
       if (!f && it.kcal != null) { f = { id: uid(), kind: 'food', name: n.trim(), brand: '', kcal: num(it.kcal), p: num(it.p), c: num(it.c), f: num(it.f), fib: num(it.fib), unit: '', unitG: 0, shop: it.shop || 'Lidl', place: it.place || 'Cupboard', src: 'import' }; S.foods.push(f); newFoods++; }
-      if (f) items.push({ foodId: f.id, g });
+      if (f) items.push(Object.assign({ foodId: f.id, g }, PARTS[it.part] ? { part: it.part } : {}));
     }
     if (!items.length) { skipped++; continue; }
     const slot = CARD_TYPES.includes(cardType(c.slot)) ? cardType(c.slot) : 'Meal';
@@ -1598,7 +1620,7 @@ function logCardDialog(c, slot) {
   if (looksWhole(c)) return wholeAsk(c, () => logCardDialog(c, slot));
   const day = UI.day, sl0 = slot || (SLOT_IDS.includes(c.slot) ? c.slot : nowSlot());
   const pk = (((S.plan[day] || {}).packed || {})[sl0] || {})[c.id];
-  const base = c.items.map(i => ({ foodId: i.foodId, g: pk && pk[i.foodId] != null ? pk[i.foodId] : i.g }));
+  const base = myItems(c).map(i => ({ foodId: i.foodId, g: pk && pk[i.foodId] != null ? pk[i.foodId] : i.g }));
   const body = dialog(`<h2>🍱 ${esc(c.name)}</h2>${pk ? '<p class="muted small">📦 Packed amounts</p>' : '<p class="muted small">⚖ Bowl on the scale, zero it, then add each part until the scale reads the number on the right. Used more or less? Change the grams.</p>'}
     <ul class="list">${base.map((i, n) => { const f = foodById(i.foodId); return f ? `<li><div class="grow">${esc(f.name)}</div><input class="gin" data-gi="${n}" inputmode="decimal" value="${r1(i.g)}"> g<span class="scl" data-sc="${n}"></span></li>` : ''; }).join('')}</ul>
     <p class="muted" id="lsum"></p>
@@ -1812,20 +1834,32 @@ function upcomingCooks() {
       if (slot === 'Lunch' && (p.left || {}).Lunch) continue; // cooked with the dinner before
       if (isCooked(d, slot)) continue;
       for (const c of mealCards(d, slot)) {
-        const w = whoOf(d, slot), parts = [[d, slot, portions(d, slot, c), w]];
+        const w = whoOf(d, slot), parts = [[d, slot, portions(d, slot, c), w, portionPair(d, slot, c)]];
         const n = addDays(d, 1), np = S.plan[n] || {};
-        if (slot === 'Dinner' && (np.left || {}).Lunch && mealCards(n, 'Lunch').some(x => x.id === c.id)) parts.push([n, 'Lunch', portions(n, 'Lunch', c), whoOf(n, 'Lunch')]);
-        let k = by[c.id]; if (!k) { k = by[c.id] = { c, d, parts: [], mult: 0 }; out.push(k); }
-        k.parts.push(...parts); k.mult += parts.reduce((a, x) => a + x[2], 0);
+        if (slot === 'Dinner' && (np.left || {}).Lunch && mealCards(n, 'Lunch').some(x => x.id === c.id)) parts.push([n, 'Lunch', portions(n, 'Lunch', c), whoOf(n, 'Lunch'), portionPair(n, 'Lunch', c)]);
+        let k = by[c.id]; if (!k) { k = by[c.id] = { c, d, parts: [], mult: 0, pair: [0, 0] }; out.push(k); }
+        k.parts.push(...parts); k.mult += parts.reduce((a, x) => a + x[2], 0); for (const x of parts) { k.pair[0] += x[4][0]; k.pair[1] += x[4][1]; }
       } } }
   return out;
 }
 const whoName = w => w.includes('me') && w.includes('j') ? 'you + Jonas' : w.includes('j') ? 'Jonas' : 'you';
 const cookLabel = k => { const g = {}; for (const [d, sl, , w] of k.parts) (g[sl.toLowerCase() + ' (' + whoName(w) + ')'] ||= []).push(DOW(d));
   return Object.entries(g).map(([t, ds]) => `${ds.join(' + ')} ${t}`).join(' · '); };
+function splitRecipeView(c, label, pair, jk) {
+  const opts = [[pair, label || 'As planned'], [[1, 0], 'Just me'], [[0, jk], 'Just Jonas'], [[1, jk], 'Me + Jonas']].filter((o, i, a) => a.findIndex(x => Math.abs(x[0][0] - o[0][0]) < .01 && Math.abs(x[0][1] - o[0][1]) < .01) === i);
+  const t = cardTotals(c), show = ([m, j]) => `<ul class="list">${scaledItems(c, m, j).map((i, n) => { const f = foodById(i.foodId), it = c.items[n]; return f && i.g ? `<li><div class="grow">${esc(sn(f))}${!mine(it) ? ' <span class="muted xs">Jonas</span>' : ''}</div><b>${amountText(f, r0(i.g))}</b></li>` : ''; }).join('')}</ul>
+    <p class="muted small">Your portion (meat + greens): ${r0(cardGrams(c))} g · ${r0(t.kcal)} kcal · P ${r0(t.p)}. Carb and sauce are for Jonas.</p>`;
+  const body = dialog(`<h2>📖 ${esc(c.name)}</h2>${c.prep ? `<p class="muted small">⏱ ${c.prep} min</p>` : ''}
+    <div class="chips">${opts.map(([m, l], i) => `<button class="chip ${i ? '' : 'on'}" data-rm="${i}">${esc(l)}</button>`).join('')}</div>
+    <div id="rIng">${show(opts[0][0])}</div>
+    ${c.method ? `<h3>Method</h3><p style="white-space:pre-line">${esc(c.method)}</p>` : '<p class="muted small">No method yet. Add it on the card (✎).</p>'}
+    ${c.note ? `<p class="muted small">${esc(c.note)}</p>` : ''}`, null);
+  $$('[data-rm]', body).forEach(b => b.onclick = e => { e.preventDefault(); $$('[data-rm]', body).forEach(x => x.classList.toggle('on', x === b)); $('#rIng', body).innerHTML = show(opts[+b.dataset.rm][0]); });
+}
 // read-only recipe card: ingredients scaled to what you're cooking, plus the method
-function recipeView(c, mult = 1, label = '') {
+function recipeView(c, mult = 1, label = '', pair) {
   const t = cardTotals(c), jk = jonasPortion(c, 'Dinner');
+  if (isSplit(c)) return splitRecipeView(c, label, pair || [1, 0], jk);
   const bt = isBatch(c), opts = [...(bt ? [[c.batch.serv, `Whole recipe (${c.batch.serv} servings)`]] : []), [mult, label || 'As planned'], [1, bt ? '1 serving' : 'Just me'], [1 + jk, 'Me + Jonas']].filter((o, i, a) => a.findIndex(x => Math.abs(x[0] - o[0]) < .01) === i);
   const show = m => `<ul class="list">${myItems(c).map(i => { const f = foodById(i.foodId); return f ? `<li><div class="grow">${esc(sn(f))}</div><b>${amountText(f, r0(i.g * m))}</b></li>` : ''; }).join('')}</ul>
     <p class="muted small">${bt ? `${r1(m)} of ${c.batch.serv} servings${c.batch.cookedG ? ` · about ${r0(cardGrams(c) * m)} g cooked` : ''}. One serving: ${c.batch.cookedG ? r0(cardGrams(c)) + ' g · ' : ''}${r0(t.kcal)} kcal · P ${r0(t.p)}${c.batch.left ? ` · 🧊 ${r1(c.batch.left)} in stock` : ''}` : `Total ${r0(cardGrams(c) * m)} g · that's ${r1(m)} × your portion. Your portion: ${r0(cardGrams(c))} g · ${r0(t.kcal)} kcal · P ${r0(t.p)}`}</p>`;
@@ -1855,7 +1889,7 @@ VIEWS.cards = () => {
 };
 BIND.cards = v => {
   $$('[data-whole]', v).forEach(b => b.onclick = e => { e.stopPropagation(); wholeAsk(cardById(b.dataset.whole)); });
-  const ks = upcomingCooks(); $$('[data-upc]', v).forEach(li => li.onclick = () => { const k = ks[+li.dataset.upc]; recipeView(k.c, k.mult, cookLabel(k)); });
+  const ks = upcomingCooks(); $$('[data-upc]', v).forEach(li => li.onclick = () => { const k = ks[+li.dataset.upc]; recipeView(k.c, k.mult, cookLabel(k), k.pair); });
   $('#pasteCards', v).onclick = pasteCardsDialog;
   $('#newCard', v).onclick = () => cardDialog({ items: [], stars: 3, slot: 'Meal' });
   $$('[data-edit]', v).forEach(li => li.onclick = () => cardDialog(cardById(li.dataset.edit)));
@@ -1871,16 +1905,17 @@ function foodsList() {
   $$('[data-f]', body).forEach(li => li.onclick = () => { closeDlg(); foodDialog(foodById(li.dataset.f)); });
 }
 const foodOptions = (sel, ex) => S.foods.filter(f => f.id !== ex && f.kind !== 'item' && (!f.hidden || f.id === sel)).sort((a, b) => a.name.localeCompare(b.name)).map(f => `<option value="${f.id}" ${f.id === sel ? 'selected' : ''}>${esc(f.name)}</option>`).join('');
-const itemRow = (it, ex) => `<div class="row item"><select class="grow" name="fid"><option value="">Choose food…</option>${foodOptions(it.foodId, ex)}</select><input name="g" inputmode="decimal" class="gin" value="${it.g || ''}" placeholder="g"><button class="mini del rm">✕</button></div>`;
-const itemsEditor = (items, ex) => `<div id="items">${items.map(it => itemRow(it, ex)).join('')}</div><button class="mini" id="addItem">+ Ingredient</button>`;
+const partSel = p => `<select name="part" class="partsel" title="Who eats it"><option value="">Both</option>${Object.entries(PARTS).map(([k, l]) => `<option value="${k}" ${p === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+const itemRow = (it, ex, parts) => `<div class="row item ${parts ? 'wrap' : ''}"><select class="grow" name="fid"><option value="">Choose food…</option>${foodOptions(it.foodId, ex)}</select><input name="g" inputmode="decimal" class="gin" value="${it.g || ''}" placeholder="g">${parts ? partSel(it.part) : ''}<button class="mini del rm">✕</button></div>`;
+const itemsEditor = (items, ex, parts) => `<div id="items" ${parts ? 'data-parts="1"' : ''}>${items.map(it => itemRow(it, ex, parts)).join('')}</div><button class="mini" id="addItem">+ Ingredient</button>${parts ? '<p class="muted xs">Who eats it: Both, or tag 🥩 meat and 🥦 greens (yours + Jonas) and 🍚 carb and 🥫 sauce (Jonas only). Your portion is everything except carb and sauce.</p>' : ''}`;
 function bindItems(body, ex, onChange) {
   const box = $('#items', body);
   const wire = () => { $$('.rm', box).forEach(b => b.onclick = e => { e.preventDefault(); b.parentElement.remove(); onChange(); }); $$('select,input', box).forEach(i => i.oninput = onChange); };
-  $('#addItem', body).onclick = e => { e.preventDefault(); box.insertAdjacentHTML('beforeend', itemRow({}, ex)); wire(); onChange(); };
+  $('#addItem', body).onclick = e => { e.preventDefault(); box.insertAdjacentHTML('beforeend', itemRow({}, ex, !!box.dataset.parts)); wire(); onChange(); };
   wire(); onChange();
 }
-const readItems = body => $$('.item', body).map(r => ({ foodId: $('select', r).value, g: num($('input', r).value) })).filter(i => i.foodId && i.g > 0);
-const jonasFactor = c => { const t = cardTotals(c).kcal; if (!c.jonas || !t) return 0; const k = (c.jonasKcal || S.settings.jonasDinner) / t; return isBatch(c) ? Math.max(.5, Math.round(k * 2) / 2) : k; };
+const readItems = body => $$('.item', body).map(r => { const p = $('[name=part]', r); return Object.assign({ foodId: $('select', r).value, g: num($('input', r).value) }, p && p.value ? { part: p.value } : {}); }).filter(i => i.foodId && i.g > 0);
+const jonasFactor = c => { const t = isSplit(c) ? itemsTotals(c.items).kcal : cardTotals(c).kcal; if (!c.jonas || !t) return 0; const k = (c.jonasKcal || S.settings.jonasDinner) / t; return isBatch(c) ? Math.max(.5, Math.round(k * 2) / 2) : k; };
 
 function cardDialog(c) {
   const isNew = !c.id;
@@ -1891,7 +1926,7 @@ function cardDialog(c) {
     <label>Made as</label><select name="kind"><option value="plate" ${isBatch(c) ? '' : 'selected'}>Plate: weigh each part (bowls, breakfast)</option><option value="batch" ${isBatch(c) ? 'selected' : ''}>Batch: one dish in servings (pie, soup, stew)</option></select>
     <div id="bbox"><div class="grid3"><div><label>Servings</label><input name="serv" inputmode="numeric" value="${isBatch(c) ? c.batch.serv : ''}" placeholder="8"></div><div><label>Cooked weight, g</label><input name="ckg" inputmode="decimal" value="${(c.batch || {}).cookedG || ''}" placeholder="weigh it"></div><div><label>🧊 In stock</label><input name="left" inputmode="decimal" value="${(c.batch || {}).left || ''}" placeholder="0"></div></div>
       <p class="muted small">One serving = your portion. Weigh the whole dish once after cooking (minus the dish) so you can log by plate weight. In stock = servings left in the fridge or freezer; the plan and shopping list use these first.</p></div>
-    <h3 id="ihead">${isBatch(c) ? 'Whole recipe' : 'Your portion'}</h3>${itemsEditor(c.items || [])}
+    <h3 id="ihead">${isBatch(c) ? 'Whole recipe' : 'Your portion'}</h3>${itemsEditor(c.items || [], undefined, !isBatch(c))}
     <p class="muted" id="sum"></p>
     <div id="jbox"><label class="row tick"><input type="checkbox" name="jonas" ${c.jonas ? 'checked' : ''}> Also cook a Jonas portion</label>
       <div id="jkbox"><label>Jonas portion kcal (empty = ${S.settings.jonasDinner} at dinner, ${S.settings.jonasLunch} at lunch)</label><input name="jk" inputmode="numeric" value="${c.jonasKcal || ''}"><p class="muted small" id="jsum"></p></div><div id="jcook"></div></div>
@@ -1919,11 +1954,11 @@ function cardDialog(c) {
   const upd = () => {
     const bt = body.kind.value === 'batch', sv = num(body.serv.value) || 0;
     $('#bbox', body).hidden = !bt; $('#ihead', body).textContent = bt ? 'Whole recipe' : 'Your portion';
-    const all = readItems(body), items = bt && sv ? all.map(i => ({ foodId: i.foodId, g: i.g / sv })) : all, t = itemsTotals(items);
+    const all = readItems(body), items = bt && sv ? all.map(i => ({ foodId: i.foodId, g: i.g / sv })) : all.filter(mine), t = itemsTotals(items);
     const tmp = { items: all, batch: bt && sv ? { serv: sv } : undefined, jonas: body.jonas.checked, jonasKcal: num(body.jk.value), slot: body.slot.value }, k = jonasFactor(tmp);
     $('#sum', body).textContent = bt ? (sv ? `Per serving: ${r0(t.kcal)} kcal · P ${r0(t.p)} · C ${r0(t.c)} · F ${r0(t.f)} · Fib ${r0(t.fib)}${num(body.ckg.value) ? ` · ${r0(num(body.ckg.value) / sv)} g cooked` : ''}. Whole recipe ${r0(t.kcal * sv)} kcal.` : 'Add the servings.') : `${r0(t.kcal)} kcal · P ${r0(t.p)} · C ${r0(t.c)} · F ${r0(t.f)} · Fib ${r0(t.fib)} · ${r0(items.reduce((a, i) => a + i.g, 0))} g`;
     $('#jkbox', body).classList.toggle('hidden', !body.jonas.checked);
-    $('#jcook', body).innerHTML = k && !bt ? `<h3>Cooking for you + Jonas</h3><ul class="list">${items.map(i => { const f = foodById(i.foodId); return f ? `<li><div class="grow small">${esc(sn(f))}</div><span class="small">${amountText(f, r0(i.g * (1 + k)))}</span></li>` : ''; }).join('')}</ul>` : '';
+    $('#jcook', body).innerHTML = k && !bt ? `<h3>Cooking for you + Jonas</h3><ul class="list">${all.map(i => { const f = foodById(i.foodId); return f ? `<li><div class="grow small">${esc(sn(f))}</div><span class="small">${amountText(f, r0(i.g * ((mine(i) ? 1 : 0) + k)))}</span></li>` : ''; }).join('')}</ul>` : '';
     $('#jsum', body).textContent = k && bt ? `Jonas gets about ${r1(k)} servings (${r0(t.kcal * k)} kcal).` : k ? `Jonas gets about ${r0(t.kcal * k)} kcal (${r1(k)}× your portion, about ${r0(items.reduce((a, i) => a + i.g, 0) * k)} g). In Plan, set For: Jonas or Both to cook it and add it to the shopping list.` : '';
     const pf = [...new Set(all.map(i => foodById(i.foodId)).filter(isPrepped))];
     $('#prepd', body).innerHTML = pf.length ? `<p class="small">Prepped: ${pf.map(f => `<b>${esc(f.name)}</b> (${DOWS[f.prep.day]})`).join(', ')}</p><p class="muted small">Their prep chores come by themselves when this card is planned. Change them under Meal cards › Prepped foods.</p>` : '<p class="muted small">Using a prepped food (Korean eggs, cooked buckwheat…) as an ingredient brings its prep chore by itself.</p>';
@@ -2073,11 +2108,13 @@ const isCooked = (d, slot) => !!((S.plan[d] || {}).cooked || {})[slot];
 // what I eat from a slot (my Today / my day totals)
 const myCards = (d, slot) => PLAN_SLOTS.includes(slot) ? (whoOf(d, slot).includes('me') ? mealCards(d, slot) : []) : [cardById(S.settings.fixed[slot])].filter(Boolean);
 // portions to cook for one card in a slot: my portion = the card, Jonas's = scaled to his kcal
-const jonasPortion = (c, slot) => { const t = cardTotals(c).kcal; if (!t) return 0; const k = (c.jonasKcal || (slot === 'Lunch' ? S.settings.jonasLunch : S.settings.jonasDinner)) / t; return isBatch(c) ? Math.max(.5, Math.round(k * 2) / 2) : k; };
-const portions = (d, slot, c) => { const w = whoOf(d, slot); return (w.includes('me') ? 1 : 0) + (w.includes('j') ? jonasPortion(c, slot) : 0); };
+const jonasPortion = (c, slot) => { const t = isSplit(c) ? itemsTotals(c.items).kcal : cardTotals(c).kcal; if (!t) return 0; const k = (c.jonasKcal || (slot === 'Lunch' ? S.settings.jonasLunch : S.settings.jonasDinner)) / t; return isBatch(c) ? Math.max(.5, Math.round(k * 2) / 2) : k; };
+const portionPair = (d, slot, c) => { const w = whoOf(d, slot); return [w.includes('me') ? 1 : 0, w.includes('j') ? jonasPortion(c, slot) : 0]; };
+const portions = (d, slot, c) => { const [m, j] = portionPair(d, slot, c); return m + j; };
 // servings of a batch card needed now -> whole batches to cook, given what's in stock
 const batchesFor = (c, mult, stock) => stock >= mult - .01 ? 0 : Math.ceil((mult - stock) / c.batch.serv - 1e-9);
-function useUp(card, mult = 1) {
+function useUp(card, mult = 1, pr) {
+  if (pr && isSplit(card)) { for (const i of scaledItems(card, pr[0], pr[1])) { const p = S.pantry[pid(i.foodId)]; if (!p || p.qty == null) continue; p.qty = Math.max(0, p.qty - i.g); if (!p.qty) p.have = false; } return; }
   if (isBatch(card)) { const b = card.batch, st = b.left || 0, n = batchesFor(card, mult, st);
     for (const i of card.items) { const p = S.pantry[pid(i.foodId)]; if (!n || !p || p.qty == null) continue; p.qty = Math.max(0, p.qty - i.g * n); if (!p.qty) p.have = false; }
     b.left = Math.max(0, r1(st + n * b.serv - mult)); return; }
@@ -2171,9 +2208,9 @@ BIND.plan = v => {
     const [d, slot] = b.dataset.cook.split('|'), p = dayPlan(d), next = dayPlan(addDays(d, 1));
     const leftNext = slot === 'Dinner' && next.left.Lunch;
     if (p.cooked[slot]) { p.cooked[slot] = false; if (leftNext) next.cooked.Lunch = false; save(); render(); return; }
-    for (const c of mealCards(d, slot)) useUp(c, portions(d, slot, c));
+    for (const c of mealCards(d, slot)) useUp(c, portions(d, slot, c), portionPair(d, slot, c));
     if (slot === 'Dinner') for (const id of p.extras || []) { const x = cardById(id); x && useUp(x); }
-    if (leftNext) { for (const c of mealCards(addDays(d, 1), 'Lunch')) useUp(c, portions(addDays(d, 1), 'Lunch', c)); next.cooked.Lunch = true; }
+    if (leftNext) { for (const c of mealCards(addDays(d, 1), 'Lunch')) useUp(c, portions(addDays(d, 1), 'Lunch', c), portionPair(addDays(d, 1), 'Lunch', c)); next.cooked.Lunch = true; }
     p.cooked[slot] = true; save(); toast(leftNext ? 'Cooked ✓ incl. tomorrow\'s lunch' : 'Cooked ✓ pantry updated'); render();
   });
   $('#canMake', v).onclick = canMakeDialog;
@@ -2235,7 +2272,8 @@ function shoppingNeeds(days = shopDays(), emergency = false) {
 function planNeed(days, emergency = false) {
   const need = {}; // foodId -> grams
   const stock = {};
-  const add = (c, mult) => {
+  const add = (c, mult, pr) => {
+    if (pr && isSplit(c)) { for (const i of scaledItems(c, pr[0], pr[1])) need[i.foodId] = (need[i.foodId] || 0) + i.g; return; }
     if (isBatch(c)) { const st = stock[c.id] ?? (c.batch.left || 0), n = batchesFor(c, mult, st); stock[c.id] = st + n * c.batch.serv - mult;
       for (const i of c.items) need[i.foodId] = (need[i.foodId] || 0) + i.g * n; return; }
     for (const i of c.items) need[i.foodId] = (need[i.foodId] || 0) + i.g * mult; };
@@ -2243,10 +2281,10 @@ function planNeed(days, emergency = false) {
     const p = S.plan[d] || {};
     for (const slot of PLAN_SLOTS) {
       if (isCooked(d, slot) || (emergency && slot === 'Lunch' && (p.left || {}).Lunch)) continue;
-      for (const c of mealCards(d, slot)) add(c, portions(d, slot, c));
+      for (const c of mealCards(d, slot)) add(c, portions(d, slot, c), portionPair(d, slot, c));
       if (slot === 'Dinner') { for (const id of p.extras || []) { const x = cardById(id); x && add(x, 1); }
         const n = addDays(d, 1), np = S.plan[n] || {};
-        if (emergency && (np.left || {}).Lunch && !isCooked(n, 'Lunch')) for (const c of mealCards(n, 'Lunch')) add(c, portions(n, 'Lunch', c)); }
+        if (emergency && (np.left || {}).Lunch && !isCooked(n, 'Lunch')) for (const c of mealCards(n, 'Lunch')) add(c, portions(n, 'Lunch', c), portionPair(n, 'Lunch', c)); }
     }
     for (const slot of ['Pre-workout', 'Snack']) { const c = cardById(S.settings.fixed[slot]); if (c) add(c, 1); }
   }
@@ -2555,7 +2593,7 @@ VIEWS.tasks = choresView; BIND.tasks = v => { bindChores(v); bindChoresPage(v); 
 VIEWS.plants = plantsView; BIND.plants = bindPlants;
 VIEWS.wardrobe = wardrobeView; BIND.wardrobe = bindWardrobe;
 VIEWS.laundry = regularsView; BIND.laundry = bindRegulars;
-seedChores(); laundryV1(); seedRegs(); trainWeekV2(); depositV1(); seedPlants(); seedWardrobe(); wardrobeCountsV1(); wardrobePerfumeV1(); cardsIntoPantry(); seedBeauty(); beautyWeather(); pxTabs(); fixCardsV1(); prepSetupV1(); seedBody(); pantryGenericV1();
+seedChores(); laundryV1(); seedRegs(); cardPartsV1(); trainWeekV2(); depositV1(); seedPlants(); seedWardrobe(); wardrobeCountsV1(); wardrobePerfumeV1(); cardsIntoPantry(); seedBeauty(); beautyWeather(); pxTabs(); fixCardsV1(); prepSetupV1(); seedBody(); pantryGenericV1();
 // goals made before 'did nothing' existed start counting from today, so their past isn't held against them
 if ((G().list || []).some(g => !g.created)) { G().list.forEach(g => { g.created ||= today(); }); save(); }
 VIEWS.beauty = beautyView; BIND.beauty = bindBeauty;

@@ -311,3 +311,7 @@ details.fold[open] > summary { margin-bottom: 8px; }
 
 .bagrow { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(127,127,160,.18); }
 .bagrow .chips { margin-top: 6px; }
+
+.item.wrap { flex-wrap: wrap; }
+.item.wrap select[name=fid] { flex: 1 0 100%; }
+.item.wrap .partsel { flex: 1 1 auto; }
