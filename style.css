@@ -329,3 +329,9 @@ dialog { margin: 8px auto auto; max-height: calc(100dvh - 16px); }
 .card.weighalert .row { margin-top: 8px; }
 @keyframes weighpulse { 50% { box-shadow: 0 0 0 4px rgba(226, 64, 44, .35); } }
 @media (prefers-reduced-motion: reduce) { .card.weighalert { animation: none; } }
+
+/* reusable red alert for time-sensitive Today cards (same look as the weigh-in alert) */
+.card.redalert { border: 2px solid #e2402c !important; background: color-mix(in srgb, #e2402c 18%, var(--card)) !important; animation: weighpulse 1.6s ease-in-out infinite; }
+.card.redalert > .h { color: #ff6b57; margin-bottom: 6px; }
+@media (prefers-reduced-motion: reduce) { .card.redalert { animation: none; } }
+[data-goto] { cursor: pointer; }

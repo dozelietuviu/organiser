@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-01b",
+ "updated": "2026-12-02a",
  "note": "Maintained by Claude. Prices (EUR per pack, or per kg where packG is 1000) are from ESTERA's Lidl receipts (5 Oct - 10 Nov 2026). Macros are typical values; correct them from the label in the app if needed.",
  "foods": [
   {
@@ -2310,6 +2310,121 @@
    "su": "bag",
    "suG": 500,
    "sname": "Breadcrumbs"
+  },
+  {
+   "key": "mascarpone",
+   "name": "Mascarpone",
+   "kcal": 435,
+   "p": 4.6,
+   "c": 4,
+   "f": 44,
+   "fib": 0,
+   "place": "Fridge",
+   "shop": "Lidl",
+   "packG": 250,
+   "su": "tub",
+   "suG": 250,
+   "sname": "Mascarpone"
+  },
+  {
+   "key": "savoiardi",
+   "name": "Savoiardi (ladyfingers)",
+   "kcal": 390,
+   "p": 8,
+   "c": 78,
+   "f": 4,
+   "fib": 1.5,
+   "place": "Cupboard",
+   "shop": "Lidl",
+   "packG": 200,
+   "unit": "biscuit",
+   "unitG": 10,
+   "su": "pack",
+   "suG": 200,
+   "sname": "Ladyfingers"
+  },
+  {
+   "key": "brown-sugar",
+   "name": "Brown sugar",
+   "kcal": 380,
+   "p": 0,
+   "c": 98,
+   "f": 0,
+   "fib": 0,
+   "place": "Cupboard",
+   "shop": "Lidl",
+   "packG": 500,
+   "su": "bag",
+   "suG": 500,
+   "sname": "Brown sugar"
+  },
+  {
+   "key": "flour",
+   "name": "Plain flour",
+   "kcal": 364,
+   "p": 10,
+   "c": 76,
+   "f": 1,
+   "fib": 2.7,
+   "place": "Cupboard",
+   "shop": "Lidl",
+   "packG": 1000,
+   "su": "bag",
+   "suG": 1000,
+   "sname": "Flour"
+  },
+  {
+   "key": "vanilla",
+   "name": "Vanilla extract",
+   "kcal": 288,
+   "p": 0,
+   "c": 13,
+   "f": 0,
+   "fib": 0,
+   "place": "Cupboard",
+   "shop": "Lidl",
+   "unit": "tsp",
+   "unitG": 4,
+   "packG": 38,
+   "su": "bottle",
+   "suG": 38,
+   "sname": "Vanilla"
+  },
+  {
+   "key": "salt",
+   "name": "Salt",
+   "kcal": 0,
+   "p": 0,
+   "c": 0,
+   "f": 0,
+   "fib": 0,
+   "place": "Cupboard",
+   "shop": "Lidl",
+   "unit": "tsp",
+   "unitG": 6,
+   "packG": 1000,
+   "su": "bag",
+   "suG": 1000,
+   "sname": "Salt",
+   "always": true
+  },
+  {
+   "key": "espresso",
+   "name": "Espresso (brewed)",
+   "kcal": 2,
+   "p": 0.1,
+   "c": 0,
+   "f": 0.2,
+   "fib": 0,
+   "place": "Cupboard",
+   "shop": "Lidl",
+   "unit": "shot",
+   "unitG": 30,
+   "packG": 30,
+   "cat": "Drinks",
+   "su": "shot",
+   "suG": 30,
+   "sname": "Espresso"
   }
  ],
  "removed": [
@@ -2782,6 +2897,241 @@
     {
      "food": "Dark chocolate",
      "g": 30
+    }
+   ]
+  },
+  {
+   "key": "jar-pb-rasp",
+   "name": "PB & raspberry buckwheat jar",
+   "slot": "Breakfast",
+   "stars": 4,
+   "note": "Overnight jar with a crack-top of dark chocolate. Peanut butter swirled in, raspberries on the bottom.",
+   "steps": [
+    "The night before: mix the cooked buckwheat, chia, protein powder, Greek yoghurt and the liquid in a jar until smooth.",
+    "Put the frozen raspberries in the bottom of the jar first, spoon the mix on top and swirl the peanut butter through.",
+    "Melt the dark chocolate (20-30 s in the microwave), pour it over the top and put the lid on. It sets hard in the fridge overnight.",
+    "Morning: take the jar to work. Eat after the gym: crack the top with your spoon."
+   ],
+   "items": [
+    {
+     "food": "Buckwheat, cooked",
+     "g": 70
+    },
+    {
+     "food": "Chia seeds",
+     "g": 10
+    },
+    {
+     "food": "Protein shake powder (check label)",
+     "g": 30
+    },
+    {
+     "food": "Greek yoghurt 2%",
+     "g": 130
+    },
+    {
+     "food": "Milk 2.5%",
+     "g": 30
+    },
+    {
+     "food": "Peanut butter",
+     "g": 8
+    },
+    {
+     "food": "Raspberries, frozen",
+     "g": 50
+    },
+    {
+     "food": "Dark chocolate",
+     "g": 8
+    }
+   ]
+  },
+  {
+   "key": "jar-mocha",
+   "name": "Mocha buckwheat jar",
+   "slot": "Breakfast",
+   "stars": 4,
+   "note": "Overnight jar, coffee and cocoa instead of milk, dark chocolate crack-top.",
+   "steps": [
+    "The night before: mix the cooked buckwheat, chia, protein powder, Greek yoghurt and a cooled espresso shot in a jar until smooth.",
+    "Stir in the cocoa powder, smooth the top.",
+    "Melt the dark chocolate (20-30 s in the microwave), pour it over the top and put the lid on. It sets hard in the fridge overnight.",
+    "Morning: take the jar to work. Eat after the gym: crack the top with your spoon."
+   ],
+   "items": [
+    {
+     "food": "Buckwheat, cooked",
+     "g": 80
+    },
+    {
+     "food": "Chia seeds",
+     "g": 10
+    },
+    {
+     "food": "Protein shake powder (check label)",
+     "g": 30
+    },
+    {
+     "food": "Greek yoghurt 2%",
+     "g": 150
+    },
+    {
+     "food": "Espresso (brewed)",
+     "g": 30
+    },
+    {
+     "food": "Cocoa powder, unsweetened",
+     "g": 5
+    },
+    {
+     "food": "Dark chocolate",
+     "g": 10
+    }
+   ]
+  },
+  {
+   "key": "jar-choc-banana",
+   "name": "Choc banana buckwheat jar",
+   "slot": "Breakfast",
+   "stars": 4,
+   "note": "Overnight jar, half a small banana mashed in, cocoa, dark chocolate crack-top.",
+   "steps": [
+    "The night before: mix the cooked buckwheat, chia, protein powder, Greek yoghurt and the liquid in a jar until smooth.",
+    "Mash the banana and stir it in with the cocoa powder, smooth the top.",
+    "Melt the dark chocolate (20-30 s in the microwave), pour it over the top and put the lid on. It sets hard in the fridge overnight.",
+    "Morning: take the jar to work. Eat after the gym: crack the top with your spoon."
+   ],
+   "items": [
+    {
+     "food": "Buckwheat, cooked",
+     "g": 60
+    },
+    {
+     "food": "Chia seeds",
+     "g": 10
+    },
+    {
+     "food": "Protein shake powder (check label)",
+     "g": 30
+    },
+    {
+     "food": "Greek yoghurt 2%",
+     "g": 140
+    },
+    {
+     "food": "Milk 2.5%",
+     "g": 30
+    },
+    {
+     "food": "Banana",
+     "g": 50
+    },
+    {
+     "food": "Cocoa powder, unsweetened",
+     "g": 4
+    },
+    {
+     "food": "Dark chocolate",
+     "g": 8
+    }
+   ]
+  },
+  {
+   "key": "protein-tiramisu",
+   "name": "Protein tiramisu",
+   "slot": "Dessert",
+   "stars": 4,
+   "servings": 6,
+   "prepMin": 20,
+   "note": "Batch of 6 in a small dish. Mascarpone + Greek yoghurt + protein powder cream. Keeps 3-4 days in the fridge.",
+   "steps": [
+    "Brew the espresso (about 7 shots) and let it cool.",
+    "Whisk the mascarpone, Greek yoghurt and protein powder until smooth (honey to taste if you like).",
+    "Dip each ladyfinger in the coffee for 1-2 s and lay half of them in the dish.",
+    "Spread half the cream, then the rest of the ladyfingers, then the rest of the cream.",
+    "Cover and chill at least 4 h (best overnight). Dust with cocoa before serving. Cut into 6."
+   ],
+   "ahead": "Make protein tiramisu (6 portions)",
+   "aheadDay": 6,
+   "items": [
+    {
+     "food": "Mascarpone",
+     "g": 150
+    },
+    {
+     "food": "Greek yoghurt 2%",
+     "g": 300
+    },
+    {
+     "food": "Protein shake powder (check label)",
+     "g": 60
+    },
+    {
+     "food": "Savoiardi (ladyfingers)",
+     "g": 120
+    },
+    {
+     "food": "Espresso (brewed)",
+     "g": 200
+    },
+    {
+     "food": "Cocoa powder, unsweetened",
+     "g": 10
+    }
+   ]
+  },
+  {
+   "key": "brownies-ikea",
+   "name": "Fudgy chocolate brownies",
+   "slot": "Dessert",
+   "stars": 5,
+   "servings": 16,
+   "prepMin": 50,
+   "note": "IKEA dish 26 x 18 cm, cut 4 x 4 = 16 pieces. Freeze half so it lasts.",
+   "steps": [
+    "Oven 160°C fan. Line the 26 x 18 cm dish.",
+    "Melt the dark chocolate and butter together. Let it cool slightly.",
+    "Whisk the eggs, brown sugar, vanilla and espresso.",
+    "Mix in the melted chocolate.",
+    "Fold in the flour and salt.",
+    "Pour into the dish. Bake 28-32 min.",
+    "Cool fully, then cut into 16. Freeze half."
+   ],
+   "ahead": "Bake brownies (16 pieces)",
+   "aheadDay": 6,
+   "items": [
+    {
+     "food": "Dark chocolate",
+     "g": 220
+    },
+    {
+     "food": "Butter 82%",
+     "g": 180
+    },
+    {
+     "food": "Brown sugar",
+     "g": 200
+    },
+    {
+     "food": "Eggs ML (Kiaušiniai)",
+     "g": 150
+    },
+    {
+     "food": "Espresso (brewed)",
+     "g": 30
+    },
+    {
+     "food": "Plain flour",
+     "g": 150
+    },
+    {
+     "food": "Vanilla extract",
+     "g": 4
+    },
+    {
+     "food": "Salt",
+     "g": 3
     }
    ]
   }

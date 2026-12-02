@@ -181,7 +181,7 @@ function choresToday(d) {
   const ch = S.settings.choreH ?? 20, wk = parseDay(d).getDay() % 6 !== 0, n = l.length + pj.length + pl.length + (fz ? 1 : 0);
   if (wk && today() === calToday() && new Date().getHours() < ch && !UI.choresPeek) return `<div class="card compact"><div class="row"><div class="grow">🧹 Chores tonight <span class="muted small">· ${n} from ${String(ch).padStart(2, '0')}:00</span></div><button class="mini ghost" id="chPeek">Show</button></div></div>`;
   const shown = l.slice(0, 6);
-  return `<div class="card"><div class="row"><h2 class="grow">Chores today</h2><button class="mini ghost" data-gochores>All</button></div>
+  return `<div class="card" data-goto="tasks"><div class="row"><h2 class="grow">Chores today</h2><button class="mini ghost" data-gochores>All</button></div>
     <ul class="list">${pj.map(prepRow).join('')}${fz ? freezerRow(fz) : ''}${pl.map(plantRow).join('')}${shown.map(c => choreRow(c)).join('')}</ul>${l.length > shown.length ? `<p class="muted small">+${l.length - shown.length} more in Household › Chores</p>` : ''}</div>`;
 }
 function choresView() {

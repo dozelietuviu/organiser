@@ -33,7 +33,9 @@ function bagsToday(d) {
   if (d !== today()) return '';
   const h = new Date().getHours() + new Date().getMinutes() / 60, bd = bagDay();
   const need = ['work', 'gym'].some(k => bagOn(k, bd) && bagLeft(k, bd));
-  return (need && (h >= 19 || h < 9.5)) || gymCheckDue() ? `<div class="card">${bagsCard(true)}</div>` : '';
+  // from 22:00 still unpacked: red alert, bags done by 23:00
+  const late = need && h >= 22, red = late ? '<div class="h">🚨 Pack your bags by 23:00</div>' : '';
+  return (need && (h >= 19 || h < 9.5)) || gymCheckDue() ? `<div class="card${late ? ' redalert' : ''}" data-goto="laundry">${red}${bagsCard(true)}</div>` : '';
 }
 function bindBags(v) {
   const g = BG(), d = bagDay();

@@ -109,7 +109,7 @@ function dishesRow() {
 function regularsToday(d) {
   if (d !== today() || onHoliday(d) || !dayStarted()) return '';
   const lau = laundryWarn(), due = binsDue();
-  return `<div class="card"><div class="row"><h2 class="grow">Regulars</h2><button class="mini ghost" data-go="laundry">Open</button></div>
+  return `<div class="card" data-goto="laundry"><div class="row"><h2 class="grow">Regulars</h2><button class="mini ghost" data-go="laundry">Open</button></div>
     ${dishesRow()}${due.length ? `<div class="bins">${due.map(binTile).join('')}</div>` : ''}${lau ? `<button class="lawarn" data-go="laundry">⚠️ Check laundry <span class="muted xs">${esc(lau)}</span></button>` : ''}</div>`;
 }
 function regularsView() {

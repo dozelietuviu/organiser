@@ -912,7 +912,9 @@ function reportDialog(mon = addDays(monday(today()), -7)) {
 // S.body.wake = { day: 'HH:MM' }, target S.settings.wakeBy (default 07:00, 10 min grace).
 // Streak = on-time days in a row; today doesn't break it until it's logged late.
 const WAKE_GRACE = 10;
-const wakeBy = () => S.settings.wakeBy || '07:00';
+const wakeBy = () => S.settings.wakeBy || '08:00';
+// 2 Dec 2026: new wake-up goal 8:00
+function wakeV2() { if (S.wakeV2) return; S.settings.wakeBy = '08:00'; if (typeof ensureWakeGoal === 'function') try { ensureWakeGoal(); } catch (e) {} S.wakeV2 = 1; save(); }
 const mins = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 const onTime = d => { const t = (B().wake || {})[d]; return !!t && mins(t) <= mins(wakeBy()) + WAKE_GRACE; };
 // the 7:00 goal is for weekdays at home; weekends and holidays don't count and don't break the streak
@@ -1320,7 +1322,7 @@ function trainToday(d) {
   if (!S.train) return '';
   const t = T(), plans = dayPlans(d), done = t.logs.filter(l => l.date === d), all = [...new Set([...plans, ...done.map(l => l.name)])];
   if (!all.length && !t.live) return '';
-  return `<div class="card compact"><div class="row"><div class="grow"><div class="muted small">Training</div><div>${t.live ? '⏱ Session in progress: ' + esc(t.live.name) : all.map(x => (doneOn(d, x) ? '✓ ' : '') + esc(x)).join(' · ')}</div></div><button class="mini" id="goTrain">${t.live ? 'Continue' : 'Open'}</button></div></div>`;
+  return `<div class="card compact" data-goto="train"><div class="row"><div class="grow"><div class="muted small">Training</div><div>${t.live ? '⏱ Session in progress: ' + esc(t.live.name) : all.map(x => (doneOn(d, x) ? '✓ ' : '') + esc(x)).join(' · ')}</div></div><button class="mini" id="goTrain">${t.live ? 'Continue' : 'Open'}</button></div></div>`;
 }
 // litter scooping, twice a day: from 07:00 a poop appears (morning), from 21:00 another (evening).
 // "Poop was scooped" bags the oldest one. The times are kept for your own data, there's no "missed".
@@ -1398,6 +1400,8 @@ VIEWS.today = () => {
   ${choresToday(d)}`;
 };
 BIND.today = v => {
+  // tap anywhere on a card with data-goto (not its buttons or fields) to open that page
+  $$('[data-goto]', v).forEach(c => c.onclick = e => { if (e.target.closest('button,input,select,textarea,label,a')) return; go(c.dataset.goto); });
   const wa = $('#waSave', v); if (wa) wa.onclick = () => { const x = num($('#waIn', v).value); if (!(x > 20 && x < 300)) { toast('Type your weight in kg'); return; } const b = B(); b.weights[today()] = x; b.start ||= { date: today(), weight: x }; save(); render(); toast('⚖️ Logged ✓'); };
   bindDayBar(v); bindWater(v); bindCat(v, UI.day); bindHoliday(v);
   const pk = $('#chPeek', v); if (pk) pk.onclick = () => { UI.choresPeek = true; render(); }; bindWake(v, UI.day); bindSleep(v); bindChores(v); bindRegulars(v); bindBeautyToday(v); bindPixelStatus(v);
@@ -2622,7 +2626,7 @@ VIEWS.tasks = choresView; BIND.tasks = v => { bindChores(v); bindChoresPage(v); 
 VIEWS.plants = plantsView; BIND.plants = bindPlants;
 VIEWS.wardrobe = wardrobeView; BIND.wardrobe = bindWardrobe;
 VIEWS.laundry = regularsView; BIND.laundry = bindRegulars;
-seedChores(); laundryV1(); seedRegs(); exercisesV2(); cardPartsV1(); trainWeekV2(); depositV1(); seedPlants(); seedWardrobe(); wardrobeCountsV1(); wardrobePerfumeV1(); cardsIntoPantry(); seedBeauty(); beautyWeather(); pxTabs(); fixCardsV1(); prepSetupV1(); seedBody(); pantryGenericV1();
+seedChores(); laundryV1(); seedRegs(); wakeV2(); exercisesV2(); cardPartsV1(); trainWeekV2(); depositV1(); seedPlants(); seedWardrobe(); wardrobeCountsV1(); wardrobePerfumeV1(); cardsIntoPantry(); seedBeauty(); beautyWeather(); pxTabs(); fixCardsV1(); prepSetupV1(); seedBody(); pantryGenericV1();
 // goals made before 'did nothing' existed start counting from today, so their past isn't held against them
 if ((G().list || []).some(g => !g.created)) { G().list.forEach(g => { g.created ||= today(); }); save(); }
 VIEWS.beauty = beautyView; BIND.beauty = bindBeauty;
