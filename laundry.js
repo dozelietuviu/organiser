@@ -1,5 +1,5 @@
 // Household › Laundry: two baskets (darks, lights) that fill a little every day. A load goes Washing → Hung → Folded.
-// The fill speed is learned from your loads. Darks and lights on separate days; Tuesday is a nice day but not fixed.
+// The fill speed is learned from your loads. Darks and lights on separate days; Wednesday (WFH) is a nice day but not fixed.
 const LA = () => { const L = (S.laundry ||= { piles: { dark: { base: .5, at: Date.now() }, light: { base: .5, at: Date.now() } }, rate: { dark: 4, light: 4 }, loads: [], skips: [], ignore: {} });
   if (!L.piles.mix) { L.piles.mix = { base: .3, at: Date.now() }; L.rate.mix = 7; } return L; }; // third basket: mixed colours
 const LKINDS = ['dark', 'light', 'mix'];
@@ -92,7 +92,7 @@ function laundryBits(d) {
   if (d !== today() || onHoliday(d)) return '';
   const act = activeLoads(), show = LKINDS.filter(c => pileLevel(c) >= 1 && !ignoredToday(c));
   if (!act.length && !show.length) return '';
-  const tue = dowIdx(d) === 1 && show.length ? '<div class="muted xs">Tuesday, laundry day? 🫧</div>' : '';
+  const tue = dowIdx(d) === 2 && show.length ? '<div class="muted xs">Wednesday at home, laundry day? 🫧</div>' : '';
   return `${tue}${act.length ? laundryBoard(true) : ''}${show.map(c => basketCol(c, true)).join('')}`;
 }
 function laundryView(noBoard) {
@@ -102,7 +102,7 @@ function laundryView(noBoard) {
   const skips = (L.skips || []).filter(s => s.d >= iso(new Date(since))).length;
   return `${noBoard ? '' : `<div class="card">${laundryBoard()}</div>`}
     <div class="card"><h2>Baskets</h2>${basketCol('dark')}${basketCol('light')}${basketCol('mix')}
-      <p class="muted xs">Tap a basket to set how full it really is. One dark and one light load on separate days keeps it from piling up. Tuesday works well, any day is fine.</p></div>
+      <p class="muted xs">Tap a basket to set how full it really is. One dark and one light load on separate days keeps it from piling up. Wednesday (at home) works well, any day is fine.</p></div>
     <div class="card"><h2>Last 30 days</h2><ul class="list"><li><div class="grow small">Darks</div><span class="small">${st('dark')}</span></li><li><div class="grow small">Lights</div><span class="small">${st('light')}</span></li><li><div class="grow small">Mix</div><span class="small">${st('mix')}</span></li>
       ${hang != null ? `<li><div class="grow small">Hung → folded</div><span class="small">${hang} days on average</span></li>` : ''}<li><div class="grow small">Ignored</div><span class="small">${skips}×</span></li></ul>
       <p class="muted xs">The baskets learn how fast they fill from your loads (after 3 of each). Towels and bedding stay as chores.</p></div>`;

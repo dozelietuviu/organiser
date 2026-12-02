@@ -1,8 +1,8 @@
 // Household › Regulars › Bags: pack the work bag and the gym bag for the next day, and wash & refill the
 // gym bag every few days. Work-from-home days and rest days have no bag (and can be switched off per day).
 const BAG_DEF = {
-  work: { icon: '💼', name: 'Work bag', days: [0, 2, 3, 4], items: ['Laptop', 'iPad', 'Vitamins', 'Water bottle with creatine', 'Breakfast', 'Lunch', 'Glasses', 'Headphones', 'Wallet', 'House keys', 'Lip balm'] },
-  gym: { icon: '🏋️', name: 'Gym bag', days: [0, 2, 3, 4], items: ['Gym bra', 'Bottoms', 'Top', 'Spare socks', 'Spare underwear', 'Shoes', 'Toiletry bag', 'Hairbrush', 'Towel (dry)'] },
+  work: { icon: '💼', name: 'Work bag', days: [0, 1, 3, 4], items: ['Laptop', 'iPad', 'Vitamins', 'Water bottle with creatine', 'Breakfast', 'Lunch', 'Glasses', 'Headphones', 'Wallet', 'House keys', 'Lip balm'] },
+  gym: { icon: '🏋️', name: 'Gym bag', days: [0, 1, 3, 4], items: ['Gym bra', 'Bottoms', 'Top', 'Spare socks', 'Spare underwear', 'Shoes', 'Toiletry bag', 'Hairbrush', 'Towel (dry)'] },
 };
 const CHECK_DEF = ['Wash gym clothes', 'Towel dry or swapped', 'Soap filled', 'Face wash filled', 'Moisturiser filled', 'Sunscreen filled', 'Deodorant', 'Toothbrush', 'Toothpaste'];
 const BG = () => { const g = S.bags ||= { lists: {}, days: {}, skip: {}, packed: {}, check: { at: 0, every: 3, ticks: {} } };
@@ -14,6 +14,8 @@ const bagOn = (k, d) => BG().days[k].includes(dowIdx(d)) && !(BG().skip[d] || {}
 const bagTicks = (k, d) => ((BG().packed[d] || {})[k] || []);
 const bagLeft = (k, d) => BG().lists[k].filter(i => !bagTicks(k, d).includes(i)).length;
 const gymCheckDue = () => { const c = BG().check; return Date.now() - (c.at || 0) >= c.every * 864e5; };
+// 2 Dec 2026: WFH moved from Tuesday to Wednesday (office + morning gym Mon/Tue/Thu/Fri)
+function bagsV2() { if (S.bagsV2) return; const g = BG(); for (const k of ['work', 'gym']) if (String(g.days[k]) === '0,2,3,4') g.days[k] = [0, 1, 3, 4]; S.bagsV2 = 1; save(); }
 function bagsTidy() { const g = BG(), keep = addDays(calToday(), -3); for (const o of [g.skip, g.packed]) for (const d of Object.keys(o)) if (d < keep) delete o[d]; }
 
 function bagsCard(compact) {
@@ -33,8 +35,8 @@ function bagsToday(d) {
   if (d !== today()) return '';
   const h = new Date().getHours() + new Date().getMinutes() / 60, bd = bagDay();
   const need = ['work', 'gym'].some(k => bagOn(k, bd) && bagLeft(k, bd));
-  // from 22:00 still unpacked: red alert, bags done by 23:00
-  const late = need && h >= 22, red = late ? '<div class="h">🚨 Pack your bags by 23:00</div>' : '';
+  // from 22:30 (back from evening cardio) still unpacked: red alert, bags done by 23:00
+  const late = need && h >= 22.5, red = late ? '<div class="h">🚨 Pack your bags by 23:00</div>' : '';
   return (need && (h >= 19 || h < 9.5)) || gymCheckDue() ? `<div class="card${late ? ' redalert' : ''}" data-goto="laundry">${red}${bagsCard(true)}</div>` : '';
 }
 function bindBags(v) {
