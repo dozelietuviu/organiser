@@ -265,6 +265,13 @@ const closeDlg = () => $('#dlg').open && $('#dlg').close();
 // a search box inside a dialog: Enter / the keyboard's search key only hides the keyboard, it must not close the dialog
 const noEnterSubmit = inp => inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
 $('#dlg').addEventListener('close', () => { if (reloadLater) { reloadLater = false; reloadS(); render(); } });
+// Enter / Go on the phone keyboard only closes the keyboard. (It used to press the first button in the window,
+// which could be an ingredient's ✕, so entries vanished while typing.)
+$('#dlgBody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); e.target.blur(); } });
+// the phone's back swipe doesn't throw away a window you're filling in: use Cancel to leave it
+$('#dlg').addEventListener('cancel', e => { if ($('#dlgBody input:not([type=checkbox]):not([type=time]), #dlgBody textarea')) e.preventDefault(); });
+// the field you tap scrolls into view above the keyboard
+$('#dlgBody').addEventListener('focusin', e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) setTimeout(() => e.target.scrollIntoView({ block: 'center', behavior: 'smooth' }), 300); });
 function confirmInline(btn) { if (btn.dataset.sure) return true; btn.dataset.sure = 1; btn.textContent = 'Tap again to confirm'; return false; }
 function dayBar() {
   return `<div class="row daybar"><button class="mini" data-day="-1">‹</button><div class="grow center">${UI.day === today() ? 'Today · ' : ''}${fmtDay(UI.day)}</div><button class="mini" data-day="1">›</button></div>`;
@@ -1510,9 +1517,9 @@ function searchLocal(q) {
   const recent = new Map(S.recent.map((id, i) => [id, i]));
   const rank = (name, id) => { const n = fold(name); return (n === q ? 0 : n.startsWith(q) ? 1 : n.split(/[\s,(]+/).some(x => x.startsWith(words[0])) ? 2 : 3) * 100 + (recent.has(id) ? recent.get(id) : 50); };
   const best = (list, n) => list.map(x => [rank(x.name, x.id), x]).sort((a, b) => a[0] - b[0]).slice(0, n).map(x => x[1]);
-  const foods = best(S.foods.filter(f => f.kind !== 'item' && !f.hidden && hit(f.name + ' ' + (f.sname || '') + ' ' + (f.brand || ''))), 20), cards = best(S.cards.filter(c => hit(c.name)), 8);
+  const foods = best(S.foods.filter(f => f.kind !== 'item' && !f.hidden && hit(f.name + ' ' + (f.sname || '') + ' ' + (f.brand || ''))), 20), cards = best(S.cards.filter(c => hit(c.name)), 3);
   if (!foods.length && !cards.length) return `<p class="muted small">Not in your foods yet.</p>`;
-  return `<ul class="list">${cards.map(c => `<li data-card="${c.id}"><div class="grow">🍱 ${esc(c.name)}<div class="muted small">${c.slot} card · ${r0(cardTotals(c).kcal)} kcal</div></div><span>›</span></li>`).join('')}${foods.map(f => `<li data-food="${f.id}"><div class="grow">${f.kind === 'recipe' ? '🥣 ' : ''}${esc(f.name)}<div class="muted small">${f.brand ? esc(f.brand) + ' · ' : ''}${r0(f.kcal)} kcal · P ${r1(f.p)} /100 g</div></div><span>›</span></li>`).join('')}</ul>`;
+  return `<ul class="list">${foods.map(f => `<li data-food="${f.id}"><div class="grow">${f.kind === 'recipe' ? '🥣 ' : ''}${esc(f.name)}<div class="muted small">${f.brand ? esc(f.brand) + ' · ' : ''}${r0(f.kcal)} kcal · P ${r1(f.p)} /100 g</div></div><span>›</span></li>`).join('')}</ul>${cards.length ? `<h3 class="muted small">Meal cards</h3><ul class="list">${cards.map(c => `<li data-card="${c.id}"><div class="grow">🍱 ${esc(c.name)}<div class="muted small">${c.slot} card · ${r0(cardTotals(c).kcal)} kcal</div></div><span>›</span></li>`).join('')}</ul>` : ''}`;
 }
 const bindPick = (v, slot) => {
   $$('[data-food]', v).forEach(b => b.onclick = () => logFoodDialog(foodById(b.dataset.food), slot));

@@ -315,3 +315,6 @@ details.fold[open] > summary { margin-bottom: 8px; }
 .item.wrap { flex-wrap: wrap; }
 .item.wrap select[name=fid] { flex: 1 0 100%; }
 .item.wrap .partsel { flex: 1 1 auto; }
+
+/* windows sit at the top, so the phone keyboard covers less of them */
+dialog { margin: 8px auto auto; max-height: calc(100dvh - 16px); }
