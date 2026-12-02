@@ -67,13 +67,22 @@ function binDialog(b) {
 // while you're awake and after meals, and gets gloomy when it's full. "Sink is empty" clears it with a bit of praise.
 const DISH_YAY = ['✨ You\'re done! Sparkling kitchen', '✨ Empty sink. Future you says thank you', '✨ Look at that shine', '✨ Done! Kitchen glow-up complete', '✨ Clean slate. Lovely'];
 const dishLast = () => { const R = RG(); let last = 0; for (const d of [today(), addDays(today(), -1)]) for (const t of R.dishes[d] || []) last = Math.max(last, t); return last; };
-// dirty dishes: one every ~3 awake hours since the last wash, plus one per meal logged since then (max 5)
+// dish checks: one in the morning, two in the evening. On office days (work bag day) nothing piles up
+// while you're out (8:30-21:00). Dirty dishes: one every ~3 hours at home since the last wash, one per meal
+// eaten at home since then, and one for each check that passed without a wash (max 5)
+const DISH_CHECKS = [['in the morning', '10:00'], ['after dinner', '21:30'], ['before bed', '23:30']];
+const officeDay = d => typeof bagOn === 'function' && bagOn('work', d);
+const awayWin = () => officeDay(calToday()) ? [atTime(calToday(), '08:30'), atTime(calToday(), '21:00')] : null;
+const isAway = t => { const w = awayWin(); return !!w && t >= w[0] && t < w[1]; };
 function sinkPile() {
   if (!dayStarted()) return 0;
-  const last = dishLast(), wake = atTime(today(), (B().wake || {})[calToday()] || (B().wake || {})[today()] || '08:00'), from = Math.max(last, wake);
-  const meals = (S.log[today()] || []).filter(e => e.at && e.at > from).length;
-  return Math.max(0, Math.min(5, Math.floor((Date.now() - from) / 108e5) + meals));
+  const last = dishLast(), wake = atTime(today(), (B().wake || {})[calToday()] || (B().wake || {})[today()] || '08:00'), from = Math.max(last, wake), now = Date.now(), w = awayWin();
+  const home = Math.max(0, now - from - (w ? Math.max(0, Math.min(now, w[1]) - Math.max(from, w[0])) : 0));
+  const meals = (S.log[today()] || []).filter(e => e.at && e.at > from && !isAway(e.at)).length;
+  const missed = DISH_CHECKS.filter(([, t]) => { const at = atTime(calToday(), t); return at > from && at <= now; }).length;
+  return Math.max(0, Math.min(5, Math.floor(home / 108e5) + meals + missed));
 }
+const nextDishCheck = () => DISH_CHECKS.find(([, t]) => atTime(calToday(), t) > Date.now());
 function dishWash() {
   const R = RG(), d = today(); (R.dishes[d] ||= []).push(Date.now());
   for (const k of Object.keys(R.dishes)) if (k < addDays(d, -90)) delete R.dishes[k];
@@ -91,7 +100,8 @@ function dishesRow() {
   const n = sinkPile(), last = dishLast(), fresh = last && Date.now() - last < 45 * 6e4;
   const msg = fresh ? '✨ You\'re done! Enjoy the clean kitchen.' : n === 0 ? (last && iso(new Date(last)) < calToday() ? '✨ You woke up to an empty sink. Last-night you is a hero.' : '✨ Empty sink. Lovely.')
     : n <= 2 ? 'A few dishes waiting.' : n <= 4 ? 'The sink is filling up.' : 'The kitchen looks a bit sad 😔 A quick wash and it\'s happy again.';
-  return `<div class="dishrow ${n >= 5 ? 'gloom' : ''}"><span class="sink">${SINK_ART(n, !n)}</span><div class="grow"><b>Dishes</b><div class="small ${n >= 5 ? 'warn' : 'muted'}">${msg}</div>${last ? `<div class="muted xs">last washed ${hm(last)}</div>` : ''}</div>
+  const nx = nextDishCheck(), away = isAway(Date.now());
+  return `<div class="dishrow ${n >= 5 ? 'gloom' : ''}"><span class="sink">${SINK_ART(n, !n)}</span><div class="grow"><b>Dishes</b><div class="small ${n >= 5 ? 'warn' : 'muted'}">${msg}</div>${away ? '<div class="muted xs">🏢 You\'re out. Nothing to do until you\'re home</div>' : ''}<div class="muted xs">${[last && `last washed ${hm(last)}`, nx && `next check ${nx[0]}`].filter(Boolean).join(' · ')}</div></div>
     ${n ? '<button class="mini primary" data-dish="1">Sink is empty ✨</button>' : ''}${fresh ? '<button class="mini ghost" data-dish="0" title="Undo">↶</button>' : ''}</div>`;
 }
 
