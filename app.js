@@ -1261,7 +1261,7 @@ function importTrain(d) {
   let wk = 0; for (const [k, v] of Object.entries(d.week || {})) { const i = DOWS.indexOf(String(k).slice(0, 3)); if (i < 0) continue; t.week[i] = { am: (v && v.am) || '', pm: (v && v.pm) || '' }; wk++; }
   return { ex, ses, wk };
 }
-// pantry stock Claude sends: { kind:'organiser-pantry', items:[{ food, g (omit = have it, amount unknown; 0 = out), place, item, kcal,p,c,f,fib }], shop:[food names] }
+// pantry stock Claude sends: { kind:'organiser-pantry', items:[{ food, g (omit = have it, amount unknown; 0 = out), place, item, soon (needs eating), kcal,p,c,f,fib }], shop:[food names] }
 function importPantry(d) {
   const low = x => (x || '').trim().toLowerCase(), live = S.foods.filter(f => !f.hidden);
   const find = n => live.find(f => low(f.name) === low(n)) || live.find(f => low(sn(f)) === low(n));
@@ -1272,6 +1272,7 @@ function importPantry(d) {
     const p = S.pantry[pid(f.id)] ||= { place: it.place || f.place || 'Cupboard' };
     if (it.place) p.place = it.place;
     p.qty = it.g == null ? null : num(it.g); p.have = it.g !== 0; n++;
+    if (it.soon && typeof useFirst === 'function') useFirst()[pid(f.id)] = today(); // needs eating: Tonight's dinner picks it first
   }
   S.extras ||= [];
   for (const x of d.shop || []) { const f = find(x), name = f ? sn(f) : x; if (S.extras.some(e => xName(e) === name)) continue; S.extras.push({ id: uid(), ...(f ? { key: f.key || f.id } : {}), name, qty: 1, cat: (f && f.cat) || 'Food' }); sh++; }
