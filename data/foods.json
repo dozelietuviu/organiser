@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-03a",
- "note": "Maintained by Claude. Prices (EUR per pack, or per kg where packG is 1000) are from ESTERA's Lidl receipts (5 Oct - 10 Nov 2026). Macros are typical values; correct them from the label in the app if needed.",
+ "updated": "2026-12-03b",
+ "note": "Shared food and meal-card data. Prices are not stored here; add your own via Settings > Paste data. Macros are typical values; correct them from the label in the app if needed.",
  "foods": [
   {
    "key": "egg",
@@ -15,7 +15,6 @@
    "unit": "egg",
    "unitG": 50,
    "packG": 600,
-   "price": 1.69,
    "pantry": true,
    "regular": true,
    "cat": "Food",
@@ -49,7 +48,6 @@
    "place": "Fridge",
    "shop": "Lidl",
    "packG": 1000,
-   "price": 6.95,
    "pantry": true,
    "su": "g",
    "suG": 1,
@@ -222,7 +220,6 @@
    "place": "Cupboard",
    "shop": "Lidl",
    "packG": 800,
-   "price": 1.59,
    "pantry": true,
    "su": "bag",
    "suG": 800,
@@ -322,7 +319,6 @@
    "place": "Cupboard",
    "shop": "Lidl",
    "packG": 1000,
-   "price": 0.99,
    "pantry": true,
    "regular": true,
    "cat": "Food",
@@ -341,7 +337,6 @@
    "place": "Cupboard",
    "shop": "Lidl",
    "packG": 1000,
-   "price": 1.49,
    "su": "kg",
    "suG": 1000,
    "sname": "Sweet potatoes"
@@ -387,7 +382,6 @@
    "place": "Fridge",
    "shop": "Lidl",
    "packG": 500,
-   "price": 1.69,
    "su": "head",
    "suG": 400,
    "sname": "Broccoli"
@@ -418,7 +412,6 @@
    "place": "Fridge",
    "shop": "Lidl",
    "packG": 1000,
-   "price": 1.85,
    "su": "head",
    "suG": 1000,
    "sname": "Napa cabbage"
@@ -449,7 +442,6 @@
    "place": "Cupboard",
    "shop": "Lidl",
    "packG": 1000,
-   "price": 0.28,
    "pantry": true,
    "regular": true,
    "cat": "Food",
@@ -554,8 +546,7 @@
    "packG": 1700,
    "su": "jar",
    "suG": 500,
-   "sname": "Nut mix",
-   "price": 30.0
+   "sname": "Nut mix"
   },
   {
    "key": "chia",
@@ -686,7 +677,6 @@
    "fib": 0,
    "place": "Fridge",
    "shop": "Lidl",
-   "price": 0.95,
    "packG": 1000,
    "pantry": true,
    "unit": "glass",
@@ -727,7 +717,6 @@
    "fib": 0,
    "place": "Fridge",
    "shop": "Lidl",
-   "price": 0.85,
    "packG": 180,
    "pantry": true,
    "regular": true,
@@ -746,7 +735,6 @@
    "fib": 0.3,
    "place": "Fridge",
    "shop": "Lidl",
-   "price": 0.85,
    "packG": 180,
    "su": "tub",
    "suG": 180,
@@ -762,7 +750,6 @@
    "fib": 0,
    "place": "Fridge",
    "shop": "Lidl",
-   "price": 0.75,
    "packG": 150,
    "pantry": true,
    "regular": true,
@@ -781,7 +768,6 @@
    "fib": 0,
    "place": "Fridge",
    "shop": "Lidl",
-   "price": 1.49,
    "packG": 200,
    "unit": "tbsp",
    "unitG": 15,
@@ -799,7 +785,6 @@
    "fib": 0,
    "place": "Fridge",
    "shop": "Lidl",
-   "price": 3.59,
    "packG": 500,
    "pantry": true,
    "su": "g",
@@ -816,7 +801,6 @@
    "fib": 0,
    "place": "Fridge",
    "shop": "Lidl",
-   "price": 2.29,
    "packG": 1000,
    "su": "g",
    "suG": 1,
@@ -832,7 +816,6 @@
    "fib": 0,
    "place": "Fridge",
    "shop": "Lidl",
-   "price": 2.39,
    "packG": 1000,
    "su": "g",
    "suG": 1,
@@ -848,7 +831,6 @@
    "fib": 0,
    "place": "Fridge",
    "shop": "Lidl",
-   "price": 1.89,
    "su": "g",
    "suG": 1,
    "sname": "Chicken wings"
@@ -863,7 +845,6 @@
    "fib": 0,
    "place": "Fridge",
    "shop": "Lidl",
-   "price": 4.99,
    "su": "g",
    "suG": 1,
    "sname": "Pork shashlik"
@@ -878,7 +859,6 @@
    "fib": 0,
    "place": "Fridge",
    "shop": "Lidl",
-   "price": 0.89,
    "packG": 100,
    "pantry": true,
    "unit": "slice",
@@ -899,7 +879,6 @@
    "fib": 0,
    "place": "Fridge",
    "shop": "Lidl",
-   "price": 1.75,
    "packG": 100,
    "unit": "slice",
    "unitG": 20,
@@ -917,7 +896,6 @@
    "fib": 0,
    "place": "Fridge",
    "shop": "Lidl",
-   "price": 1.59,
    "packG": 300,
    "su": "pack",
    "suG": 300,
@@ -933,7 +911,6 @@
    "fib": 0,
    "place": "Fridge",
    "shop": "Lidl",
-   "price": 2.29,
    "packG": 200,
    "su": "pack",
    "suG": 200,
@@ -949,7 +926,6 @@
    "fib": 0,
    "place": "Cupboard",
    "shop": "Lidl",
-   "price": 1.75,
    "packG": 120,
    "pantry": true,
    "unit": "can",
@@ -968,7 +944,6 @@
    "fib": 1,
    "place": "Cupboard",
    "shop": "Lidl",
-   "price": 0.74,
    "packG": 400,
    "pantry": true,
    "unit": "can",
@@ -987,7 +962,6 @@
    "fib": 2.5,
    "place": "Cupboard",
    "shop": "Lidl",
-   "price": 0.75,
    "packG": 285,
    "su": "can",
    "suG": 285,
@@ -1003,7 +977,6 @@
    "fib": 4,
    "place": "Cupboard",
    "shop": "Lidl",
-   "price": 1.49,
    "packG": 400,
    "su": "can",
    "suG": 400,
@@ -1019,7 +992,6 @@
    "fib": 0.8,
    "place": "Cupboard",
    "shop": "Lidl",
-   "price": 1.55,
    "packG": 670,
    "su": "jar",
    "suG": 670,
@@ -1035,7 +1007,6 @@
    "fib": 2,
    "place": "Fridge",
    "shop": "Lidl",
-   "price": 0.55,
    "packG": 500,
    "pantry": true,
    "su": "pack",
@@ -1052,7 +1023,6 @@
    "fib": 2.8,
    "place": "Fridge",
    "shop": "Lidl",
-   "price": 0.69,
    "packG": 1000,
    "pantry": true,
    "regular": true,
@@ -1071,7 +1041,6 @@
    "fib": 2.6,
    "place": "Fridge",
    "shop": "Lidl",
-   "price": 1.19,
    "packG": 100,
    "su": "bunch",
    "suG": 100,
@@ -1087,7 +1056,6 @@
    "fib": 1,
    "place": "Fridge",
    "shop": "Lidl",
-   "price": 1.49,
    "packG": 400,
    "su": "box",
    "suG": 400,
@@ -1103,7 +1071,6 @@
    "fib": 1.2,
    "place": "Fridge",
    "shop": "Lidl",
-   "price": 2.95,
    "packG": 500,
    "su": "box",
    "suG": 500,
@@ -1119,7 +1086,6 @@
    "fib": 0.5,
    "place": "Fridge",
    "shop": "Lidl",
-   "price": 0.99,
    "packG": 400,
    "su": "cucumber",
    "suG": 400,
@@ -1135,7 +1101,6 @@
    "fib": 1.6,
    "place": "Fridge",
    "shop": "Lidl",
-   "price": 1.29,
    "packG": 100,
    "regular": true,
    "cat": "Food",
@@ -1154,7 +1119,6 @@
    "fib": 2.1,
    "place": "Fridge",
    "shop": "Lidl",
-   "price": 0.89,
    "packG": 50,
    "su": "bunch",
    "suG": 50,
@@ -1170,7 +1134,6 @@
    "fib": 2,
    "place": "Fridge",
    "shop": "Lidl",
-   "price": 2.99,
    "packG": 200,
    "pantry": true,
    "unit": "tsp",
@@ -1189,7 +1152,6 @@
    "fib": 1,
    "place": "Fridge",
    "shop": "Lidl",
-   "price": 1.79,
    "packG": 400,
    "unit": "tbsp",
    "unitG": 15,
@@ -1207,7 +1169,6 @@
    "fib": 0,
    "place": "Fridge",
    "shop": "Lidl",
-   "price": 2.49,
    "packG": 200,
    "su": "block",
    "suG": 200,
@@ -1223,7 +1184,6 @@
    "fib": 0,
    "place": "Fridge",
    "shop": "Lidl",
-   "price": 2.99,
    "packG": 300,
    "pantry": true,
    "unit": "slice",
@@ -1244,7 +1204,6 @@
    "fib": 0,
    "place": "Fridge",
    "shop": "Lidl",
-   "price": 0.89,
    "packG": 125,
    "su": "ball",
    "suG": 125,
@@ -1260,7 +1219,6 @@
    "fib": 3,
    "place": "Cupboard",
    "shop": "Lidl",
-   "price": 2.69,
    "packG": 500,
    "pantry": true,
    "su": "bag",
@@ -1277,7 +1235,6 @@
    "fib": 1.5,
    "place": "Freezer",
    "shop": "Lidl",
-   "price": 2.75,
    "packG": 900,
    "su": "bag",
    "suG": 900,
@@ -1293,7 +1250,6 @@
    "fib": 1.5,
    "place": "Freezer",
    "shop": "Lidl",
-   "price": 2.59,
    "packG": 800,
    "su": "pack",
    "suG": 800,
@@ -1309,7 +1265,6 @@
    "fib": 2.5,
    "place": "Cupboard",
    "shop": "Lidl",
-   "price": 0.79,
    "packG": 500,
    "unit": "slice",
    "unitG": 25,
@@ -1330,7 +1285,6 @@
    "fib": 2.5,
    "place": "Freezer",
    "shop": "Lidl",
-   "price": 1.39,
    "su": "baguette",
    "suG": 250,
    "sname": "Frozen baguette"
@@ -1345,7 +1299,6 @@
    "fib": 0,
    "place": "Fridge",
    "shop": "Lidl",
-   "price": 3.99,
    "packG": 400,
    "pantry": true,
    "unit": "tbsp",
@@ -1364,7 +1317,6 @@
    "fib": 3,
    "place": "Fridge",
    "shop": "Lidl",
-   "price": 0.99,
    "packG": 200,
    "pantry": true,
    "unit": "tsp",
@@ -1383,7 +1335,6 @@
    "fib": 0.5,
    "place": "Cupboard",
    "shop": "Lidl",
-   "price": 1.79,
    "packG": 500,
    "unit": "tbsp",
    "unitG": 15,
@@ -1401,7 +1352,6 @@
    "fib": 0.2,
    "place": "Fridge",
    "shop": "Lidl",
-   "price": 2.39,
    "packG": 1000,
    "unit": "glass",
    "unitG": 250,
@@ -1423,12 +1373,11 @@
    "fib": 0,
    "place": "Fridge",
    "shop": "Lidl",
-   "price": 0.33,
    "packG": 125,
    "unit": "pot",
    "unitG": 125,
    "regular": true,
-   "cat": "Jonas snacks",
+   "cat": "Partner snacks",
    "pantry": true,
    "su": "pot",
    "suG": 125
@@ -1443,10 +1392,9 @@
    "fib": 0,
    "place": "Fridge",
    "shop": "Lidl",
-   "price": 0.69,
    "packG": 330,
    "regular": true,
-   "cat": "Jonas snacks",
+   "cat": "Partner snacks",
    "pantry": true,
    "su": "bottle",
    "suG": 330,
@@ -1462,12 +1410,11 @@
    "fib": 0.3,
    "place": "Fridge",
    "shop": "Lidl",
-   "price": 0.99,
    "packG": 200,
    "unit": "pot",
    "unitG": 200,
    "regular": true,
-   "cat": "Jonas snacks",
+   "cat": "Partner snacks",
    "pantry": true,
    "su": "pot",
    "suG": 200,
@@ -1483,12 +1430,11 @@
    "fib": 0.5,
    "place": "Fridge",
    "shop": "Lidl",
-   "price": 0.29,
    "packG": 40,
    "unit": "pc",
    "unitG": 40,
    "regular": true,
-   "cat": "Jonas snacks",
+   "cat": "Partner snacks",
    "pantry": true,
    "su": "pc",
    "suG": 40,
@@ -1504,7 +1450,6 @@
    "fib": 0,
    "place": "Cupboard",
    "shop": "Lidl",
-   "price": 14.99,
    "packG": 1000,
    "pantry": true,
    "regular": true,
@@ -1517,7 +1462,7 @@
   {
    "key": "cream-dessert",
    "name": "Sour-cream dessert pot",
-   "cat": "Jonas snacks",
+   "cat": "Partner snacks",
    "place": "Fridge",
    "shop": "Lidl",
    "kind": "food",
@@ -1528,7 +1473,6 @@
    "c": 18,
    "f": 10,
    "fib": 0,
-   "price": 0.79,
    "packG": 100,
    "unit": "pot",
    "unitG": 100,
@@ -1539,7 +1483,7 @@
   {
    "key": "tuc",
    "name": "TUC crackers",
-   "cat": "Jonas snacks",
+   "cat": "Partner snacks",
    "place": "Cupboard",
    "shop": "Lidl",
    "kind": "food",
@@ -1550,7 +1494,6 @@
    "c": 63,
    "f": 22,
    "fib": 2.5,
-   "price": 0.99,
    "packG": 100,
    "su": "pack",
    "suG": 100,
@@ -1559,7 +1502,7 @@
   {
    "key": "crisps",
    "name": "Crisps",
-   "cat": "Jonas snacks",
+   "cat": "Partner snacks",
    "place": "Cupboard",
    "shop": "Lidl",
    "kind": "food",
@@ -1570,7 +1513,6 @@
    "c": 52,
    "f": 33,
    "fib": 4,
-   "price": 0.99,
    "packG": 130,
    "su": "bag",
    "suG": 130,
@@ -1579,7 +1521,7 @@
   {
    "key": "choc-bar",
    "name": "Cocoa biscuit bar",
-   "cat": "Jonas snacks",
+   "cat": "Partner snacks",
    "place": "Cupboard",
    "shop": "Lidl",
    "kind": "food",
@@ -1590,7 +1532,6 @@
    "c": 60,
    "f": 24,
    "fib": 2,
-   "price": 0.35,
    "packG": 30,
    "unit": "bar",
    "unitG": 30,
@@ -1601,7 +1542,7 @@
   {
    "key": "dark-choc",
    "name": "Dark chocolate",
-   "cat": "Jonas snacks",
+   "cat": "Partner snacks",
    "place": "Cupboard",
    "shop": "Lidl",
    "kind": "food",
@@ -1612,7 +1553,6 @@
    "c": 40,
    "f": 38,
    "fib": 10,
-   "price": 0.55,
    "packG": 100,
    "unit": "square",
    "unitG": 10,
@@ -1623,7 +1563,7 @@
   {
    "key": "cereal-rings",
    "name": "Honey cereal rings",
-   "cat": "Jonas snacks",
+   "cat": "Partner snacks",
    "place": "Cupboard",
    "shop": "Lidl",
    "kind": "food",
@@ -1634,7 +1574,6 @@
    "c": 78,
    "f": 3,
    "fib": 6,
-   "price": 1.79,
    "packG": 375,
    "su": "box",
    "suG": 375,
@@ -1643,7 +1582,7 @@
   {
    "key": "ice-cream",
    "name": "Ice cream",
-   "cat": "Jonas snacks",
+   "cat": "Partner snacks",
    "place": "Freezer",
    "shop": "Lidl",
    "kind": "food",
@@ -1654,7 +1593,6 @@
    "c": 26,
    "f": 11,
    "fib": 0.5,
-   "price": 3.29,
    "packG": 900,
    "unit": "scoop",
    "unitG": 60,
@@ -1676,7 +1614,6 @@
    "c": 0,
    "f": 0,
    "fib": 0,
-   "price": 1.68,
    "su": "bottle",
    "suG": 1,
    "sname": "Sparkling water"
@@ -1695,7 +1632,6 @@
    "c": 0,
    "f": 0,
    "fib": 0,
-   "price": 2.29,
    "su": "bottle",
    "suG": 1,
    "sname": "Cola"
@@ -1714,7 +1650,6 @@
    "c": 0,
    "f": 0,
    "fib": 0,
-   "price": 0.85,
    "su": "bottle",
    "suG": 1,
    "sname": "Gira"
@@ -1733,7 +1668,6 @@
    "c": 0,
    "f": 0,
    "fib": 0,
-   "price": 0.89,
    "su": "can",
    "suG": 1,
    "sname": "Energy drinks"
@@ -1752,7 +1686,6 @@
    "c": 0,
    "f": 0,
    "fib": 0,
-   "price": 7.89,
    "su": "pack",
    "suG": 1,
    "sname": "Wet cat food",
@@ -1829,7 +1762,6 @@
    "c": 0,
    "f": 0,
    "fib": 0,
-   "price": 1.19,
    "su": "bag",
    "suG": 1,
    "sname": "Bin bags yellow",
@@ -1850,7 +1782,6 @@
    "c": 0,
    "f": 0,
    "fib": 0,
-   "price": 1.19,
    "su": "bag",
    "suG": 1,
    "sname": "Bin bags orange",
@@ -1871,7 +1802,6 @@
    "c": 0,
    "f": 0,
    "fib": 0,
-   "price": 1.19,
    "su": "bag",
    "suG": 1,
    "sname": "Bin bags black",
@@ -1892,7 +1822,6 @@
    "c": 0,
    "f": 0,
    "fib": 0,
-   "price": 1.19,
    "su": "bag",
    "suG": 1,
    "sname": "Bin bags pink",
@@ -1913,7 +1842,6 @@
    "c": 0,
    "f": 0,
    "fib": 0,
-   "price": 1.19,
    "su": "bag",
    "suG": 1,
    "sname": "Bin bags grey",
@@ -1934,7 +1862,6 @@
    "c": 0,
    "f": 0,
    "fib": 0,
-   "price": 2.99,
    "su": "pack",
    "suG": 1,
    "sname": "Cleaning wipes"
@@ -1953,7 +1880,6 @@
    "c": 0,
    "f": 0,
    "fib": 0,
-   "price": 16.99,
    "su": "bottle",
    "suG": 1,
    "sname": "Laundry gel"
@@ -2008,7 +1934,6 @@
    "c": 0,
    "f": 0,
    "fib": 0,
-   "price": 0.99,
    "su": "pack",
    "suG": 1,
    "sname": "Cotton pads"
@@ -2027,7 +1952,6 @@
    "c": 0,
    "f": 0,
    "fib": 0,
-   "price": 2.49,
    "su": "brush",
    "suG": 1,
    "sname": "Toothbrushes"
@@ -2046,7 +1970,6 @@
    "c": 0,
    "f": 0,
    "fib": 0,
-   "price": 1.99,
    "su": "bottle",
    "suG": 1,
    "sname": "Conditioner"
@@ -2065,7 +1988,6 @@
    "c": 0,
    "f": 0,
    "fib": 0,
-   "price": 0.2,
    "su": "bag",
    "suG": 1,
    "sname": "Paper bags"
@@ -2082,7 +2004,6 @@
    "place": "Cupboard",
    "shop": "Maxima",
    "packG": 300,
-   "price": 6.0,
    "cat": "Food",
    "su": "bag",
    "suG": 300
@@ -2099,7 +2020,6 @@
    "place": "Cupboard",
    "shop": "Maxima",
    "packG": 300,
-   "price": 4.0,
    "cat": "Food",
    "su": "bag",
    "suG": 300
@@ -2116,7 +2036,6 @@
    "place": "Cupboard",
    "shop": "Maxima",
    "packG": 300,
-   "price": 4.0,
    "cat": "Food",
    "su": "bag",
    "suG": 300
@@ -2133,7 +2052,6 @@
    "place": "Cupboard",
    "shop": "Maxima",
    "packG": 200,
-   "price": 4.0,
    "cat": "Food",
    "su": "bag",
    "suG": 200
@@ -2150,7 +2068,6 @@
    "place": "Cupboard",
    "shop": "Lidl",
    "packG": 300,
-   "price": 6.0,
    "cat": "Food",
    "su": "bag",
    "suG": 300
@@ -2167,7 +2084,6 @@
    "place": "Cupboard",
    "shop": "IKI",
    "packG": 300,
-   "price": 6.0,
    "cat": "Food",
    "su": "bag",
    "suG": 300
@@ -2184,7 +2100,6 @@
    "place": "Cupboard",
    "shop": "Lidl",
    "packG": 11,
-   "price": 1.99,
    "cat": "Food",
    "su": "pack",
    "suG": 11
@@ -2203,7 +2118,6 @@
    "unit": "cake",
    "unitG": 8,
    "packG": 130,
-   "price": 0.99,
    "cat": "Food",
    "su": "pack",
    "suG": 130
@@ -2438,7 +2352,6 @@
    "name": "Tuna onigiri",
    "slot": "Pre-workout",
    "stars": 4,
-   "jonas": false,
    "note": "Grab and go: wrap in cling film, fridge up to 2 days. Make 4-6 at once: mix tuna, a little mayo and soy; fill a ball of cooked rice, squeeze into a triangle, wrap a strip of nori just before eating so it stays crisp.",
    "items": [
     {
@@ -2461,14 +2374,14 @@
      "food": "Nori sheets",
      "g": 2
     }
-   ]
+   ],
+   "partner": false
   },
   {
    "key": "pre-ricecake",
    "name": "PB banana rice-cake sandwich",
    "slot": "Pre-workout",
    "stars": 3,
-   "jonas": false,
    "note": "Grab and go: 2 rice cakes with a thin layer of peanut butter and banana slices in between. Wrap in foil. Best made the night before.",
    "items": [
     {
@@ -2483,14 +2396,14 @@
      "food": "Banana",
      "g": 40
     }
-   ]
+   ],
+   "partner": false
   },
   {
    "key": "pre-yogjar",
    "name": "Greek yoghurt honey raspberry jar",
    "slot": "Pre-workout",
    "stars": 4,
-   "jonas": false,
    "note": "Grab and go: make 3-4 small jars on Sunday. Frozen raspberries at the bottom, yoghurt on top, honey drizzled over. Lid on, fridge up to 3 days; the berries thaw into a sauce. Take a spoon.",
    "items": [
     {
@@ -2505,14 +2418,14 @@
      "food": "Raspberries, frozen",
      "g": 40
     }
-   ]
+   ],
+   "partner": false
   },
   {
    "key": "pre-hamcake",
    "name": "Ham & cheese rice-cake sandwich",
    "slot": "Pre-workout",
    "stars": 3,
-   "jonas": false,
    "note": "Grab and go: 1 slice of ham and a thin slice of hard cheese between 2 rice cakes. Wrap in foil, make it the night before. Fridge 1 day.",
    "items": [
     {
@@ -2527,14 +2440,14 @@
      "food": "Hard cheese, aged 12 months",
      "g": 8
     }
-   ]
+   ],
+   "partner": false
   },
   {
    "key": "snk-chickenbox",
    "name": "Chicken tzatziki snack box",
    "slot": "Snack",
    "stars": 4,
-   "jonas": false,
    "note": "Office box, prep 3 on Sunday or Tuesday: bake or pan-fry the chicken, slice it, add cucumber and cherry tomatoes. Dip in a small pot: yoghurt, dill, a little garlic, salt. Fridge 3 days, eat cold.",
    "items": [
     {
@@ -2557,14 +2470,14 @@
      "food": "Dill (Krapai)",
      "g": 2
     }
-   ]
+   ],
+   "partner": false
   },
   {
    "key": "snk-tunapot",
    "name": "Tuna sweetcorn pot + rice cake",
    "slot": "Snack",
    "stars": 4,
-   "jonas": false,
    "note": "Office pot: tuna mixed with yoghurt, sweetcorn and chopped pickles, pepper. Rice cake packed separately so it stays crunchy. Fridge 2 days.",
    "items": [
     {
@@ -2587,14 +2500,14 @@
      "food": "Rice cakes",
      "g": 8
     }
-   ]
+   ],
+   "partner": false
   },
   {
    "key": "snk-varske",
    "name": "Savoury cottage cheese pot",
    "slot": "Snack",
    "stars": 3,
-   "jonas": false,
    "note": "Grab a pot of cottage cheese grains and add a box of cherry tomatoes and cucumber with dill, salt and pepper. Nothing to cook.",
    "items": [
     {
@@ -2613,14 +2526,14 @@
      "food": "Dill (Krapai)",
      "g": 2
     }
-   ]
+   ],
+   "partner": false
   },
   {
    "key": "snk-eggham",
    "name": "Egg & ham protein box",
    "slot": "Snack",
    "stars": 3,
-   "jonas": false,
    "note": "Boil 6-8 eggs on Sunday (9 min), peel, fridge up to 4 days. Box: 2 eggs, 2 slices of ham rolled up, cucumber sticks, salt and pepper.",
    "items": [
     {
@@ -2635,14 +2548,14 @@
      "food": "Long cucumber",
      "g": 60
     }
-   ]
+   ],
+   "partner": false
   },
   {
    "key": "nov26-mini-savoury",
    "name": "Mini savoury buckwheat bowl",
    "slot": "Breakfast",
    "stars": 4,
-   "jonas": false,
    "note": "A smaller version of your savoury bowl: same flavours, about 280 kcal and under 300 g.",
    "method": "1. Spoon cooked buckwheat (from the Sunday batch) into a bowl and warm it.\n2. Add kimchi and a spoon of Greek yoghurt.\n3. Top with 2 halved Korean soy marinated eggs and a little marinade.",
    "ahead": "Korean soy marinated eggs + cook buckwheat (bulk)",
@@ -2669,14 +2582,14 @@
      "f": 0.5,
      "fib": 1.6
     }
-   ]
+   ],
+   "partner": false
   },
   {
    "key": "nov26-kimchi-scramble",
    "name": "Kimchi egg scramble on rye",
    "slot": "Breakfast",
    "stars": 4,
-   "jonas": false,
    "note": "10 minutes. Cottage cheese makes the eggs creamy and adds protein.",
    "method": "1. Whisk the eggs with the cottage cheese grains and a pinch of salt.\n2. Warm chopped kimchi in a non-stick pan for 1 minute.\n3. Add the eggs and stir gently on low heat until just set.\n4. Serve on toasted rye with sliced spring onion.",
    "items": [
@@ -2705,14 +2618,14 @@
      "food": "Spring onions (Laiškiniai svogūnai)",
      "g": 5
     }
-   ]
+   ],
+   "partner": false
   },
   {
    "key": "nov26-chicken-buckwheat-jar",
    "name": "Chicken & buckwheat salad jar",
    "slot": "Meal",
    "stars": 4,
-   "jonas": false,
    "note": "Office lunch. Dressing at the bottom, buckwheat and chicken in the middle, salad on top so it stays crisp. Fridge 3 days.",
    "method": "1. Pan-fry or bake the chicken, then slice.\n2. In each jar: olive oil, lemon, dill and salt at the bottom.\n3. Add buckwheat, then chicken, then cucumber, cherry tomatoes and crumbled feta.\n4. Shake into a bowl at lunch.",
    "ahead": "Cook chicken + buckwheat, pack 3 salad jars",
@@ -2751,14 +2664,14 @@
      "food": "Dill (Krapai)",
      "g": 3
     }
-   ]
+   ],
+   "partner": false
   },
   {
    "key": "nov26-turkey-wrap",
    "name": "Turkey hummus protein wrap",
    "slot": "Meal",
    "stars": 4,
-   "jonas": false,
    "note": "5-minute office lunch. Wrap in foil; best made the morning of.",
    "method": "1. Spread hummus and cottage cheese on the tortilla.\n2. Lay on turkey slices, rocket and sliced red pepper.\n3. Roll tightly, cut in half and wrap in foil.",
    "items": [
@@ -2791,16 +2704,16 @@
      "food": "Red pepper",
      "g": 40
     }
-   ]
+   ],
+   "partner": false
   },
   {
    "key": "nov26-turkey-meatballs",
    "name": "Turkey meatballs in tomato sauce",
    "slot": "Meal",
    "stars": 4,
-   "jonas": true,
    "servings": 6,
-   "note": "Freezer batch: 6 portions. Serve with a little rice or mash for Jonas.",
+   "note": "Freezer batch: 6 portions. Serve with a little rice or mash for anyone eating more.",
    "method": "1. Mix turkey mince, egg, parmesan, breadcrumbs, half the garlic and salt; roll into 24 small meatballs.\n2. Brown them in a little olive oil, or bake 15 min at 200°C.\n3. Soften onion and the rest of the garlic, add the canned tomatoes and simmer 10 minutes.\n4. Add the meatballs and spinach, simmer 10 minutes more.\n5. Weigh the whole pot once (minus the pot) and save it as the cooked weight. Portion and freeze.",
    "ahead": "Batch-cook turkey meatballs (6 portions)",
    "aheadDay": 6,
@@ -2841,14 +2754,14 @@
      "food": "Spinach",
      "g": 100
     }
-   ]
+   ],
+   "partner": true
   },
   {
    "key": "nov26-choc-skyr",
    "name": "Chocolate skyr pudding",
    "slot": "Dessert",
    "stars": 4,
-   "jonas": false,
    "note": "Planned chocolate fix: about 170 kcal and 25 g protein. Thicker after 30 min in the fridge.",
    "method": "1. Whisk skyr, cocoa, protein powder and honey until smooth.\n2. Eat now or chill 30 minutes for a mousse texture.",
    "items": [
@@ -2868,14 +2781,14 @@
      "food": "Honey",
      "g": 7
     }
-   ]
+   ],
+   "partner": false
   },
   {
    "key": "nov26-froyo-bark",
    "name": "Frozen yoghurt berry bark",
    "slot": "Dessert",
    "stars": 4,
-   "jonas": false,
    "servings": 8,
    "note": "Freezer batch: 8 pieces. One piece is a portion; take it straight from the freezer.",
    "method": "1. Mix Greek yoghurt with honey and spread 1 cm thick on a lined tray.\n2. Scatter the berries and grated dark chocolate on top.\n3. Freeze at least 4 hours, break into 8 pieces, keep in a freezer bag.",
@@ -2898,7 +2811,8 @@
      "food": "Dark chocolate",
      "g": 30
     }
-   ]
+   ],
+   "partner": false
   },
   {
    "key": "jar-pb-rasp",
@@ -3141,7 +3055,6 @@
    "slot": "Meal",
    "home": true,
    "stars": 4,
-   "jonas": false,
    "prepMin": 10,
    "note": "Your home plate: big, hot, done in 10 min.",
    "steps": [
@@ -3175,7 +3088,8 @@
      "food": "Butter 82%",
      "g": 5
     }
-   ]
+   ],
+   "partner": false
   },
   {
    "key": "home-omelette-feta",
@@ -3183,7 +3097,6 @@
    "slot": "Meal",
    "home": true,
    "stars": 4,
-   "jonas": false,
    "prepMin": 10,
    "note": "Your home plate. Tomatoes on the side.",
    "steps": [
@@ -3223,7 +3136,8 @@
      "food": "Butter 82%",
      "g": 5
     }
-   ]
+   ],
+   "partner": false
   },
   {
    "key": "home-omelette-ham",
@@ -3231,7 +3145,6 @@
    "slot": "Meal",
    "home": true,
    "stars": 4,
-   "jonas": false,
    "prepMin": 10,
    "note": "Your home plate.",
    "steps": [
@@ -3265,7 +3178,8 @@
      "food": "Butter 82%",
      "g": 5
     }
-   ]
+   ],
+   "partner": false
   },
   {
    "key": "backup-koldunai",

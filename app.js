@@ -1,6 +1,6 @@
 /* Organiser, phase 1: food.
    All your data is stored on this phone (localStorage). Settings > Backup saves a copy.
-   data/foods.json (foods + Lidl prices) is kept up to date by Claude and merged in on start. */
+   data/foods.json (foods + meal cards, no prices or names) is kept up to date by Claude and merged in on start. */
 'use strict';
 
 // ---------- helpers ----------
@@ -86,7 +86,7 @@ function blank() {
     settings: {
       kcal: 1750, p: 132, c: 158, f: 66, fib: 30, water: 12,
       portionStart: 400, gapH: 6, minP: 20,
-      jonasDinner: 900, jonasLunch: 800,
+      partnerDinner: 900, partnerLunch: 800,
       sheetUrl: '', sheetSeen: '', offLT: true,
       fixed: {}, // slot -> card id (Pre-workout, Snack)
     },
@@ -99,6 +99,31 @@ try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { S = null; }
 const firstRun = !S;
 S = Object.assign(blank(), S || {});
 S.settings = Object.assign(blank().settings, S.settings);
+// names shown in the app come from your private data (Settings > Paste data), never from the public code
+const PN = () => S.settings.partner || 'Partner', MN = () => S.settings.me || 'Me';
+// older data used a person's name in field names and labels: rename them to neutral ones (partner, PT). Safe to run again.
+function neutralNames() {
+  const st = S.settings, m = Object.keys(st).map(k => /^([a-z]+)Lunch$/.exec(k)).find(x => x && x[1] !== 'partner');
+  if (S.neutralV1 && !m) return;
+  const pre = m && m[1], Pre = pre && pre[0].toUpperCase() + pre.slice(1);
+  if (pre) {
+    for (const s of ['Lunch', 'Dinner']) if (pre + s in st) { st['partner' + s] = st[pre + s]; delete st[pre + s]; }
+    for (const c of S.cards || []) for (const [a, b] of [[pre, 'partner'], [pre + 'Kcal', 'partnerKcal']]) if (a in c) { c[b] = c[a]; delete c[a]; }
+  }
+  const fix = v => typeof v !== 'string' || v.startsWith('data:') ? v : /^PT (with [A-Z][a-z]+|\([A-Z][a-z]+\))$/.test(v) ? 'PT' : Pre && v === Pre + ' snacks' ? 'Partner snacks' : v;
+  const walk = o => { if (!o || typeof o !== 'object') return o;
+    if (Array.isArray(o)) { o.forEach((x, i) => { o[i] = typeof x === 'object' ? walk(x) : fix(x); }); return o; }
+    for (const k of Object.keys(o)) { const v = typeof o[k] === 'object' ? walk(o[k]) : fix(o[k]), nk = fix(k); if (nk !== k) delete o[k]; o[nk] = v; }
+    return o; };
+  walk(S); S.neutralV1 = 1; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
+}
+neutralNames();
+// private data Claude sends: { kind:'organiser-private', names:{ me, partner }, prices:{ foodKey: EUR per pack } }
+function importPrivate(d) {
+  if (d.names) { if (d.names.me) S.settings.me = d.names.me; if (d.names.partner) S.settings.partner = d.names.partner; }
+  let n = 0; for (const f of S.foods) if (d.prices && f.key in d.prices) { f.price = +d.prices[f.key]; n++; }
+  save(); return n;
+}
 // the browser gives the app about 5 MB. If a save doesn't fit (usually too many big photos), say so loudly
 // instead of failing silently, and shrink the photos so the next save fits.
 let saveWarned = 0;
@@ -119,7 +144,7 @@ async function squeezePhotos(retrySave) {
 }
 // another open copy of the app (second tab, or the home-screen app + a browser tab) may have saved newer data:
 // always pick that up before showing or changing anything, so an old copy can't overwrite it
-function reloadS() { try { const x = JSON.parse(localStorage.getItem(KEY) || 'null'); if (x) { S = Object.assign(blank(), x); S.settings = Object.assign(blank().settings, S.settings); } } catch {} }
+function reloadS() { try { const x = JSON.parse(localStorage.getItem(KEY) || 'null'); if (x) { S = Object.assign(blank(), x); S.settings = Object.assign(blank().settings, S.settings); neutralNames(); } } catch {} }
 // another open copy of the app saved. If a dialog is open here, wait: reloading now would swap the data under the
 // dialog, so its Save would change a copy that's thrown away (that's how Settings "didn't save" with 3 tabs open).
 let reloadLater = false;
@@ -134,24 +159,24 @@ const itemsTotals = items => sumM(items.map(i => { const f = foodById(i.foodId);
 // Plate card: items = your portion, each part weighed. Batch card (pie, soup): items = the WHOLE recipe,
 // batch = { serv, cookedG, left }: one serving = your portion; left = servings in the fridge/freezer.
 const isBatch = c => !!(c && c.batch && c.batch.serv > 0);
-// Split plate card: each item may have a part (meat, greens, carb, sauce). Carb and sauce go to Jonas only,
-// so your portion = the untagged + meat + greens items, and Jonas's portion = every item, scaled to his kcal.
+// Split plate card: each item may have a part (meat, greens, carb, sauce). Carb and sauce go to your partner only,
+// so your portion = the untagged + meat + greens items, and your partner's portion = every item, scaled to his kcal.
 const PARTS = { meat: '🥩 Meat', greens: '🥦 Greens', carb: '🍚 Carb · J', sauce: '🥫 Sauce · J' };
 const mine = i => !i.part || i.part === 'meat' || i.part === 'greens';
 const isSplit = c => !isBatch(c) && (c.items || []).some(i => !mine(i));
 const myItems = c => isBatch(c) ? c.items.map(i => ({ foodId: i.foodId, g: i.g / c.batch.serv })) : isSplit(c) ? c.items.filter(mine) : c.items;
-// grams to cook for `me` of your portions and `j` Jonas portions (j counts whole-plate portions)
+// grams to cook for `me` of your portions and `j` your partner portions (j counts whole-plate portions)
 // first guess of a food's part from its name (you check it on the card)
 const PART_RE = [['meat', /chicken|beef|pork|lamb|turkey|salmon|tuna|fish|sausage|chorizo|bacon|ham\b|mince|brisket|egg|prawn|shrimp|steak|chop/],
   ['carb', /rice|potato|pasta|noodle|tortilla|wrap|bread|pastry|puff|couscous|bulgur|quinoa|buckwheat|orzo|gnocchi|chickpea|bean|lentil|corn|crumb|bun|pita/],
   ['sauce', /oil|butter|honey|mustard|mayo|hellmann|sauce|paste|pesto|gochujang|soy|cream|yog|milk|cheese|parmesan|feta|gouda|cottage|avocado|salsa|chipotle|pur[eé]e|flour|sugar|syrup|vinegar|dressing|hummus/],
   ['greens', /broccoli|cucumber|cabbage|pea|tomato|pepper|mushroom|asparagus|sprout|lettuce|spinach|carrot|beet|courgette|zucchini|kale|rocket|cauliflower|celery|leek|green/]];
 const guessPart = f => { const n = ((f && (f.name + ' ' + (f.key || ''))) || '').toLowerCase(); const m = PART_RE.find(([, re]) => re.test(n)); return m ? m[0] : ''; };
-// once (2 Dec 2026): tag the Jonas meal cards so your portion is meat + greens and carb + sauce go to Jonas.
+// once (2 Dec 2026): tag the partner meal cards so your portion is meat + greens and carb + sauce go to your partner.
 // Soups and stews stay whole.
 function cardPartsV1() {
   if (S.cardPartsV1) return;
-  for (const c of S.cards) { if (c.slot !== 'Meal' || !c.jonas || isBatch(c) || /soup|borscht|stew/i.test(c.name) || c.items.some(i => i.part)) continue;
+  for (const c of S.cards) { if (c.slot !== 'Meal' || !c.partner || isBatch(c) || /soup|borscht|stew/i.test(c.name) || c.items.some(i => i.part)) continue;
     for (const i of c.items) { const p = guessPart(foodById(i.foodId)); if (p) i.part = p; }
     if (!c.items.some(mine) || !c.items.some(i => !mine(i))) c.items.forEach(i => delete i.part); }
   S.cardPartsV1 = 1; save();
@@ -199,7 +224,7 @@ function seedCards() {
   const snk = mk('Protein shake', 'Snack', [{ foodId: k('shake'), g: 30 }, { foodId: k('milk'), g: 250 }]);
   mk('Buckwheat breakfast bowl', 'Breakfast', [{ foodId: k('buckwheat'), g: 120 }, { foodId: k('coconut-yog'), g: 200 }, { foodId: k('nut-mix'), g: 20 }, { foodId: k('raspberries'), g: 80 }, { foodId: k('honey'), g: 7 }], 5, { note: 'Locked breakfast. Never swap.' });
   mk('Eggs, peas & parmesan', 'Snack', [{ foodId: k('egg'), g: 100 }, { foodId: k('peas'), g: 80 }, { foodId: k('parmesan'), g: 10 }], 4);
-  mk('Chicken thigh soup', 'Dinner', [{ foodId: k('chicken-thigh'), g: 150 }, { foodId: k('napa'), g: 150 }, { foodId: k('ginger'), g: 5 }, { foodId: k('garlic'), g: 5 }, { foodId: k('gochujang'), g: 10 }, { foodId: k('soy-sauce'), g: 10 }], 4, { jonas: true });
+  mk('Chicken thigh soup', 'Dinner', [{ foodId: k('chicken-thigh'), g: 150 }, { foodId: k('napa'), g: 150 }, { foodId: k('ginger'), g: 5 }, { foodId: k('garlic'), g: 5 }, { foodId: k('gochujang'), g: 10 }, { foodId: k('soy-sauce'), g: 10 }], 4, { partner: true });
   S.settings.fixed = { 'Pre-workout': pre.id, Snack: snk.id };
   migrateCards(); save();
 }
@@ -392,7 +417,7 @@ function cycleInfo(d = today()) {
   const phase = onPeriod ? 'Period' : toNext <= 7 ? 'PMS week' : day <= 13 ? 'Follicular' : Math.abs(toNext - 14) <= 1 ? 'Ovulation' : 'Luteal';
   return { day, avg, next, toNext, phase, last, onPeriod };
 }
-// appetite pattern ESTERA described: hungry the week before, little appetite the week after it starts
+// appetite pattern me described: hungry the week before, little appetite the week after it starts
 function cycleTip(ci) {
   if (!ci) return '';
   if (ci.phase === 'PMS week') return 'PMS week: hunger goes up. Make portions bigger on protein and fibre, and plan a treat so it isn\'t unplanned.';
@@ -622,13 +647,13 @@ function vitEdit() {
 // S.train = { ex:[{id,name,group,src,sets,reps,cues,last:{w,r}}], sessions:[{id,name,src,ex:[id]}], week:{0..6: plan}, logs:[{id,date,name,items:[{ex,name,sets:[{w,r}]}]}], live, watch:{day:{steps,kcal}} }
 const GROUPS = ['Legs', 'Glutes', 'Push', 'Pull', 'Shoulders', 'Arms', 'Core', 'Cardio'];
 // the day types in the week planner: just what's in the plan (muscle groups stay for picking cards)
-const DAY_PLANS = ['Rest', 'Lower body', 'Upper body', 'Full body', 'Core + cardio', 'Cardio', 'Walk', 'PT with James', 'Muay Thai'];
+const DAY_PLANS = ['Rest', 'Lower body', 'Upper body', 'Full body', 'Core + cardio', 'Cardio', 'Walk', 'PT', 'Muay Thai'];
 const T = () => { const t = S.train ||= {}; for (const [k, v] of Object.entries({ ex: [], sessions: [], week: {}, logs: [], watch: {} })) t[k] ||= v;
   for (const k of Object.keys(t.week)) { const w = t.week[k]; if (typeof w === 'string') t.week[k] = { am: w, pm: '' }; else if (Array.isArray(w)) t.week[k] = { am: w[0] || '', pm: w[1] || '' }; } return t; };
 // each day has a morning and an evening slot (Core in the morning + Muay Thai in the evening)
 const AMPM = [['am', 'Morning'], ['pm', 'Evening']];
 const dayPlans = d => { const w = T().week[dowIdx(d)] || {}; return [w.am, w.pm].filter(x => x && x !== 'Rest'); };
-const TICK_ONLY = ['Muay Thai', 'Walk', 'PT with James'];
+const TICK_ONLY = ['Muay Thai', 'Walk', 'PT'];
 const canStart = x => x === 'Cardio' || (!TICK_ONLY.includes(x) && planExercises(x).length > 0);
 const MACHINES = ['Bike', 'Stair master', 'Treadmill walk', 'Treadmill incline walk', 'Treadmill run', 'Cross trainer', 'Rowing machine', 'Ski erg', 'Air bike', 'Recumbent bike', 'Skipping rope', 'Swimming'];
 const cardioTxt = c => [c.min && c.min + ' min', c.kcal && c.kcal + ' kcal', c.dist && c.dist + ' km', c.lvl && 'level ' + c.lvl].filter(Boolean).join(' · ');
@@ -800,7 +825,7 @@ function exEdit(e) {
   const body = dialog(`<h2>${isNew ? 'New exercise' : 'Edit exercise'}</h2>
     <label>Name</label><input name="name" value="${esc(e.name || '')}">
     <div class="row"><div class="grow"><label>Muscle group</label><select name="group">${GROUPS.map(g => `<option ${g === e.group ? 'selected' : ''}>${g}</option>`).join('')}</select></div>
-      <div class="grow"><label>From</label><select name="src"><option value="PT" ${e.src !== 'own' ? 'selected' : ''}>PT (James)</option><option value="own" ${e.src === 'own' ? 'selected' : ''}>My own</option></select></div></div>
+      <div class="grow"><label>From</label><select name="src"><option value="PT" ${e.src !== 'own' ? 'selected' : ''}>PT</option><option value="own" ${e.src === 'own' ? 'selected' : ''}>My own</option></select></div></div>
     <div class="row"><div class="grow"><label>Sets</label><input name="sets" inputmode="numeric" value="${e.sets || 3}"></div><div class="grow"><label>Reps</label><input name="reps" value="${esc(e.reps || '10')}"></div></div>
     <label>Cues / notes</label><input name="cues" value="${esc(e.cues || '')}" placeholder="e.g. 5 kg next, lay on the floor">
     <div class="row"><div class="grow"><label>Last weight</label><input name="lw" value="${esc((e.last || {}).w || '')}" placeholder="kg or BW"></div><div class="grow"><label>Last reps</label><input name="lr" value="${esc((e.last || {}).r || '')}"></div></div>
@@ -1245,7 +1270,7 @@ function photoEdit(pid) {
   const del = $('#phDel', body); del.onclick = e => { e.preventDefault(); if (!confirmInline(del)) return; S.goals.board = G().board.filter(y => y !== x); save(); closeDlg(); render(); };
 }
 // bulk meal cards (from Gemini or Claude) pasted in Settings → Paste data.
-// { kind:'organiser-cards', cards:[{ name, slot, stars, note, jonas, jonasKcal, items:[{ food, g, kcal, p, c, f, fib }] }] }
+// { kind:'organiser-cards', cards:[{ name, slot, stars, note, partner, partnerKcal, items:[{ food, g, kcal, p, c, f, fib }] }] }
 // Foods are matched by name to ones already in the app; new ones are added with the per-100 g macros given.
 // A card whose name is already in the app is updated (so a tweaked card can be pasted again); its stars stay.
 // training plan pasted from Gemini (Settings → Paste data or Train). Exercises merge by id (sets/reps/cues updated, your
@@ -1283,6 +1308,8 @@ function importCards(list) {
   const live = S.foods.filter(f => !f.hidden), findFood = n => live.find(f => low(f.name) === low(n)) || live.filter(f => low(f.sname) === low(n)).sort((a, b) => (b.key ? 1 : 0) - (a.key ? 1 : 0))[0];
   let added = 0, updated = 0, skipped = 0, newFoods = 0;
   for (const c of list || []) {
+    // older prompts named the partner field after a person: "<name>": true, "<name>Kcal": 900
+    const nk = Object.keys(c).find(k => k !== 'partner' && k + 'Kcal' in c); if (nk && !('partner' in c)) { c.partner = c[nk]; c.partnerKcal = c[nk + 'Kcal']; }
     if (!c || !c.name) { skipped++; continue; }
     const old = S.cards.find(x => low(x.name) === low(c.name));
     const items = [];
@@ -1295,7 +1322,7 @@ function importCards(list) {
     if (!items.length) { skipped++; continue; }
     const slot = CARD_TYPES.includes(cardType(c.slot)) ? cardType(c.slot) : 'Meal';
     const note = c.note || '', method = c.method || (Array.isArray(c.steps) ? c.steps.map((x, i) => `${i + 1}. ${x}`).join('\n') : c.steps || ''), prep = num(c.prepMin || c.prep) || 0;
-    const o = { name: c.name.trim(), slot, stars: old ? old.stars : Math.min(5, Math.max(1, +c.stars || 3)), items, jonas: c.jonas !== false && slot === 'Meal', jonasKcal: num(c.jonasKcal) || 0, long: !!c.long || prep >= 60, prep, method, note, ...(c.ahead ? { ahead: c.ahead, aheadDay: c.aheadDay ?? 6 } : {}), ...(c.home ? { home: true } : {}), ...(c.backup ? { backup: true } : {}) };
+    const o = { name: c.name.trim(), slot, stars: old ? old.stars : Math.min(5, Math.max(1, +c.stars || 3)), items, partner: c.partner !== false && slot === 'Meal', partnerKcal: num(c.partnerKcal) || 0, long: !!c.long || prep >= 60, prep, method, note, ...(c.ahead ? { ahead: c.ahead, aheadDay: c.aheadDay ?? 6 } : {}), ...(c.home ? { home: true } : {}), ...(c.backup ? { backup: true } : {}) };
     const sv = num(c.servings); o.batch = !sv && old && isBatch(old) ? old.batch : sv > 1 ? { serv: sv, cookedG: num(c.cookedG) || (old && old.batch ? old.batch.cookedG : 0) || 0, left: old && old.batch ? old.batch.left || 0 : 0 } : undefined;
     if (old) { Object.assign(old, o); updated++; } else { S.cards.push(Object.assign({ id: uid() }, o)); added++; }
   }
@@ -1907,13 +1934,13 @@ function upcomingCooks() {
       } } }
   return out;
 }
-const whoName = w => w.includes('me') && w.includes('j') ? 'you + Jonas' : w.includes('j') ? 'Jonas' : 'you';
+const whoName = w => w.includes('me') && w.includes('j') ? 'you + ' + PN() + '' : w.includes('j') ? '' + PN() + '' : 'you';
 const cookLabel = k => { const g = {}; for (const [d, sl, , w] of k.parts) (g[sl.toLowerCase() + ' (' + whoName(w) + ')'] ||= []).push(DOW(d));
   return Object.entries(g).map(([t, ds]) => `${ds.join(' + ')} ${t}`).join(' · '); };
 function splitRecipeView(c, label, pair, jk) {
-  const opts = [[pair, label || 'As planned'], [[1, 0], 'Just me'], [[0, jk], 'Just Jonas'], [[1, jk], 'Me + Jonas']].filter((o, i, a) => a.findIndex(x => Math.abs(x[0][0] - o[0][0]) < .01 && Math.abs(x[0][1] - o[0][1]) < .01) === i);
-  const t = cardTotals(c), show = ([m, j]) => `<ul class="list">${scaledItems(c, m, j).map((i, n) => { const f = foodById(i.foodId), it = c.items[n]; return f && i.g ? `<li><div class="grow">${esc(sn(f))}${!mine(it) ? ' <span class="muted xs">Jonas</span>' : ''}</div><b>${amountText(f, r0(i.g))}</b></li>` : ''; }).join('')}</ul>
-    <p class="muted small">Your portion (meat + greens): ${r0(cardGrams(c))} g · ${r0(t.kcal)} kcal · P ${r0(t.p)}. Carb and sauce are for Jonas.</p>`;
+  const opts = [[pair, label || 'As planned'], [[1, 0], 'Just me'], [[0, jk], 'Just ' + PN() + ''], [[1, jk], 'Me + ' + PN() + '']].filter((o, i, a) => a.findIndex(x => Math.abs(x[0][0] - o[0][0]) < .01 && Math.abs(x[0][1] - o[0][1]) < .01) === i);
+  const t = cardTotals(c), show = ([m, j]) => `<ul class="list">${scaledItems(c, m, j).map((i, n) => { const f = foodById(i.foodId), it = c.items[n]; return f && i.g ? `<li><div class="grow">${esc(sn(f))}${!mine(it) ? ' <span class="muted xs">' + PN() + '</span>' : ''}</div><b>${amountText(f, r0(i.g))}</b></li>` : ''; }).join('')}</ul>
+    <p class="muted small">Your portion (meat + greens): ${r0(cardGrams(c))} g · ${r0(t.kcal)} kcal · P ${r0(t.p)}. Carb and sauce are for ${PN()}.</p>`;
   const body = dialog(`<h2>📖 ${esc(c.name)}</h2>${c.prep ? `<p class="muted small">⏱ ${c.prep} min</p>` : ''}
     <div class="chips">${opts.map(([m, l], i) => `<button class="chip ${i ? '' : 'on'}" data-rm="${i}">${esc(l)}</button>`).join('')}</div>
     <div id="rIng">${show(opts[0][0])}</div>
@@ -1923,9 +1950,9 @@ function splitRecipeView(c, label, pair, jk) {
 }
 // read-only recipe card: ingredients scaled to what you're cooking, plus the method
 function recipeView(c, mult = 1, label = '', pair) {
-  const t = cardTotals(c), jk = jonasPortion(c, 'Dinner');
+  const t = cardTotals(c), jk = partnerPortion(c, 'Dinner');
   if (isSplit(c)) return splitRecipeView(c, label, pair || [1, 0], jk);
-  const bt = isBatch(c), opts = [...(bt ? [[c.batch.serv, `Whole recipe (${c.batch.serv} servings)`]] : []), [mult, label || 'As planned'], [1, bt ? '1 serving' : 'Just me'], [1 + jk, 'Me + Jonas']].filter((o, i, a) => a.findIndex(x => Math.abs(x[0] - o[0]) < .01) === i);
+  const bt = isBatch(c), opts = [...(bt ? [[c.batch.serv, `Whole recipe (${c.batch.serv} servings)`]] : []), [mult, label || 'As planned'], [1, bt ? '1 serving' : 'Just me'], [1 + jk, 'Me + ' + PN() + '']].filter((o, i, a) => a.findIndex(x => Math.abs(x[0] - o[0]) < .01) === i);
   const show = m => `<ul class="list">${myItems(c).map(i => { const f = foodById(i.foodId); return f ? `<li><div class="grow">${esc(sn(f))}</div><b>${amountText(f, r0(i.g * m))}</b></li>` : ''; }).join('')}</ul>
     <p class="muted small">${bt ? `${r1(m)} of ${c.batch.serv} servings${c.batch.cookedG ? ` · about ${r0(cardGrams(c) * m)} g cooked` : ''}. One serving: ${c.batch.cookedG ? r0(cardGrams(c)) + ' g · ' : ''}${r0(t.kcal)} kcal · P ${r0(t.p)}${c.batch.left ? ` · 🧊 ${r1(c.batch.left)} in stock` : ''}` : `Total ${r0(cardGrams(c) * m)} g · that's ${r1(m)} × your portion. Your portion: ${r0(cardGrams(c))} g · ${r0(t.kcal)} kcal · P ${r0(t.p)}`}</p>`;
   const body = dialog(`<h2>📖 ${esc(c.name)}</h2>${c.prep ? `<p class="muted small">⏱ ${c.prep} min</p>` : ''}
@@ -1946,8 +1973,8 @@ VIEWS.cards = () => {
   const recipes = S.foods.filter(f => f.kind === 'recipe' || isPrepped(f)).sort((a, b) => !!b.prep - !!a.prep || a.name.localeCompare(b.name));
   return `${upcomingCard()}
   ${reviewCard()}
-  ${groups.map(([t, list]) => `<div class="card"><h2>${t === 'Extra' ? 'Extras (Jonas only)' : t === 'Dessert' ? 'Desserts <span class="muted small">· Jonas</span>' : t === 'Meal' ? 'Meals <span class="muted small">· lunch or dinner</span>' : t}${S.settings.fixed[t] ? ' <span class="muted small">· set</span>' : ''}</h2>
-    ${list.length ? `<ul class="list">${list.map(c => { const x = cardTotals(c); return `<li data-edit="${c.id}"><div class="grow">${esc(c.name)} ${stars(c.stars)}${S.settings.fixed[t] === c.id ? ' <span class="chip sm on">fixed</span>' : ''}${c.home ? ' <span class="chip sm">🏠 my dinner</span>' : ''}${c.backup ? ' <span class="chip sm">🧊 backup</span>' : ''}<div class="muted small">${r0(x.kcal)} kcal · P ${r0(x.p)} · Fib ${r0(x.fib)} · ${isBatch(c) ? `🍲 ${c.batch.serv} servings${c.batch.cookedG ? ` of ${r0(cardGrams(c))} g` : ''}${c.batch.left ? ` · 🧊 ${r1(c.batch.left)} in stock` : ''}` : r0(cardGrams(c)) + ' g'}${c.jonas ? ' · + Jonas' : ''}${c.prep ? ` · ⏱ ${c.prep} min` : c.long ? ' · ⏱ 60+ min' : ''} · ${haveText(c)}</div>${looksWhole(c) ? `<button class="note warn sm wholebtn" data-whole="${c.id}">⚠️ Looks like a whole recipe. Tap to set servings</button>` : ''}</div><button class="mini ghost" data-view="${c.id}">📖</button><span>✎</span></li>`; }).join('')}</ul>` : '<p class="muted small">None yet.</p>'}</div>`).join('')}
+  ${groups.map(([t, list]) => `<div class="card"><h2>${t === 'Extra' ? 'Extras (' + PN() + ' only)' : t === 'Dessert' ? 'Desserts <span class="muted small">· ' + PN() + '</span>' : t === 'Meal' ? 'Meals <span class="muted small">· lunch or dinner</span>' : t}${S.settings.fixed[t] ? ' <span class="muted small">· set</span>' : ''}</h2>
+    ${list.length ? `<ul class="list">${list.map(c => { const x = cardTotals(c); return `<li data-edit="${c.id}"><div class="grow">${esc(c.name)} ${stars(c.stars)}${S.settings.fixed[t] === c.id ? ' <span class="chip sm on">fixed</span>' : ''}${c.home ? ' <span class="chip sm">🏠 my dinner</span>' : ''}${c.backup ? ' <span class="chip sm">🧊 backup</span>' : ''}<div class="muted small">${r0(x.kcal)} kcal · P ${r0(x.p)} · Fib ${r0(x.fib)} · ${isBatch(c) ? `🍲 ${c.batch.serv} servings${c.batch.cookedG ? ` of ${r0(cardGrams(c))} g` : ''}${c.batch.left ? ` · 🧊 ${r1(c.batch.left)} in stock` : ''}` : r0(cardGrams(c)) + ' g'}${c.partner ? ' · + ' + PN() + '' : ''}${c.prep ? ` · ⏱ ${c.prep} min` : c.long ? ' · ⏱ 60+ min' : ''} · ${haveText(c)}</div>${looksWhole(c) ? `<button class="note warn sm wholebtn" data-whole="${c.id}">⚠️ Looks like a whole recipe. Tap to set servings</button>` : ''}</div><button class="mini ghost" data-view="${c.id}">📖</button><span>✎</span></li>`; }).join('')}</ul>` : '<p class="muted small">None yet.</p>'}</div>`).join('')}
   <div class="card"><div class="row"><h2 class="grow">Prepped foods</h2><button class="mini" id="newRec">+ New</button></div><p class="muted small">Things you make in bulk and use inside meal cards: marinated eggs, cooked buckwheat, kimchi, sauces. Prep chores and fridge stock come from these.</p>
     ${recipes.length ? `<ul class="list">${recipes.map(f => `<li data-rec="${f.id}"><div class="grow">${esc(f.name)}<div class="muted small">${f.prep ? `${DOWS[f.prep.day]} · keeps ${f.prep.keeps || '?'} days · ${pantryQty(f.id) > 0 && pantryQty(f.id) < 1e9 ? esc(stockText(f, pantryQty(f.id))) + ' left' : 'none left'}` : 'sauce / recipe'} · ${r0(f.kcal)} kcal /100 g</div></div><span>✎</span></li>`).join('')}</ul>` : ''}</div>
   <div class="card"><div class="row"><h2 class="grow">All foods</h2><button class="mini" id="foods">Open</button></div></div>`;
@@ -1972,7 +1999,7 @@ function foodsList() {
 const foodOptions = (sel, ex) => S.foods.filter(f => f.id !== ex && f.kind !== 'item' && (!f.hidden || f.id === sel)).sort((a, b) => a.name.localeCompare(b.name)).map(f => `<option value="${f.id}" ${f.id === sel ? 'selected' : ''}>${esc(f.name)}</option>`).join('');
 const partSel = p => `<select name="part" class="partsel" title="Who eats it"><option value="">Both</option>${Object.entries(PARTS).map(([k, l]) => `<option value="${k}" ${p === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
 const itemRow = (it, ex, parts) => `<div class="row item ${parts ? 'wrap' : ''}"><select class="grow" name="fid"><option value="">Choose food…</option>${foodOptions(it.foodId, ex)}</select><input name="g" inputmode="decimal" class="gin" value="${it.g || ''}" placeholder="g">${parts ? partSel(it.part) : ''}<button class="mini del rm">✕</button></div>`;
-const itemsEditor = (items, ex, parts) => `<div id="items" ${parts ? 'data-parts="1"' : ''}>${items.map(it => itemRow(it, ex, parts)).join('')}</div><button class="mini" id="addItem">+ Ingredient</button>${parts ? '<p class="muted xs">Who eats it: Both, or tag 🥩 meat and 🥦 greens (yours + Jonas) and 🍚 carb and 🥫 sauce (Jonas only). Your portion is everything except carb and sauce.</p>' : ''}`;
+const itemsEditor = (items, ex, parts) => `<div id="items" ${parts ? 'data-parts="1"' : ''}>${items.map(it => itemRow(it, ex, parts)).join('')}</div><button class="mini" id="addItem">+ Ingredient</button>${parts ? '<p class="muted xs">Who eats it: Both, or tag 🥩 meat and 🥦 greens (yours + ' + PN() + ') and 🍚 carb and 🥫 sauce (' + PN() + ' only). Your portion is everything except carb and sauce.</p>' : ''}`;
 function bindItems(body, ex, onChange) {
   const box = $('#items', body);
   const wire = () => { $$('.rm', box).forEach(b => b.onclick = e => { e.preventDefault(); b.parentElement.remove(); onChange(); }); $$('select,input', box).forEach(i => i.oninput = onChange); };
@@ -1980,7 +2007,7 @@ function bindItems(body, ex, onChange) {
   wire(); onChange();
 }
 const readItems = body => $$('.item', body).map(r => { const p = $('[name=part]', r); return Object.assign({ foodId: $('select', r).value, g: num($('input', r).value) }, p && p.value ? { part: p.value } : {}); }).filter(i => i.foodId && i.g > 0);
-const jonasFactor = c => { const t = isSplit(c) ? itemsTotals(c.items).kcal : cardTotals(c).kcal; if (!c.jonas || !t) return 0; const k = (c.jonasKcal || S.settings.jonasDinner) / t; return isBatch(c) ? Math.max(.5, Math.round(k * 2) / 2) : k; };
+const partnerFactor = c => { const t = isSplit(c) ? itemsTotals(c.items).kcal : cardTotals(c).kcal; if (!c.partner || !t) return 0; const k = (c.partnerKcal || S.settings.partnerDinner) / t; return isBatch(c) ? Math.max(.5, Math.round(k * 2) / 2) : k; };
 
 function cardDialog(c) {
   const isNew = !c.id;
@@ -1993,9 +2020,9 @@ function cardDialog(c) {
       <p class="muted small">One serving = your portion. Weigh the whole dish once after cooking (minus the dish) so you can log by plate weight. In stock = servings left in the fridge or freezer; the plan and shopping list use these first.</p></div>
     <h3 id="ihead">${isBatch(c) ? 'Whole recipe' : 'Your portion'}</h3>${itemsEditor(c.items || [], undefined, !isBatch(c))}
     <p class="muted" id="sum"></p>
-    <div id="jbox"><label class="row tick"><input type="checkbox" name="jonas" ${c.jonas ? 'checked' : ''}> Also cook a Jonas portion</label>
-      <div id="jkbox"><label>Jonas portion kcal (empty = ${S.settings.jonasDinner} at dinner, ${S.settings.jonasLunch} at lunch)</label><input name="jk" inputmode="numeric" value="${c.jonasKcal || ''}"><p class="muted small" id="jsum"></p></div><div id="jcook"></div></div>
-    <div id="rolebox"><label>Meal role</label><select name="role"><option value="">Dinner for Jonas (and lunch for both)</option><option value="home" ${c.home ? 'selected' : ''}>🏠 My home plate (my dinner)</option><option value="backup" ${c.backup ? 'selected' : ''}>🧊 Freezer backup (late nights)</option></select></div>
+    <div id="jbox"><label class="row tick"><input type="checkbox" name="partner" ${c.partner ? 'checked' : ''}> Also cook a ${PN()} portion</label>
+      <div id="jkbox"><label>${PN()} portion kcal (empty = ${S.settings.partnerDinner} at dinner, ${S.settings.partnerLunch} at lunch)</label><input name="jk" inputmode="numeric" value="${c.partnerKcal || ''}"><p class="muted small" id="jsum"></p></div><div id="jcook"></div></div>
+    <div id="rolebox"><label>Meal role</label><select name="role"><option value="">Dinner for ${PN()} (and lunch for both)</option><option value="home" ${c.home ? 'selected' : ''}>🏠 My home plate (my dinner)</option><option value="backup" ${c.backup ? 'selected' : ''}>🧊 Freezer backup (late nights)</option></select></div>
     <label class="row tick" id="fixbox"><input type="checkbox" name="fixed" ${S.settings.fixed[c.slot] === c.id && c.id ? 'checked' : ''}> Use as the set ${esc(c.slot || '')} every day</label>
     <h3>Make ahead</h3><div id="prepd"></div>
     <div class="row"><div class="grow"><label>Other prep step <span class="muted small">(optional)</span></label><input name="ahead" value="${esc(c.ahead || '')}" placeholder="e.g. Make 4 yoghurt jars"></div>
@@ -2012,7 +2039,7 @@ function cardDialog(c) {
     const bt = b.kind.value === 'batch' && num(b.serv.value) > 0;
     if (b.kind.value === 'batch' && !bt) { toast('How many servings does it make?'); return false; }
     o.batch = bt ? { serv: num(b.serv.value), cookedG: num(b.ckg.value) || 0, left: num(b.left.value) || 0 } : undefined;
-    Object.assign(o, { ahead: b.ahead.value.trim(), aheadDay: +b.aheadDay.value, name: b.name.value.trim(), slot: b.slot.value, stars: +b.stars.value, items, jonas: b.jonas.checked && b.slot.value === 'Meal', jonasKcal: num(b.jk.value) || 0, prep: num(b.prep.value) || 0, long: b.long.checked || num(b.prep.value) >= 60, method: b.method.value.trim(), note: b.note.value.trim() });
+    Object.assign(o, { ahead: b.ahead.value.trim(), aheadDay: +b.aheadDay.value, name: b.name.value.trim(), slot: b.slot.value, stars: +b.stars.value, items, partner: b.partner.checked && b.slot.value === 'Meal', partnerKcal: num(b.jk.value) || 0, prep: num(b.prep.value) || 0, long: b.long.checked || num(b.prep.value) >= 60, method: b.method.value.trim(), note: b.note.value.trim() });
     const role = b.slot.value === 'Meal' ? b.role.value : ''; o.home = role === 'home' || undefined; o.backup = role === 'backup' || undefined;
     if (isNew) S.cards.push(o);
     for (const k in S.settings.fixed) if (S.settings.fixed[k] === o.id) delete S.settings.fixed[k];
@@ -2022,16 +2049,16 @@ function cardDialog(c) {
     const bt = body.kind.value === 'batch', sv = num(body.serv.value) || 0;
     $('#bbox', body).hidden = !bt; $('#ihead', body).textContent = bt ? 'Whole recipe' : 'Your portion';
     const all = readItems(body), items = bt && sv ? all.map(i => ({ foodId: i.foodId, g: i.g / sv })) : all.filter(mine), t = itemsTotals(items);
-    const tmp = { items: all, batch: bt && sv ? { serv: sv } : undefined, jonas: body.jonas.checked, jonasKcal: num(body.jk.value), slot: body.slot.value }, k = jonasFactor(tmp);
+    const tmp = { items: all, batch: bt && sv ? { serv: sv } : undefined, partner: body.partner.checked, partnerKcal: num(body.jk.value), slot: body.slot.value }, k = partnerFactor(tmp);
     $('#sum', body).textContent = bt ? (sv ? `Per serving: ${r0(t.kcal)} kcal · P ${r0(t.p)} · C ${r0(t.c)} · F ${r0(t.f)} · Fib ${r0(t.fib)}${num(body.ckg.value) ? ` · ${r0(num(body.ckg.value) / sv)} g cooked` : ''}. Whole recipe ${r0(t.kcal * sv)} kcal.` : 'Add the servings.') : `${r0(t.kcal)} kcal · P ${r0(t.p)} · C ${r0(t.c)} · F ${r0(t.f)} · Fib ${r0(t.fib)} · ${r0(items.reduce((a, i) => a + i.g, 0))} g`;
-    $('#jkbox', body).classList.toggle('hidden', !body.jonas.checked);
-    $('#jcook', body).innerHTML = k && !bt ? `<h3>Cooking for you + Jonas</h3><ul class="list">${all.map(i => { const f = foodById(i.foodId); return f ? `<li><div class="grow small">${esc(sn(f))}</div><span class="small">${amountText(f, r0(i.g * ((mine(i) ? 1 : 0) + k)))}</span></li>` : ''; }).join('')}</ul>` : '';
-    $('#jsum', body).textContent = k && bt ? `Jonas gets about ${r1(k)} servings (${r0(t.kcal * k)} kcal).` : k ? `Jonas gets about ${r0(t.kcal * k)} kcal (${r1(k)}× your portion, about ${r0(items.reduce((a, i) => a + i.g, 0) * k)} g). In Plan, set For: Jonas or Both to cook it and add it to the shopping list.` : '';
+    $('#jkbox', body).classList.toggle('hidden', !body.partner.checked);
+    $('#jcook', body).innerHTML = k && !bt ? `<h3>Cooking for you + ${PN()}</h3><ul class="list">${all.map(i => { const f = foodById(i.foodId); return f ? `<li><div class="grow small">${esc(sn(f))}</div><span class="small">${amountText(f, r0(i.g * ((mine(i) ? 1 : 0) + k)))}</span></li>` : ''; }).join('')}</ul>` : '';
+    $('#jsum', body).textContent = k && bt ? `${PN()} gets about ${r1(k)} servings (${r0(t.kcal * k)} kcal).` : k ? `${PN()} gets about ${r0(t.kcal * k)} kcal (${r1(k)}× your portion, about ${r0(items.reduce((a, i) => a + i.g, 0) * k)} g). In Plan, set For: ${PN()} or Both to cook it and add it to the shopping list.` : '';
     const pf = [...new Set(all.map(i => foodById(i.foodId)).filter(isPrepped))];
     $('#prepd', body).innerHTML = pf.length ? `<p class="small">Prepped: ${pf.map(f => `<b>${esc(f.name)}</b> (${DOWS[f.prep.day]})`).join(', ')}</p><p class="muted small">Their prep chores come by themselves when this card is planned. Change them under Meal cards › Prepped foods.</p>` : '<p class="muted small">Using a prepped food (Korean eggs, cooked buckwheat…) as an ingredient brings its prep chore by itself.</p>';
     $('#jbox', body).classList.toggle('hidden', body.slot.value !== 'Meal'); $('#rolebox', body).classList.toggle('hidden', body.slot.value !== 'Meal'); $('#fixbox', body).classList.toggle('hidden', ['Meal', ...JONAS_ONLY].includes(body.slot.value));
   };
-  bindItems(body, null, upd); body.slot.onchange = upd; body.jonas.onchange = upd; body.jk.oninput = upd; body.ckg.oninput = upd;
+  bindItems(body, null, upd); body.slot.onchange = upd; body.partner.onchange = upd; body.jk.oninput = upd; body.ckg.oninput = upd;
   // switching Plate <-> Batch converts the amounts (your portion x servings = whole recipe) until you edit a gram yourself
   let conv = null; const gIns = () => $$('#items input[name=g]', body);
   body.kind.onchange = () => { if (body.kind.value === 'batch') { if (!num(body.serv.value)) body.serv.value = 4; conv = gIns().map(x => num(x.value)); gIns().forEach((x, n) => x.value = r1(conv[n] * num(body.serv.value))); }
@@ -2164,7 +2191,7 @@ function migratePlan() {
     p.meals ||= {}; p.who ||= {};
     for (const slot of PLAN_SLOTS) if (typeof p[slot] === 'string') {
       const c = cardById(p[slot]); p.meals[slot] = c ? [c.id] : [];
-      p.who[slot] = slot === 'Breakfast' ? ['me'] : c && c.jonas ? ['me', 'j'] : ['me']; delete p[slot];
+      p.who[slot] = slot === 'Breakfast' ? ['me'] : c && c.partner ? ['me', 'j'] : ['me']; delete p[slot];
     }
   }
 }
@@ -2174,9 +2201,9 @@ const whoOf = (d, slot) => ((S.plan[d] || {}).who || {})[slot] || WHO_DEFAULT[sl
 const isCooked = (d, slot) => !!((S.plan[d] || {}).cooked || {})[slot];
 // what I eat from a slot (my Today / my day totals)
 const myCards = (d, slot) => slot === 'Breakfast' ? myBreakfast(d) : slot === 'Dinner' ? myDinner(d) : PLAN_SLOTS.includes(slot) ? (whoOf(d, slot).includes('me') ? mealCards(d, slot) : []) : [cardById(S.settings.fixed[slot])].filter(Boolean);
-// portions to cook for one card in a slot: my portion = the card, Jonas's = scaled to his kcal
-const jonasPortion = (c, slot) => { const t = isSplit(c) ? itemsTotals(c.items).kcal : cardTotals(c).kcal; if (!t) return 0; const k = (c.jonasKcal || (slot === 'Lunch' ? S.settings.jonasLunch : S.settings.jonasDinner)) / t; return isBatch(c) ? Math.max(.5, Math.round(k * 2) / 2) : k; };
-const portionPair = (d, slot, c) => { const w = whoOf(d, slot); return [w.includes('me') ? 1 : 0, w.includes('j') ? jonasPortion(c, slot) : 0]; };
+// portions to cook for one card in a slot: my portion = the card, your partner's = scaled to his kcal
+const partnerPortion = (c, slot) => { const t = isSplit(c) ? itemsTotals(c.items).kcal : cardTotals(c).kcal; if (!t) return 0; const k = (c.partnerKcal || (slot === 'Lunch' ? S.settings.partnerLunch : S.settings.partnerDinner)) / t; return isBatch(c) ? Math.max(.5, Math.round(k * 2) / 2) : k; };
+const portionPair = (d, slot, c) => { const w = whoOf(d, slot); return [w.includes('me') ? 1 : 0, w.includes('j') ? partnerPortion(c, slot) : 0]; };
 const portions = (d, slot, c) => { const [m, j] = portionPair(d, slot, c); return m + j; };
 // servings of a batch card needed now -> whole batches to cook, given what's in stock
 const batchesFor = (c, mult, stock) => stock >= mult - .01 ? 0 : Math.ceil((mult - stock) / c.batch.serv - 1e-9);
@@ -2263,9 +2290,9 @@ VIEWS.plan = () => {
   ${days.map((d, i) => { const p = S.plan[d] || {}, t = dayTotals(d), wknd = i > 4;
     return `<div class="card ${wknd ? 'weekend' : ''} ${d === today() ? 'is-today' : ''}"><div class="row"><h2 class="grow">${DOW(d)} <span class="muted small">${parseDay(d).getDate()}</span></h2><span class="muted small ${Math.abs(t.kcal - s.kcal) < 150 ? 'good' : ''}">${r0(t.kcal)} / ${s.kcal} kcal · P ${r0(t.p)}</span></div>
       ${PLAN_SLOTS.map(slot => { const cs = mealCards(d, slot), cooked = isCooked(d, slot), w = whoOf(d, slot), left = (p.left || {})[slot];
-        const whoTxt = `${w.includes('me') ? 'Esther' : ''}${w.length > 1 ? ' + ' : ''}${w.includes('j') ? 'Jonas' : ''}`;
+        const whoTxt = `${w.includes('me') ? '' + MN() + '' : ''}${w.length > 1 ? ' + ' : ''}${w.includes('j') ? '' + PN() + '' : ''}`;
         return `<div class="row pslot"><span class="slot w">${slot}</span>${cs.length ? `<button class="grow pcard" data-pick="${d}|${slot}">${cs.map(c => esc(c.name)).join(' + ')}<span class="muted small"> · ${left ? 'leftovers · ' : ''}${whoTxt}</span></button>${left ? (cooked ? '<span class="chip sm on">✓ Cooked</span>' : '') : `<button class="mini ${cooked ? 'on' : ''}" data-cook="${d}|${slot}">${cooked ? '✓ Cooked' : 'Cooked?'}</button>`}` : `<button class="grow pcard empty" data-pick="${d}|${slot}">${wknd ? 'Pick if you like' : '+ Choose'}</button>`}</div>`; }).join('')}
-      ${(p.extras || []).length ? `<div class="muted small">Jonas extras: ${p.extras.map(id => esc((cardById(id) || {}).name)).join(', ')}</div>` : ''}
+      ${(p.extras || []).length ? `<div class="muted small">${PN()} extras: ${p.extras.map(id => esc((cardById(id) || {}).name)).join(', ')}</div>` : ''}
     </div>`; }).join('')}`;
 };
 BIND.plan = v => {
@@ -2295,11 +2322,11 @@ function planPick(d, slot) {
   const body = dialog(`<h2>${slot} · ${fmtDay(d)}</h2>
     ${main ? `<label>Cook for</label><div class="chips">${[['Lunch', 'Lunch'], ['Dinner', 'Dinner'], ['both', 'Both']].map(([k, l]) => `<button class="chip ${cf === k ? 'on' : ''}" data-cf="${k}">${l}</button>`).join('')}</div>
     ${cf === 'both' ? '<p class="muted small">Cook once tonight: dinner plus tomorrow\'s lunch.</p>' : ''}
-    <label>For</label><div class="chips">${[['me', 'Esther'], ['j', 'Jonas'], ['both', 'Both']].map(([k, l]) => `<button class="chip ${who === k ? 'on' : ''}" data-for="${k}">${l}</button>`).join('')}</div>` : ''}
+    <label>For</label><div class="chips">${[['me', '' + MN() + ''], ['j', '' + PN() + ''], ['both', 'Both']].map(([k, l]) => `<button class="chip ${who === k ? 'on' : ''}" data-for="${k}">${l}</button>`).join('')}</div>` : ''}
     ${slot === 'Lunch' && prevDinner.length ? `<div class="chips"><button class="chip ${p.left.Lunch ? 'on' : ''}" id="leftC">Leftovers: ${prevDinner.map(c => esc(c.name)).join(' + ')}</button></div>` : ''}
     <p class="muted small">Tap one or more cards. Best matches first: what's in your pantry, then your favourites.</p>
     ${list.length ? `<ul class="list">${list.map(({ c, need }) => `<li data-pc="${c.id}" class="${p.meals[slot].includes(c.id) ? 'sel' : ''}"><div class="grow">${p.meals[slot].includes(c.id) ? '✓ ' : ''}${esc(c.name)} ${stars(c.stars)}<div class="muted small">${r0(cardTotals(c).kcal)} kcal · P ${r0(cardTotals(c).p)} · ${need.length ? 'need: ' + need.slice(0, 3).map(f => esc(sn(f))).join(', ') + (need.length > 3 ? '…' : '') : '✓ all in pantry'}</div></div></li>`).join('')}</ul>` : `<p class="muted">No ${slot.toLowerCase()} cards yet. Make one under Cards.</p>`}
-    ${slot === 'Dinner' && extras.length ? `<h3>Jonas extras & desserts</h3><div class="chips">${extras.map(x => `<button class="chip ${(p.extras || []).includes(x.id) ? 'on' : ''}" data-ex="${x.id}">${esc(x.name)}</button>`).join('')}</div>` : ''}
+    ${slot === 'Dinner' && extras.length ? `<h3>${PN()} extras & desserts</h3><div class="chips">${extras.map(x => `<button class="chip ${(p.extras || []).includes(x.id) ? 'on' : ''}" data-ex="${x.id}">${esc(x.name)}</button>`).join('')}</div>` : ''}
     ${p.meals[slot].length ? '<p><button class="del mini" id="clr">Clear this meal</button></p>' : ''}`, null);
   // "Both" keeps tomorrow's lunch as leftovers of tonight's dinner
   const syncLeft = () => { if (slot === 'Dinner' && next.left.Lunch) { next.meals.Lunch = p.meals.Dinner.slice(); next.who.Lunch = p.who.Dinner.slice(); next.cooked.Lunch = false; } };
@@ -2377,7 +2404,7 @@ function needsToList(need) {
   }
   return out;
 }
-const REG_CATS = ['Food', 'Jonas snacks', 'Drinks', 'Cat', 'Household'];
+const REG_CATS = ['Food', 'Partner snacks', 'Drinks', 'Cat', 'Household'];
 // shopping name: generic, no brand (e.g. "Yoghurt snacks"); foods sharing one are a single line/chip
 const sn = f => f.gname || f.sname || f.name; // gname: the generic pantry name (pantry-tidy.js)
 const xName = x => { const f = x.key && S.foods.find(y => (y.key || y.id) === x.key); return f ? sn(f) : x.name; };
@@ -2418,7 +2445,7 @@ VIEWS.shop = () => {
   const total = items.reduce((a, x) => a + (x.cost || 0), 0) + xTotal, missing = items.filter(x => !x.cost).length;
   const ticked = S.bought[UI.week] || {};
   return `<div class="row daybar"><button class="mini" data-wk="-7">‹</button><div class="grow center">Week of ${fmtDay(UI.week)}</div><button class="mini" data-wk="7">›</button></div>
-  <p class="muted small">${UI.week === monday(today()) ? 'The next 7 days' : 'This week'} of planned meals (your portions + Jonas's), minus what's in the pantry.</p>
+  <p class="muted small">${UI.week === monday(today()) ? 'The next 7 days' : 'This week'} of planned meals (your portions + ${PN()}'s), minus what's in the pantry.</p>
   <div class="row gap"><span class="muted small grow">🚨 Emergency shop</span><button class="mini" data-emg="0">Today</button><button class="mini" data-emg="1">Tomorrow</button></div>
   ${byShop.length ? byShop.map(([s, l]) => { const st = l.reduce((a, x) => a + (x.cost || 0), 0);
     return `<div class="card"><div class="row"><h2 class="grow">${s}</h2><span class="muted">${st ? '≈ ' + eur(st) : ''}</span></div><ul class="list">${l.map(x => `<li class="${ticked[x.f.id] ? 'done' : ''}"><input type="checkbox" data-buy="${x.f.id}" ${ticked[x.f.id] ? 'checked' : ''}><div class="grow">${esc(sn(x.f))}<div class="muted small">${x.packs ? `${x.packs} × ${x.f.packG} g` : amountText(x.f, x.g)}${x.cost ? ' · ≈ ' + eur(x.cost) : ''}</div></div></li>`).join('')}</ul></div>`; }).join('')
@@ -2460,7 +2487,7 @@ BIND.shop = v => {
   $$('[data-rs]', v).forEach(c => c.onchange = () => { const p = S.pantry[c.dataset.rs]; const f = foodById(c.dataset.rs); logStock(f.id, 'buys'); delete p.mark; p.have = true; p.qty = (p.qty || 0) + defaultQty(f); save(); toast('Back in the pantry ✓'); render(); });
   $('#myReg', v).onclick = () => dialog(`<h2>Add a regular</h2><label>Name</label><input name="n" placeholder="e.g. Oat milk"><div class="row"><div class="grow"><label>Group</label><select name="c">${REG_CATS.map(c => `<option>${c}</option>`).join('')}</select></div><div class="grow"><label>Kept in</label><select name="pl">${PLACES.map(c => `<option>${c}</option>`).join('')}</select></div></div><label>Price € (optional)</label><input name="p" inputmode="decimal"><p class="muted small">It goes in your pantry too. Untick it there when it runs out and it lands on this list.</p>`, b => {
     if (!b.n.value.trim()) return false;
-    const f = { id: uid(), key: 'my-' + uid(), kind: ['Food', 'Jonas snacks'].includes(b.c.value) ? 'food' : 'item', name: b.n.value.trim(), cat: b.c.value, place: b.pl.value, price: num(b.p.value) || 0, regular: true, shop: 'Lidl', kcal: 0, p: 0, c: 0, f: 0, fib: 0 };
+    const f = { id: uid(), key: 'my-' + uid(), kind: ['Food', 'Partner snacks'].includes(b.c.value) ? 'food' : 'item', name: b.n.value.trim(), cat: b.c.value, place: b.pl.value, price: num(b.p.value) || 0, regular: true, shop: 'Lidl', kcal: 0, p: 0, c: 0, f: 0, fib: 0 };
     S.foods.push(f); f.su = f.kind === 'item' ? 'pc' : 'g'; f.suG = 1; S.pantry[f.id] = { place: f.place, qty: f.kind === 'item' ? 1 : 500, have: true }; }, 'Add');
   const pa = $('#putAway', v);
   if (pa) pa.onclick = () => {
@@ -2618,8 +2645,8 @@ function openSettings() {
     <label>Starting comfortable meal size, g (the app learns from your taps)</label><input name="portionStart" inputmode="numeric" value="${s.portionStart}">
     <details><summary class="muted small">Comfortable size now: ${portionLimit().g} g · what it's learned from</summary><p class="muted small">Only the "over your comfortable size" note uses this. Main meals from the last 3 weeks count. PMS and period days are skipped. Too full only lowers it after 2 meals.</p>
       <ul class="list">${portionTaps().map(x => `<li><div class="grow small">${fmtDay(x.d)} · ${x.slot} · ${r0(x.g)} g</div><span class="muted small">${x.v === 'toofull' ? 'Too full' : 'Finished'}${x.skip ? ' · skipped (cycle)' : ''}</span></li>`).join('') || '<li class="muted small">No taps yet.</li>'}</ul></details>
-    <h3>Jonas portions</h3>
-    <div class="row"><div class="grow"><label>Dinner kcal</label><input name="jonasDinner" inputmode="numeric" value="${s.jonasDinner}"></div><div class="grow"><label>Lunch kcal</label><input name="jonasLunch" inputmode="numeric" value="${s.jonasLunch}"></div></div>
+    <h3>${PN()} portions</h3>
+    <div class="row"><div class="grow"><label>Dinner kcal</label><input name="partnerDinner" inputmode="numeric" value="${s.partnerDinner}"></div><div class="grow"><label>Lunch kcal</label><input name="partnerLunch" inputmode="numeric" value="${s.partnerLunch}"></div></div>
     <h3>Trainer's Sheet</h3>
     <label>Link (shared "anyone with the link"). You get a note when he changes it.</label><input name="sheetUrl" value="${esc(s.sheetUrl)}" placeholder="https://docs.google.com/spreadsheets/d/…">
     <button class="mini" id="split">Apply his macro split to my kcal now</button>
@@ -2627,7 +2654,7 @@ function openSettings() {
     <h3>Backup</h3><p class="muted small">Your data lives on this phone only. Download a backup now and then.</p>
     <div class="row wrap gap"><button class="mini" id="exp">⬇ Download backup</button><label class="btn mini">⬆ Restore<input type="file" id="imp" accept=".json,application/json" hidden></label><button class="mini" id="paste">📋 Paste data</button></div>
     <p class="muted small">Food list updated ${esc(S.dataUpdated || '—')}. Phone storage used: ${Math.round(storeSize() / 2.5e4)}% ${storeSize() > 2e6 ? '⚠️ nearly full, archive or remove some photos' : ''}</p>`, b => {
-    for (const k of ['kcal', 'p', 'c', 'f', 'fib', 'minP', 'gapH', 'portionStart', 'jonasDinner', 'jonasLunch']) s[k] = num(b[k].value) || s[k];
+    for (const k of ['kcal', 'p', 'c', 'f', 'fib', 'minP', 'gapH', 'portionStart', 'partnerDinner', 'partnerLunch']) s[k] = num(b[k].value) || s[k];
     saveModes(b, s); const dh = parseInt(b.dayStartH.value); if (dh >= 4 && dh <= 14) s.dayStartH = dh; const chh = parseInt(b.choreH.value); if (chh >= 5 && chh <= 23) s.choreH = chh;
     s.waterMl = Math.round(num(b.waterL.value) * 1000) || s.waterMl; s.glassMl = Math.round(num(b.glassL.value) * 1000) || s.glassMl || 250;
     s.water = Math.max(1, Math.ceil(s.waterMl / s.glassMl)); // taps (glasses) to reach the ml goal
@@ -2646,6 +2673,8 @@ function openSettings() {
         const cards = blocks.flatMap(d => Array.isArray(d) ? d : d.kind === 'organiser-cards' ? d.cards || [] : []);
         if (cards.length) { const r = importCards(cards); cardsToast(r); go('cards'); return; }
         const d = blocks[0];
+        const pv = blocks.filter(x => x.kind === 'organiser-private');
+        if (pv.length) { const n = pv.map(importPrivate).reduce((a, x) => a + x, 0); toast(`Names${n ? ` · ${n} prices` : ''} added ✓`); render(); return; }
         const pn = blocks.filter(x => x.kind === 'organiser-pantry');
         if (pn.length) { const r = pn.map(importPantry).reduce((a, x) => ({ n: a.n + x.n, nw: a.nw + x.nw, sh: a.sh + x.sh })); toast(`${r.n} in the pantry${r.nw ? ` · ${r.nw} new foods` : ''}${r.sh ? ` · ${r.sh} on the Shop list` : ''} ✓`); go('pantry'); return; }
         const tr = blocks.filter(x => x.kind === 'organiser-train');
@@ -2654,7 +2683,7 @@ function openSettings() {
         if (d.kind === 'organiser-goals' && d.goals) { const n = mergeGoals(d.goals); toast(n ? `${n} goals added or updated ✓` : 'Those goals are already in'); go('goals'); return; }
         if (d.kind !== 'organiser-body' || !d.body) throw 0; mergeBody(d.body); toast('Body data imported ✓'); } catch { toast('That text didn\'t work. Copy the whole block.'); return false; }
     }, 'Import'); };
-  $('#imp', body).onchange = async e => { try { const d = JSON.parse(await e.target.files[0].text()); if (d.kind === 'organiser-body' && d.body) { mergeBody(d.body); save(); closeDlg(); render(); toast('Body data imported ✓'); return; } if (d.kind === 'organiser-goals' && d.goals) { mergeGoals(d.goals); save(); closeDlg(); go('goals'); toast('Goals imported ✓'); return; } if (!d.settings || !d.foods) throw 0; S = Object.assign(blank(), d); save(); closeDlg(); render(); toast('Backup restored ✓'); } catch { toast('That isn\'t an Organiser backup'); } };
+  $('#imp', body).onchange = async e => { try { const d = JSON.parse(await e.target.files[0].text()); if (d.kind === 'organiser-body' && d.body) { mergeBody(d.body); save(); closeDlg(); render(); toast('Body data imported ✓'); return; } if (d.kind === 'organiser-goals' && d.goals) { mergeGoals(d.goals); save(); closeDlg(); go('goals'); toast('Goals imported ✓'); return; } if (!d.settings || !d.foods) throw 0; S = Object.assign(blank(), d); S.settings = Object.assign(blank().settings, S.settings); neutralNames(); save(); closeDlg(); render(); toast('Backup restored ✓'); } catch { toast('That isn\'t an Organiser backup'); } };
 }
 
 // ---------- start ----------

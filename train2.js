@@ -17,10 +17,10 @@ const PLAN_GROUPS = {
   'Lower body': ['Legs', 'Glutes', 'Legs', 'Glutes', 'Legs', 'Glutes'],
   'Core + cardio': ['Core', 'Core', 'Core', 'Core'], // + cardio machines picked at the start (pickCardio)
 };
-// ESTERA's week from 2 Dec 2026: 90 min gym mornings (8:45-10:15), set once; she can still change it in Train
+// my week from 2 Dec 2026: 90 min gym mornings (8:45-10:15), set once; she can still change it in Train
 function trainWeekV2() {
   if (S.trainWeekV2) return; const t = T();
-  [['Lower body', 'Cardio'], ['Core + cardio', 'Walk'], ['PT with James', 'Cardio'], ['Core + cardio', 'Walk'], ['Upper body', 'Cardio'], ['Full body', 'Walk'], ['Rest', 'Rest']]
+  [['Lower body', 'Cardio'], ['Core + cardio', 'Walk'], ['PT', 'Cardio'], ['Core + cardio', 'Walk'], ['Upper body', 'Cardio'], ['Full body', 'Walk'], ['Rest', 'Rest']]
     .forEach(([am, pm], i) => t.week[i] = { am, pm });
   S.trainWeekV2 = 1; save();
 }
@@ -95,7 +95,7 @@ function bindLiveEasy(v) {
   $$('[data-exup]', v).forEach(b => b.onclick = () => { const [i, w] = at(b.dataset.exup); L.items[+i].sets.forEach(s => { s.w = w; }); save(); render(); toast(`${w} kg it is 💪`); });
 }
 
-// ESTERA's exercise cards, renamed 2 Dec 2026 to what's on the gym floor at Gym+ Europa (machines first).
+// my exercise cards, renamed 2 Dec 2026 to what's on the gym floor at my gym (machines first).
 // Same ids, so past logs stay linked. w: true = the equipment changed, so the last weight is cleared.
 const EX_V2 = {
   'lowbar-squat': ['Smith machine squat', 'Legs', 4, '8-10', 'Bar on upper back, feet a little forward, sit down between heels, drive up', true],
@@ -157,12 +157,12 @@ function exercisesV2() {
   if (S.exV2) return; const t = T();
   for (const e of t.ex) { const v = EX_V2[e.id]; if (!v) continue; Object.assign(e, { name: v[0], group: v[1], sets: v[2], reps: v[3], cues: v[4] }); if (v[5] && e.last) e.last.w = ''; }
   for (const [id, name, group, sets, reps, cues] of EX_NEW) if (!t.ex.some(e => e.id === id)) t.ex.push({ id, name, group, sets, reps, cues, src: 'own' });
-  // Gemini's own sessions (Full Body A, Focus…) go: days are built from the cards above. James's PT sessions stay.
+  // Gemini's own sessions (Full Body A, Focus…) go: days are built from the cards above. PT sessions stay.
   t.sessions = t.sessions.filter(s => s.src === 'PT');
   S.exV2 = 1; save();
 }
 
-// 3 Dec 2026: core is mat + dumbbells only (ESTERA). Same ids so past logs stay linked; equipment changed = last weight cleared.
+// 3 Dec 2026: core is mat + dumbbells only (me). Same ids so past logs stay linked; equipment changed = last weight cleared.
 const CORE_V3 = {
   'weighted-crunch': ['Dumbbell crunch (mat)', 3, '12-15', 'Lie on the mat, dumbbell on your chest, curl ribs to hips, slow down', true],
   'plate-twist': ['Russian twist (dumbbell)', 3, '16', 'Sit on the mat, lean back a little, turn the dumbbell side to side', true],

@@ -1,8 +1,8 @@
 // ---------- DINNER (rebuild 2 Dec 2026) ----------
-// One food decision a day. ESTERA's own food runs on fixed rails: banana pre-workout, a buckwheat jar breakfast
+// One food decision a day. my own food runs on fixed rails: banana pre-workout, a buckwheat jar breakfast
 // (flavour of the day), lunch = her meat + greens from last night's dinner, the set snack, and a "home plate"
 // dinner she eats as soon as she's home (omelette variations, cards with home: true).
-// Jonas gets "Tonight's dinner": picked every morning from what's in, and it becomes tomorrow's lunch for both.
+// your partner gets "Tonight's dinner": picked every morning from what's in, and it becomes tomorrow's lunch for both.
 // By 18:00 she marks on time or late: late = something quick, a freezer backup (cards with backup: true)
 // or something bought on the way home.
 // S.plan[d] adds: v2 (new style day), home (her dinner card), bfast (her breakfast card), late ('on' | 'late'), buy (text)
@@ -10,7 +10,7 @@ const DINNER_V2 = '2026-12-03';
 const BUY_IDEAS = ['Pasta & meatballs', 'Mac & cheese', 'Roast chicken leg + salad', 'Pelmeni', 'Pizza'];
 const homeCards = () => S.cards.filter(c => c.home).sort((a, b) => a.name.localeCompare(b.name));
 const backupCards = () => S.cards.filter(c => c.backup).sort((a, b) => a.name.localeCompare(b.name));
-const jonasDinners = () => S.cards.filter(c => c.slot === 'Meal' && !c.home && !c.backup && c.stars !== 1);
+const partnerDinners = () => S.cards.filter(c => c.slot === 'Meal' && !c.home && !c.backup && c.stars !== 1);
 const isQuick = c => c.backup || (!c.long && (!c.prep || c.prep <= 30));
 const inStock = c => pantryShare(c) >= 0.999;
 
@@ -41,7 +41,7 @@ function useFirst() { const u = S.useFirst ||= {}; for (const k in u) if (u[k] <
 const fridgeMeats = () => S.foods.filter(f => !f.hidden && f.kind !== 'recipe' && f.p >= 12 && ['Fridge', 'Freezer'].includes(f.place) && pantryHas(f.id) && !/egg|yog|cheese|varšk|varsk|curd|ham|kumpis|milk/i.test(f.name));
 function rankDinners(d, quick) {
   const prev = mealCards(addDays(d, -1), 'Dinner')[0], pg = prev && protGroup(prev), uf = useFirst();
-  return jonasDinners().filter(c => !quick || isQuick(c)).map(c => {
+  return partnerDinners().filter(c => !quick || isQuick(c)).map(c => {
     const ings = c.items.map(i => foodById(i.foodId)).filter(Boolean), need = ings.filter(f => !pantryHas(f.id));
     const urgent = c.items.some(i => uf[i.foodId]) ? 1 : 0, used = usedBetween(c, addDays(d, -6), addDays(d, -1)) ? 1 : 0;
     return { c, need, score: urgent * 6 + pantryShare(c) * 4 + (c.stars || 3) * .5 - used * 1.5 - (pg && protGroup(c) === pg ? 1 : 0) };
@@ -79,13 +79,13 @@ function tonightLine(d) {
     <div class="muted small">${c.backup ? 'freezer backup' : 'also tomorrow\'s lunch'}${c.prep ? ` · ${c.prep} min` : ''}${need.length ? ` · need: ${need.slice(0, 3).map(f => esc(sn(f))).join(', ')}` : ''}</div>
     ${to.length && !p.cooked.Dinner ? `<div class="small">🧊 Take out of the freezer: <b>${to.map(f => esc(sn(f))).join(', ')}</b></div>` : ''}`;
 }
-// Today card: tonight's dinner for Jonas, and from 15:00 "home on time?" (red from 17:30 until marked)
+// Today card: tonight's dinner for your partner, and from 15:00 "home on time?" (red from 17:30 until marked)
 function tonightToday(d) {
   if (d !== today() || d < DINNER_V2 || onHoliday(d)) return '';
   dinnerSetup(); autoTonight(d);
   const p = dayPlan(d), h = new Date().getHours() + new Date().getMinutes() / 60, ask = !p.late && !p.cooked.Dinner && h >= 15 && h < 21, red = ask && h >= 17.5;
   return `<div class="card${red ? ' redalert' : ''}" data-goto="plan">${red ? '<div class="h">🚨 On time or late tonight? Mark it by 18:00</div>' : ''}
-    <div class="row"><div class="grow"><div class="muted small">Tonight for Jonas${p.late === 'late' ? ' · 🏃 late' : ''}</div>${tonightLine(d)}</div>
+    <div class="row"><div class="grow"><div class="muted small">Tonight for ${PN()}${p.late === 'late' ? ' · 🏃 late' : ''}</div>${tonightLine(d)}</div>
     ${p.cooked.Dinner ? '<span class="good">✓</span>' : ''}</div>
     ${ask ? '<div class="row gap"><button class="mini" data-late="on">🏠 On time</button><button class="mini" data-late="late">🏃 Late</button></div>'
       : p.cooked.Dinner ? '' : `<div class="row gap"><button class="mini ghost" data-tswap>Change</button>${tonightCard(d) ? '<button class="mini primary" data-tcook>Cooked ✓</button>' : ''}</div>`}</div>`;
@@ -101,7 +101,7 @@ function pickTonight(d, quick) {
   const uf = useFirst(), meats = fridgeMeats();
   const row = ({ c, need }) => `<li data-tpick="${c.id}"><div class="grow">${esc(c.name)} ${stars(c.stars)}<div class="muted small">${need.length ? 'need: ' + need.slice(0, 3).map(f => esc(sn(f))).join(', ') + (need.length > 3 ? '…' : '') : '✓ all in'}${c.prep ? ` · ${c.prep} min` : ''}</div></div></li>`;
   const bk = backupCards().map(c => ({ c, need: c.items.map(i => foodById(i.foodId)).filter(f => f && !pantryHas(f.id)) }));
-  const body = dialog(`<h2>${quick ? '🏃 Late tonight' : 'Tonight for Jonas'} · ${fmtDay(d)}</h2>
+  const body = dialog(`<h2>${quick ? '🏃 Late tonight' : 'Tonight for ' + PN() + ''} · ${fmtDay(d)}</h2>
     ${quick ? '' : meats.length ? `<label>Needs eating?</label><div class="chips">${meats.map(f => `<button class="chip sm ${uf[f.id] ? 'on' : ''}" data-uf="${f.id}">${esc(sn(f))}</button>`).join('')}</div>` : ''}
     ${quick && bk.length ? `<h3>🧊 Freezer backups</h3><ul class="list">${bk.filter(x => !x.need.length).map(row).join('') || '<li class="muted small">None in the freezer</li>'}</ul>` : ''}
     <h3>${quick ? 'Quick to cook' : 'Best matches'}</h3><input name="tq" placeholder="🔍 Search cards or an ingredient (mince…)" autocomplete="off" enterkeyhint="search"><ul class="list" id="tList"></ul>
@@ -125,7 +125,7 @@ function dinnerView() {
   const chips = (list, cur, attr, day) => list.map(c => `<button class="chip sm ${cur && cur.id === c.id ? 'on' : ''}" data-${attr}="${day}|${c.id}">${esc(c.name)}</button>`).join('');
   const lunch = dd => { const l = mealCards(dd, 'Lunch')[0]; return l ? `${esc(l.name)} <span class="muted small">· your meat + greens</span>` : '<span class="muted small">no leftovers: log what you eat</span>'; };
   const bk = backupCards(), have = bk.filter(inStock);
-  return `<div class="card"><div class="muted small">Tonight for Jonas · ${fmtDay(d)}</div>${tonightLine(d)}
+  return `<div class="card"><div class="muted small">Tonight for ${PN()} · ${fmtDay(d)}</div>${tonightLine(d)}
     <div class="row gap">${p.cooked && p.cooked.Dinner ? '<button class="mini" data-tcook>✓ Cooked · undo</button>' : `<button class="mini" data-tswap>Change</button><button class="mini ghost" data-late="late">🏃 Late</button>${tonightCard(d) ? '<button class="mini primary" data-tcook>Cooked ✓</button>' : ''}`}</div></div>
   <div class="card"><h2>Your day</h2>
     <label>Pre-workout</label><div class="chips">${chips(S.cards.filter(c => c.slot === 'Pre-workout'), cardById(S.settings.fixed['Pre-workout']), 'pw', d)}</div>
@@ -136,7 +136,7 @@ function dinnerView() {
   <div class="card"><h2>Tomorrow · ${fmtDay(t)}</h2>
     <label>Breakfast jar to make tonight</label><div class="chips">${chips(bf, myBreakfast(t)[0], 'bf', t)}</div>
     <div class="pslot"><span class="muted small">Lunch</span> ${lunch(t)}</div>
-    <p class="muted small">Tomorrow's dinner for Jonas is picked in the morning from what's in.</p></div>
+    <p class="muted small">Tomorrow's dinner for ${PN()} is picked in the morning from what's in.</p></div>
   <div class="card"><h2>🧊 Freezer backups <span class="muted small">${have.length} in</span></h2>
     ${bk.length ? `<ul class="list">${bk.map(c => `<li><div class="grow">${esc(c.name)}</div>${inStock(c) ? '<span class="good small">✓ in</span>' : `<button class="mini ghost" data-bkshop="${c.id}">+ Shop</button>`}</li>`).join('')}</ul>` : ''}
     <p class="muted small">Keep 2-3 in for late nights. Mark a meal card as "Freezer backup" in Cards to add one.</p></div>
