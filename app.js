@@ -36,7 +36,7 @@ function toast(msg) {
 
 // ---------- constants ----------
 const SLOTS = [
-  { id: 'Pre-workout', time: '08:00', main: false },
+  { id: 'Pre-workout', time: '08:15', main: false },
   { id: 'Breakfast', time: '10:00', main: true },
   { id: 'Lunch', time: '14:00', main: true },
   { id: 'Snack', time: '18:00', main: false },

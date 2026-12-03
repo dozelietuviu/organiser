@@ -15,6 +15,7 @@ const isQuick = c => c.backup || (!c.long && (!c.prep || c.prep <= 30));
 const inStock = c => pantryShare(c) >= 0.999;
 
 function dinnerSetup() {
+  if (!S.preShake) { const ps = S.cards.find(c => c.name === 'Protein shake (pre-gym)'); if (ps) { S.settings.fixed['Pre-workout'] = ps.id; S.preShake = 1; save(); } }
   // the old shuffled week goes: from 3 Dec days are planned one at a time (3 Dec keeps its leftover lunch)
   if (!S.planV2Clear) { for (const [d, p] of Object.entries(S.plan)) { if (d > DINNER_V2) delete S.plan[d]; else if (d === DINNER_V2 && p.meals) { delete p.meals.Dinner; delete p.meals.Breakfast; } } S.planV2Clear = 1; save(); }
   if (S.dinnerV2) return;
@@ -103,10 +104,14 @@ function pickTonight(d, quick) {
   const body = dialog(`<h2>${quick ? '🏃 Late tonight' : 'Tonight for Jonas'} · ${fmtDay(d)}</h2>
     ${quick ? '' : meats.length ? `<label>Needs eating?</label><div class="chips">${meats.map(f => `<button class="chip sm ${uf[f.id] ? 'on' : ''}" data-uf="${f.id}">${esc(sn(f))}</button>`).join('')}</div>` : ''}
     ${quick && bk.length ? `<h3>🧊 Freezer backups</h3><ul class="list">${bk.filter(x => !x.need.length).map(row).join('') || '<li class="muted small">None in the freezer</li>'}</ul>` : ''}
-    <h3>${quick ? 'Quick to cook' : 'Best matches'}</h3><ul class="list">${rankDinners(d, quick).slice(0, quick ? 5 : 8).map(row).join('') || '<li class="muted small">No cards yet</li>'}</ul>
+    <h3>${quick ? 'Quick to cook' : 'Best matches'}</h3><input name="tq" placeholder="🔍 Search cards or an ingredient (mince…)" autocomplete="off" enterkeyhint="search"><ul class="list" id="tList"></ul>
     ${quick ? `<h3>🛒 Buy on the way home</h3><div class="chips">${BUY_IDEAS.map(x => `<button class="chip sm" data-tbuy="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : '<p><button class="mini ghost" id="tLate">🏃 Late: quick, freezer or buy</button></p>'}`, null, 'Close');
   $$('[data-uf]', body).forEach(b => b.onclick = e => { e.preventDefault(); const k = b.dataset.uf; uf[k] ? delete uf[k] : uf[k] = today(); save(); closeDlg(); pickTonight(d, quick); });
-  $$('[data-tpick]', body).forEach(b => b.onclick = () => { setTonight(d, b.dataset.tpick); closeDlg(); render(); toast('Tonight: ' + cardById(b.dataset.tpick).name); });
+  const all = rankDinners(d), top = rankDinners(d, quick).slice(0, quick ? 5 : 8);
+  const bindPick = () => $$('[data-tpick]', body).forEach(b => b.onclick = () => { setTonight(d, b.dataset.tpick); closeDlg(); render(); toast('Tonight: ' + cardById(b.dataset.tpick).name); });
+  const drawList = () => { const q = body.tq.value.trim().toLowerCase(), l = q ? all.filter(x => (x.c.name + ' ' + x.c.items.map(i => (foodById(i.foodId) || {}).name || '').join(' ')).toLowerCase().includes(q)).slice(0, 25) : top;
+    $('#tList', body).innerHTML = l.map(row).join('') || `<li class="muted small">${q ? 'No card matches' : 'No cards yet'}</li>`; bindPick(); };
+  body.tq.oninput = drawList; if (typeof noEnterSubmit === 'function') noEnterSubmit(body.tq); drawList();
   $$('[data-tbuy]', body).forEach(b => b.onclick = e => { e.preventDefault(); setTonight(d, null, { buy: b.dataset.tbuy }); closeDlg(); render(); });
   const tl = $('#tLate', body); if (tl) tl.onclick = e => { e.preventDefault(); closeDlg(); pickTonight(d, true); };
 }
@@ -123,7 +128,7 @@ function dinnerView() {
   return `<div class="card"><div class="muted small">Tonight for Jonas · ${fmtDay(d)}</div>${tonightLine(d)}
     <div class="row gap">${p.cooked && p.cooked.Dinner ? '<button class="mini" data-tcook>✓ Cooked · undo</button>' : `<button class="mini" data-tswap>Change</button><button class="mini ghost" data-late="late">🏃 Late</button>${tonightCard(d) ? '<button class="mini primary" data-tcook>Cooked ✓</button>' : ''}`}</div></div>
   <div class="card"><h2>Your day</h2>
-    <div class="pslot"><span class="muted small">Pre-workout</span> ${esc((cardById(S.settings.fixed['Pre-workout']) || {}).name || 'Banana')}</div>
+    <label>Pre-workout</label><div class="chips">${chips(S.cards.filter(c => c.slot === 'Pre-workout'), cardById(S.settings.fixed['Pre-workout']), 'pw', d)}</div>
     <label>Breakfast</label><div class="chips">${chips(bf, myBreakfast(d)[0], 'bf', d)}</div>
     <div class="pslot"><span class="muted small">Lunch</span> ${lunch(d)}</div>
     <div class="pslot"><span class="muted small">Snack</span> ${esc((cardById(S.settings.fixed.Snack) || {}).name || '-')}</div>
@@ -140,6 +145,7 @@ function dinnerView() {
 function bindDinner(v) {
   bindTonight(v);
   $$('[data-bf]', v).forEach(b => b.onclick = () => { const [d, id] = b.dataset.bf.split('|'); dayPlan(d).bfast = id; save(); render(); });
+  $$('[data-pw]', v).forEach(b => b.onclick = () => { S.settings.fixed['Pre-workout'] = b.dataset.pw.split('|')[1]; save(); render(); });
   $$('[data-hp]', v).forEach(b => b.onclick = () => { const [d, id] = b.dataset.hp.split('|'); dayPlan(d).home = id; save(); render(); });
   $$('[data-bkshop]', v).forEach(b => b.onclick = () => { const c = cardById(b.dataset.bkshop); S.extras ||= [];
     for (const i of c.items) { const f = foodById(i.foodId); if (f && !S.extras.some(x => xName(x) === sn(f))) S.extras.push({ id: uid(), key: f.key || f.id, name: sn(f), qty: 1, cat: f.cat || 'Food' }); }

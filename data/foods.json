@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-02b",
+ "updated": "2026-12-03a",
  "note": "Maintained by Claude. Prices (EUR per pack, or per kg where packG is 1000) are from ESTERA's Lidl receipts (5 Oct - 10 Nov 2026). Macros are typical values; correct them from the label in the app if needed.",
  "foods": [
   {
@@ -3358,6 +3358,22 @@
      "f": 5,
      "fib": 2.5,
      "place": "Freezer"
+    }
+   ]
+  },
+  {
+   "key": "pre-shake",
+   "name": "Protein shake (pre-gym)",
+   "slot": "Pre-workout",
+   "stars": 4,
+   "note": "One scoop shaken with water on the way to the gym.",
+   "steps": [
+    "1 scoop powder + 250 ml water, shake, drink on the way."
+   ],
+   "items": [
+    {
+     "food": "Protein shake powder (check label)",
+     "g": 30
     }
    ]
   }
