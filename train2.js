@@ -161,3 +161,24 @@ function exercisesV2() {
   t.sessions = t.sessions.filter(s => s.src === 'PT');
   S.exV2 = 1; save();
 }
+
+// 3 Dec 2026: core is mat + dumbbells only (ESTERA). Same ids so past logs stay linked; equipment changed = last weight cleared.
+const CORE_V3 = {
+  'weighted-crunch': ['Dumbbell crunch (mat)', 3, '12-15', 'Lie on the mat, dumbbell on your chest, curl ribs to hips, slow down', true],
+  'plate-twist': ['Russian twist (dumbbell)', 3, '16', 'Sit on the mat, lean back a little, turn the dumbbell side to side', true],
+  'plank-pullthrough': ['Plank with dumbbell pull-through', 3, '30 s', 'High plank on the mat, drag the dumbbell under you, hips still'],
+  'v-situp': ['V-sit-ups (mat)', 3, '10-12', 'Arms and legs meet in the middle'],
+  'cable-crunch': ['Dead bug with dumbbell', 3, '10 each side', 'On your back, dumbbell held up over your chest, lower opposite arm and leg slowly, back flat', true],
+  'plank': ['Plank (mat)', 3, '30-45 s', 'Elbows under shoulders, squeeze glutes, breathe'],
+  'knee-raise': ['Reverse crunch (mat)', 3, '12', 'On your back, knees bent, roll hips off the mat, slow down', true],
+};
+const CORE_NEW = [
+  ['hollow-hold', 'Hollow hold (mat)', 3, '20-30 s', 'Lower back pressed into the mat, arms and legs long, hold'],
+  ['db-side-bend', 'Dumbbell side bend', 3, '12 each side', 'Stand tall, dumbbell in one hand, bend to the side and back up slowly'],
+];
+function coreV3() {
+  if (S.coreV3) return; const t = T();
+  for (const e of t.ex) { const v = CORE_V3[e.id]; if (!v) continue; Object.assign(e, { name: v[0], group: 'Core', sets: v[1], reps: v[2], cues: v[3] }); if (v[4] && e.last) e.last.w = ''; }
+  for (const [id, name, sets, reps, cues] of CORE_NEW) if (!t.ex.some(e => e.id === id)) t.ex.push({ id, name, group: 'Core', sets, reps, cues, src: 'own' });
+  S.coreV3 = 1; save();
+}
