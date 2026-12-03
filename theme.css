@@ -173,6 +173,11 @@ body.px .tabs button.on { color: var(--accent); }
 /* pet v3: always alive */
 .petwalk { animation: walk 2.6s steps(1) infinite; }
 .petwalk.slow { animation-duration: 4.2s !important; }
+.pm-wobble { animation: wobble 1.2s steps(4) infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes wobble { 25% { transform: rotate(-7deg); } 50% { transform: rotate(0); } 75% { transform: rotate(7deg); } }
+.spin { opacity: 0; animation: spin4 .8s steps(1) infinite; } .spin1 { animation-delay: .2s; } .spin2 { animation-delay: .4s; } .spin3 { animation-delay: .6s; }
+@keyframes spin4 { 0% { opacity: 1; } 25%, 100% { opacity: 0; } }
+.fx-tipsy { animation: vitfloat 1.4s ease-in-out infinite; }
 .pm-bob { animation: bob .8s steps(1) infinite; }
 .pm-hop { animation: hop2 .5s steps(1) infinite; }
 .pm-shake { animation: shake .25s steps(1) infinite; }

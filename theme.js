@@ -41,6 +41,11 @@ const PET = {
   proud: ['................', '.....######.....', '...##......##...', '..#..........#..', '.#...#....#...#.', '.#..#.#..#.#..#.', '.#............#.', '.#....####....#.', '.#............#.', '..#..........#..', '...##......##...', '.....######.....', '....#.#..#.#....', '................'],
   dead: ['.....######.....', '....#......#....', '.....######.....', '................', '.....######.....', '...##......##...', '..#..........#..', '..#.#.#..#.#.#..', '..#..#....#..#..', '..#.#.#..#.#.#..', '..#..........#..', '..#....##....#..', '..#..........#..', '..#.##.##.##.#..'],
 };
+// tipsy (more than 2 glasses of wine today): blank eye area, spinning spiral eyes are drawn on top, little 'w' mouth
+PET.tipsy = ['................', '.....######.....', '...##......##...', '..#..........#..', '.#............#.', '.#............#.', '.#............#.', '.#............#.', '.#.....#.#....#.', '..#...#.#.#..#..', '...##......##...', '.....######.....', '....#.#..#.#....', '................'];
+const SPIRAL = ['####', '...#', '.#.#', '.###'];
+const spinFrames = () => { const f = [SPIRAL]; for (let i = 0; i < 3; i++) { const a = f[i]; f.push([...a[0]].map((_, x) => a.map(r => r[x]).reverse().join(''))); } return f; };
+const tipsyDrinks = (d = today()) => (((S.body || {}).alcohol || {})[d]) || 0;
 const POOP = ['..#...', '.#.#..', '.####.', '######'];
 // the sprout on its head, 2 frames each so it sways. Perky when you drink enough, wilted when you don't,
 // a little flower on glow days, a closed bud while asleep, gone when dead.
@@ -59,6 +64,7 @@ const FX = {
   sleepy: [[['###', '.#.', '###'], 20, 4]],
   glow: [[['.#.', '###', '.#.'], 19, 1], [['#'], 17, 6], [['.#.', '###', '.#.'], 22, 7]],
   angry: [[['######', '.####.', '.###..', '..###.', '..##..', '...#..'], 18, 1]],
+  tipsy: [[['.#.', '#.#', '.#.'], 20, 3], [['#'], 22, 7], [['#.#', '.#.'], 1, 1]],
   proud: [[['.#.', '#.#', '.#.'], 1, -2], [['.#.', '#.#', '.#.'], 13, -2], [['#'], 15, 2], [['#'], 2, 2]],
   sick: [[['#', '.', '#'], 18, 3], [['#'], 20, 8]],
   vits: [[['.#.', '###', '.#.'], 19, 1], [['.#.', '###', '.#.'], 0, 3], [['#'], 23, 6], [['.#.', '###', '.#.'], 21, 9], [['#'], 2, 9]],
@@ -66,7 +72,7 @@ const FX = {
 // where its eyes are (row in the sprite), so it can blink
 const EYE_ROW = { ok: 5, hungry: 5, sad: 5, angry: 6, happy: 5 };
 // how it moves: walkers stroll across the screen, everyone else has their own little motion
-const MOTION = { holiday: 'walk hop', happy: 'walk hop', glow: 'walk hop', ok: 'walk', hungry: 'walk', thirsty: 'walk slow', angry: 'walk shake', sad: 'sink', sleepy: 'breathe', asleep: 'breathe', sick: 'shiver', vits: 'shiver', proud: 'walk hop', dead: 'float' };
+const MOTION = { tipsy: 'walk wobble slow', holiday: 'walk hop', happy: 'walk hop', glow: 'walk hop', ok: 'walk', hungry: 'walk', thirsty: 'walk slow', angry: 'walk shake', sad: 'sink', sleepy: 'breathe', asleep: 'breathe', sick: 'shiver', vits: 'shiver', proud: 'walk hop', dead: 'float' };
 // holiday: little flowers on the ground [x, petal colour]
 const HOL_FLOWERS = [[0, '#ff6fae'], [21, '#ff9f43'], [23.5, '#b388ff']];
 // thought bubbles (thirsty: a water drop, hungry: a drumstick) and the no-drinking sign around meals
@@ -91,6 +97,7 @@ function petLcd(mood, poops, leaf) {
     <g class="${walk}"><g class="pm-${mot.filter(m => m !== 'walk' && m !== 'slow').join(' pm-') || 'bob'}">
       <path fill="${ink}" d="${path(sprite, 1, 4)}"/>
       ${eyes ? `<path class="blink" fill="${lcd}" d="${eyes}"/>` : ''}
+      ${mood === 'tipsy' ? spinFrames().map((f, i) => `<path class="spin spin${i}" fill="${ink}" d="${path(f, 4, 8)}${path(f.map(r => [...r].reverse().join('')), 10, 8)}"/>`).join('') + `<path fill="#ff8fb8" d="${path(['##'], 3, 12)}${path(['##'], 13, 12)}"/>` : ''}
       ${fx && mood === 'angry' ? `<path class="fx fx-angry" fill="${ink}" d="${fx}"/>` : ''}
       ${sp ? `<path class="sway1" fill="${leafc}" d="${path(sp[0], 4, -1)}"/><path class="sway2" fill="${leafc}" d="${path(sp[1], 4, -1)}"/>` : ''}
     </g></g>
@@ -113,6 +120,7 @@ const PET_SAY = {
   proud: ['trained today. strong.', 'look at these muscles (^-^)', 'warrior mode ✓', 'we moved. we\'re proud.'],
   dead: ['💀 you let me die. i respawn tomorrow.', 'R.I.P. me. eat, drink, sleep, then revive me.', 'ghost mode. this is on you.', 'i\'m haunting you until you drink water'],
   asleep: ['zzz…', 'shh. sleeping.', 'see you in the morning'],
+  tipsy: ['hic! ♥', 'the room is spinning (@_@)', 'i love you. i love EVERYONE.', 'water, then bed?', 'one more? no. water.'],
   glow: ['main character energy ✨', 'glowing. obviously.', 'siren mode on', 'we look GOOD today'],
   angry: ['storm warning ⚡', 'do not perturb', 'snacks. distance. now.', 'everyone is annoying today'],
   goal: ['your goals are crying. so am i.', 'recommit or i stay dramatic', 'deadline is coming. i can smell it.'],
@@ -155,6 +163,7 @@ function petMood(bars) {
   if (onHoliday()) return [dayStarted() ? 'holiday' : 'asleep', dayStarted() ? pick('holiday') : pick('asleep'), 0, true, 'You\'re on holiday, so I am too. No chores, no guilt.'];
   if (!dayStarted()) return r('asleep', 0, 'I\'m asleep until you tap I\'m up.');                                  // after Good night, until I'm up
   if ((h >= 18 && score < .3) || (h >= 21 && score < .38)) return r('dead', 0, `I died because today went badly overall (${Math.round(score * 10)}/10 across the bars) and it's evening. I come back tomorrow.`);
+  if (tipsyDrinks(d) > 2) return r('tipsy', 0, `I'm tipsy: ${tipsyDrinks(d)} glasses of wine today. A big glass of water before bed?`);
   if (vitsMissed()) return r('vits', 0, 'I\'m X.x because a vitamin slot is more than an hour late. Tick them in Body.');                                     // X.x with floating + : vitamins not taken
   if (h >= 13 && score < .42) return r('sick', 0, `I'm sick because most of the bars are low (${Math.round(score * 10)}/10 on average).`);
   if (goalsInTrouble() && h >= 10) return r('sad', pick('goal'), `I'm sad because ${goalsInTrouble()} goal${goalsInTrouble() > 1 ? 's are' : ' is'} falling behind. Log it in Goals.`);
