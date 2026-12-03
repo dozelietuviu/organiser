@@ -13,6 +13,8 @@ const backupCards = () => S.cards.filter(c => c.backup).sort((a, b) => a.name.lo
 const partnerDinners = () => S.cards.filter(c => c.slot === 'Meal' && !c.home && !c.backup && c.stars !== 1);
 const isQuick = c => c.backup || (!c.long && (!c.prep || c.prep <= 30));
 const inStock = c => pantryShare(c) >= 0.999;
+// a freezer backup counts as "in" when its main item (the first one, e.g. the nuggets) is in; sides show as "need"
+const bkIn = c => { const f = c.items[0] && foodById(c.items[0].foodId); return !!f && pantryHas(f.id); };
 
 function dinnerSetup() {
   if (!S.preShake) { const ps = S.cards.find(c => c.name === 'Protein shake (pre-gym)'); if (ps) { S.settings.fixed['Pre-workout'] = ps.id; S.preShake = 1; save(); } }
@@ -103,11 +105,11 @@ function pickTonight(d, quick) {
   const bk = backupCards().map(c => ({ c, need: c.items.map(i => foodById(i.foodId)).filter(f => f && !pantryHas(f.id)) }));
   const body = dialog(`<h2>${quick ? '🏃 Late tonight' : 'Tonight for ' + PN() + ''} · ${fmtDay(d)}</h2>
     ${quick ? '' : meats.length ? `<label>Needs eating?</label><div class="chips">${meats.map(f => `<button class="chip sm ${uf[f.id] ? 'on' : ''}" data-uf="${f.id}">${esc(sn(f))}</button>`).join('')}</div>` : ''}
-    ${quick && bk.length ? `<h3>🧊 Freezer backups</h3><ul class="list">${bk.filter(x => !x.need.length).map(row).join('') || '<li class="muted small">None in the freezer</li>'}</ul>` : ''}
+    ${quick && bk.length ? `<h3>🧊 Freezer backups</h3><ul class="list">${bk.filter(x => bkIn(x.c)).map(row).join('') || '<li class="muted small">None in the freezer</li>'}</ul>` : ''}
     <h3>${quick ? 'Quick to cook' : 'Best matches'}</h3><input name="tq" placeholder="🔍 Search cards or an ingredient (mince…)" autocomplete="off" enterkeyhint="search"><ul class="list" id="tList"></ul>
     ${quick ? `<h3>🛒 Buy on the way home</h3><div class="chips">${BUY_IDEAS.map(x => `<button class="chip sm" data-tbuy="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : '<p><button class="mini ghost" id="tLate">🏃 Late: quick, freezer or buy</button></p>'}`, null, 'Close');
   $$('[data-uf]', body).forEach(b => b.onclick = e => { e.preventDefault(); const k = b.dataset.uf; uf[k] ? delete uf[k] : uf[k] = today(); save(); closeDlg(); pickTonight(d, quick); });
-  const all = rankDinners(d), top = rankDinners(d, quick).slice(0, quick ? 5 : 8);
+  const all = [...rankDinners(d), ...bk], top = rankDinners(d, quick).slice(0, quick ? 5 : 8);
   const bindPick = () => $$('[data-tpick]', body).forEach(b => b.onclick = () => { setTonight(d, b.dataset.tpick); closeDlg(); render(); toast('Tonight: ' + cardById(b.dataset.tpick).name); });
   const drawList = () => { const q = body.tq.value.trim().toLowerCase(), l = q ? all.filter(x => (x.c.name + ' ' + x.c.items.map(i => (foodById(i.foodId) || {}).name || '').join(' ')).toLowerCase().includes(q)).slice(0, 25) : top;
     $('#tList', body).innerHTML = l.map(row).join('') || `<li class="muted small">${q ? 'No card matches' : 'No cards yet'}</li>`; bindPick(); };
@@ -124,7 +126,7 @@ function dinnerView() {
   const bf = S.cards.filter(c => c.slot === 'Breakfast').sort((a, b) => (b.stars || 0) - (a.stars || 0));
   const chips = (list, cur, attr, day) => list.map(c => `<button class="chip sm ${cur && cur.id === c.id ? 'on' : ''}" data-${attr}="${day}|${c.id}">${esc(c.name)}</button>`).join('');
   const lunch = dd => { const l = mealCards(dd, 'Lunch')[0]; return l ? `${esc(l.name)} <span class="muted small">· your meat + greens</span>` : '<span class="muted small">no leftovers: log what you eat</span>'; };
-  const bk = backupCards(), have = bk.filter(inStock);
+  const bk = backupCards(), have = bk.filter(bkIn);
   return `<div class="card"><div class="muted small">Tonight for ${PN()} · ${fmtDay(d)}</div>${tonightLine(d)}
     <div class="row gap">${p.cooked && p.cooked.Dinner ? '<button class="mini" data-tcook>✓ Cooked · undo</button>' : `<button class="mini" data-tswap>Change</button><button class="mini ghost" data-late="late">🏃 Late</button>${tonightCard(d) ? '<button class="mini primary" data-tcook>Cooked ✓</button>' : ''}`}</div></div>
   <div class="card"><h2>Your day</h2>
@@ -138,7 +140,7 @@ function dinnerView() {
     <div class="pslot"><span class="muted small">Lunch</span> ${lunch(t)}</div>
     <p class="muted small">Tomorrow's dinner for ${PN()} is picked in the morning from what's in.</p></div>
   <div class="card"><h2>🧊 Freezer backups <span class="muted small">${have.length} in</span></h2>
-    ${bk.length ? `<ul class="list">${bk.map(c => `<li><div class="grow">${esc(c.name)}</div>${inStock(c) ? '<span class="good small">✓ in</span>' : `<button class="mini ghost" data-bkshop="${c.id}">+ Shop</button>`}</li>`).join('')}</ul>` : ''}
+    ${bk.length ? `<ul class="list">${bk.map(c => `<li><div class="grow">${esc(c.name)}</div>${bkIn(c) ? '<span class="good small">✓ in</span>' : `<button class="mini ghost" data-bkshop="${c.id}">+ Shop</button>`}</li>`).join('')}</ul>` : ''}
     <p class="muted small">Keep 2-3 in for late nights. Mark a meal card as "Freezer backup" in Cards to add one.</p></div>
   <div class="row gap"><button class="grow" id="canMake">What can I make now?</button></div>`;
 }
