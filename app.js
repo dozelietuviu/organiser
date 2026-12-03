@@ -747,7 +747,7 @@ function tickPlan(d, x) {
 function startSession(plan) {
   if (plan === 'Cardio') return pickCardio();
   const t = T(), list = planExercises(plan), isPT = t.sessions.some(s => s.name === plan);
-  const go = ids => { t.live = { name: plan, date: UI.day, items: ids.map(id => { const e = exById(id); return { ex: id, sets: Array.from({ length: e.sets || 3 }, () => ({ w: e.last ? e.last.w : '', r: e.last ? e.last.r : String(e.reps).replace(/\D.*$/, ''), done: false })) }; }) }; save(); render(); scrollTo(0, 0); };
+  const go = ids => { t.live = { name: plan, date: UI.day, items: ids.map(id => { const e = exById(id); return { ex: id, sets: Array.from({ length: e.sets || 3 }, () => ({ w: e.last ? e.last.w : '', r: e.last ? e.last.r : String(e.reps).replace(/\D.*$/, ''), done: false })) }; }) }; save(); render(); scrollTo(0, 0); if (plan === 'Core + cardio') setTimeout(() => pickCardio(true), 60); }; // core exercises + the cardio machine picker in one session
   if (isPT) return go(list.map(e => e.id));
   if (!list.length) { toast('No cards for that yet. Add one under Exercise cards.'); return; }
   // short session: one exercise per muscle group, longest-rested first (train2.js)

@@ -15,7 +15,7 @@ const PLAN_GROUPS = {
   'Full body': ['Legs', 'Pull', 'Push', 'Glutes', 'Shoulders', 'Core'],
   'Upper body': ['Pull', 'Push', 'Pull', 'Shoulders', 'Push', 'Arms'],
   'Lower body': ['Legs', 'Glutes', 'Legs', 'Glutes', 'Legs', 'Glutes'],
-  'Core + cardio': ['Core', 'Core', 'Core', 'Core', 'Cardio'],
+  'Core + cardio': ['Core', 'Core', 'Core', 'Core'], // + cardio machines picked at the start (pickCardio)
 };
 // ESTERA's week from 2 Dec 2026: 90 min gym mornings (8:45-10:15), set once; she can still change it in Train
 function trainWeekV2() {
