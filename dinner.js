@@ -5,7 +5,7 @@
 // your partner gets "Tonight's dinner": picked every morning from what's in, and it becomes tomorrow's lunch for both.
 // By 18:00 she marks on time or late: late = something quick, a freezer backup (cards with backup: true)
 // or something bought on the way home.
-// S.plan[d] adds: v2 (new style day), home (her dinner card), bfast (her breakfast card), late ('on' | 'late'), buy (text)
+// S.plan[d] adds: v2 (new style day), home (her dinner card), bfast (her breakfast card), late ('on' | 'late'), buy (text), out ('take' | 'eat': take-out or eating out, nothing to cook)
 const DINNER_V2 = '2026-12-03';
 const BUY_IDEAS = ['Pasta & meatballs', 'Mac & cheese', 'Roast chicken leg + salad', 'Pelmeni', 'Pizza'];
 const homeCards = () => S.cards.filter(c => c.home).sort((a, b) => a.name.localeCompare(b.name));
@@ -51,7 +51,7 @@ function rankDinners(d, quick) {
 }
 function setTonight(d, id, extra = {}) {
   const p = dayPlan(d), n = dayPlan(addDays(d, 1)), c = cardById(id);
-  p.v2 = 1; p.meals.Dinner = c ? [c.id] : []; p.who.Dinner = ['j']; p.cooked.Dinner = false; delete p.buy; Object.assign(p, extra);
+  p.v2 = 1; p.meals.Dinner = c ? [c.id] : []; p.who.Dinner = ['j']; p.cooked.Dinner = false; delete p.buy; delete p.out; Object.assign(p, extra);
   if (c && !c.backup) { n.meals.Lunch = [c.id]; n.left.Lunch = true; n.who.Lunch = ['me', 'j']; n.cooked.Lunch = false; }
   else if (n.left.Lunch) { n.meals.Lunch = []; n.left.Lunch = false; }
   save();
@@ -72,8 +72,10 @@ function cookTonight(d) {
 }
 // meat that has to come out of the freezer this morning
 const takeOut = c => c ? c.items.map(i => foodById(i.foodId)).filter(f => f && f.place === 'Freezer' && f.p >= 10 && !c.backup) : [];
+const OUT = { take: '🥡 Take-out', eat: '🍽️ Eating out' };
 function tonightLine(d) {
   const p = dayPlan(d), c = tonightCard(d);
+  if (p.out) return `<div class="h">${OUT[p.out]}</div><div class="muted small">nothing to cook · no leftovers for tomorrow's lunch</div>`;
   if (p.buy) return `<div class="h">🛒 ${esc(p.buy)}</div><div class="muted small">buy on the way home</div>`;
   if (!c) return '<div class="h">Nothing picked</div>';
   const to = takeOut(c), need = c.items.map(i => foodById(i.foodId)).filter(f => f && !pantryHas(f.id));
@@ -85,7 +87,7 @@ function tonightLine(d) {
 function tonightToday(d) {
   if (d !== today() || d < DINNER_V2 || onHoliday(d)) return '';
   dinnerSetup(); autoTonight(d);
-  const p = dayPlan(d), h = new Date().getHours() + new Date().getMinutes() / 60, ask = !p.late && !p.cooked.Dinner && h >= 15 && h < 21, red = ask && h >= 17.5;
+  const p = dayPlan(d), h = new Date().getHours() + new Date().getMinutes() / 60, ask = !p.late && !p.out && !p.cooked.Dinner && h >= 15 && h < 21, red = ask && h >= 17.5;
   return `<div class="card${red ? ' redalert' : ''}" data-goto="plan">${red ? '<div class="h">🚨 On time or late tonight? Mark it by 18:00</div>' : ''}
     <div class="row"><div class="grow"><div class="muted small">Tonight for ${PN()}${p.late === 'late' ? ' · 🏃 late' : ''}</div>${tonightLine(d)}</div>
     ${p.cooked.Dinner ? '<span class="good">✓</span>' : ''}</div>
@@ -104,6 +106,7 @@ function pickTonight(d, quick) {
   const row = ({ c, need }) => `<li data-tpick="${c.id}"><div class="grow">${esc(c.name)} ${stars(c.stars)}<div class="muted small">${need.length ? 'need: ' + need.slice(0, 3).map(f => esc(sn(f))).join(', ') + (need.length > 3 ? '…' : '') : '✓ all in'}${c.prep ? ` · ${c.prep} min` : ''}</div></div></li>`;
   const bk = backupCards().map(c => ({ c, need: c.items.map(i => foodById(i.foodId)).filter(f => f && !pantryHas(f.id)) }));
   const body = dialog(`<h2>${quick ? '🏃 Late tonight' : 'Tonight for ' + PN() + ''} · ${fmtDay(d)}</h2>
+    <div class="row gap">${Object.entries(OUT).map(([k, l]) => `<button class="mini ${(S.plan[d] || {}).out === k ? 'primary' : 'ghost'}" data-tout="${k}">${l}</button>`).join('')}</div>
     ${quick ? '' : meats.length ? `<label>Needs eating?</label><div class="chips">${meats.map(f => `<button class="chip sm ${uf[f.id] ? 'on' : ''}" data-uf="${f.id}">${esc(sn(f))}</button>`).join('')}</div>` : ''}
     ${quick && bk.length ? `<h3>🧊 Freezer backups</h3><ul class="list">${bk.filter(x => bkIn(x.c)).map(row).join('') || '<li class="muted small">None in the freezer</li>'}</ul>` : ''}
     <h3>${quick ? 'Quick to cook' : 'Best matches'}</h3><input name="tq" placeholder="🔍 Search cards or an ingredient (mince…)" autocomplete="off" enterkeyhint="search"><ul class="list" id="tList"></ul>
@@ -114,6 +117,7 @@ function pickTonight(d, quick) {
   const drawList = () => { const q = body.tq.value.trim().toLowerCase(), l = q ? all.filter(x => (x.c.name + ' ' + x.c.items.map(i => (foodById(i.foodId) || {}).name || '').join(' ')).toLowerCase().includes(q)).slice(0, 25) : top;
     $('#tList', body).innerHTML = l.map(row).join('') || `<li class="muted small">${q ? 'No card matches' : 'No cards yet'}</li>`; bindPick(); };
   body.tq.oninput = drawList; if (typeof noEnterSubmit === 'function') noEnterSubmit(body.tq); drawList();
+  $$('[data-tout]', body).forEach(b => b.onclick = e => { e.preventDefault(); setTonight(d, null, { out: b.dataset.tout }); closeDlg(); render(); toast('Tonight: ' + OUT[b.dataset.tout]); });
   $$('[data-tbuy]', body).forEach(b => b.onclick = e => { e.preventDefault(); setTonight(d, null, { buy: b.dataset.tbuy }); closeDlg(); render(); });
   const tl = $('#tLate', body); if (tl) tl.onclick = e => { e.preventDefault(); closeDlg(); pickTonight(d, true); };
 }
