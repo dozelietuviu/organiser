@@ -187,9 +187,13 @@ function choresToday(d) {
 function choresView() {
   const t = today(), all = live(), due = dueNow(), fz = freezerChore(), pj = prepJobs(), pl = typeof plantsDue === 'function' ? plantsDue() : [], soon = all.filter(c => c.due > t && c.due <= addDays(t, 7)).sort((a, b) => a.due.localeCompare(b.due)),
     later = all.filter(c => c.due > addDays(t, 7)).sort((a, b) => a.due.localeCompare(b.due)), off = CH().list.filter(c => c.off);
+  // laundry: loads to hang, and loads on the rack that are dry by tonight
+  const eod = new Date(); eod.setHours(23, 59, 0, 0);
+  const la = typeof activeLoads === 'function' ? activeLoads().filter(l => !l.hung || dryAt(l) <= +eod) : [];
   const mini = c => `<li data-ch="${c.id}"><div class="grow">${esc(c.name)}<div class="muted small">${esc(c.area)} · ${gapTxt(gapOf(c))}</div></div><span class="muted small">${dueTxt2(c.due)}</span><span>›</span></li>`;
   return `<div class="card"><div class="row"><h2 class="grow">Due now</h2><button class="mini" id="chAdd">+ Chore</button></div>
-    ${due.length || fz || pj.length || pl.length ? `<ul class="list">${pj.map(prepRow).join('')}${fz ? freezerRow(fz) : ''}${pl.map(plantRow).join('')}${due.map(c => choreRow(c)).join('')}</ul>` : '<p class="muted small">Nothing due. Enjoy it ✨</p>'}</div>
+    ${la.length ? `<div class="lastage">${la.map(loadCard).join('')}</div>` : ''}
+    ${due.length || fz || pj.length || pl.length ? `<ul class="list">${pj.map(prepRow).join('')}${fz ? freezerRow(fz) : ''}${pl.map(plantRow).join('')}${due.map(c => choreRow(c)).join('')}</ul>` : la.length ? '' : '<p class="muted small">Nothing due. Enjoy it ✨</p>'}</div>
   ${soon.length ? `<div class="card"><h2>Next 7 days</h2><ul class="list">${soon.map(mini).join('')}</ul></div>` : ''}
   ${later.length ? `<div class="card"><details><summary><b>Later</b> <span class="muted small">${later.length}</span></summary><ul class="list">${later.map(mini).join('')}</ul></details></div>` : ''}
   ${off.length ? `<div class="card"><details><summary class="muted">Paused <span class="small">${off.length}</span></summary><ul class="list">${off.map(c => `<li data-ch="${c.id}"><div class="grow muted">${esc(c.name)}</div><span>›</span></li>`).join('')}</ul></details></div>` : ''}
@@ -206,7 +210,7 @@ function bindChores(v) {
     (S.prepLog ||= []).push({ d: today(), [fp ? 'food' : 'card']: cid, due: pd }); if (S.prepLog.length > 200) S.prepLog = S.prepLog.slice(-200); save(); render(); toast('Prepped ✓ Future you says thanks'); });
   const fz = $('[data-fzout]', v); if (fz) fz.onclick = () => { (S.day[today()] ||= {}).fzOut = 1; save(); render(); toast('Thawing ✓'); };
 }
-function bindChoresPage(v) { $('#chAdd', v).onclick = () => choreEdit({}); }
+function bindChoresPage(v) { $('#chAdd', v).onclick = () => choreEdit({}); if (typeof bindLaundry === 'function') bindLaundry(v); }
 // Body › Beauty: body care chores
 function bodyCareCard() {
   const t = today(), due = bodyDue(), soon = bodyLive().filter(c => c.due > t).sort((a, b) => a.due.localeCompare(b.due));
