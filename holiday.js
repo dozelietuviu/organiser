@@ -62,7 +62,7 @@ function holidayCard(d) {
     <p class="muted small">${h && h.to ? `Back ${fmtDay(addDays(h.to, 1))}` : 'Back whenever you are'} · chores, prep and food counting are resting.</p>
     <div class="row"><button class="primary" id="holAte">🍽 Ate</button><span class="grow muted small">${ate ? `${ate}× today` : 'Tap whenever you eat, no weighing'}</span>${ate ? '<button class="mini ghost" id="holAteUndo">Undo</button>' : ''}</div>
     ${gapNote}${grazeNote}
-    ${vits.length ? `<div class="chips vitrow"><span class="muted small">💊</span>${vits.map(it => `<button class="chip sm ${vt[it.id] ? 'on' : ''}" data-vit="${it.id}">${vt[it.id] ? '✓ ' : ''}${esc(it.name)}</button>`).join('')}</div>` : ''}</div>`;
+    ${vits.length ? `<div class="chips vitrow"><span class="muted small">💊</span>${vits.map(it => `<button class="chip sm ${vitCls(vt[it.id])}" data-vit="${it.id}">${vitMark(vt[it.id])}${esc(it.name)}</button>`).join('')}</div>` : ''}</div>`;
 }
 function bindHoliday(v) {
   const d = UI.day, q = s => $(s, v);
@@ -70,7 +70,7 @@ function bindHoliday(v) {
   if (q('#holHome')) q('#holHome').onclick = () => { holidayEnd(today()); render(); toast('Welcome home 🏠'); };
   if (q('#holAte')) q('#holAte').onclick = () => { (S.log[d] ||= []).push({ id: uid(), at: d === today() ? Date.now() : parseDay(d).getTime() + 12 * 36e5, slot: UNPL, name: HOL_ATE, g: 0, kcal: 0, p: 0, c: 0, f: 0, fib: 0, hol: 1 }); save(); render(); };
   if (q('#holAteUndo')) q('#holAteUndo').onclick = () => { const L = S.log[d] || [], i = L.map(e => e.name).lastIndexOf(HOL_ATE); if (i >= 0) L.splice(i, 1); save(); render(); };
-  $$('.holiday [data-vit]', v).forEach(x => x.onclick = () => { const t = B().vit[d] ||= {}; t[x.dataset.vit] = !t[x.dataset.vit]; save(); render(); });
+  $$('.holiday [data-vit]', v).forEach(x => x.onclick = () => vitTap(d, x.dataset.vit));
 }
 // the cat card while she's at the hotel / with the sitter
 function catHotelCard(d) {

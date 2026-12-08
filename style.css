@@ -335,3 +335,6 @@ dialog { margin: 8px auto auto; max-height: calc(100dvh - 16px); }
 .card.redalert > .h { color: #ff6b57; margin-bottom: 6px; }
 @media (prefers-reduced-motion: reduce) { .card.redalert { animation: none; } }
 [data-goto] { cursor: pointer; }
+
+/* vitamins skipped (forgot them) */
+.chip.skip { opacity: .6; text-decoration: line-through; border-style: dashed; }

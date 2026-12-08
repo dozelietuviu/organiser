@@ -560,11 +560,18 @@ function habitEdit(k) {
 }
 // vitamins shown inside the Log meal boxes (same ticks as the Body tab)
 const VIT_MEAL = { wake: 'Pre-workout', bfast: 'Breakfast', lunch: 'Lunch', eve: 'Dinner', bed: 'Dinner' };
+// vitamin ticks: tap = taken ✓, tap again = skipped ⏭ (forgot them / didn't take), tap again = clear
+const vitCls = v => v === 'skip' ? 'skip' : v ? 'on' : '', vitMark = v => v === 'skip' ? '⏭ ' : v ? '✓ ' : '';
+function vitTap(d, id) { const t = B().vit[d] ||= {}; if (!t[id]) t[id] = true; else if (t[id] === true) t[id] = 'skip'; else delete t[id]; save(); render(); }
+// "⏭ Skipped" button: everything due in the row that isn't ticked becomes skipped
+function vitSkipAll(d, ids) { const t = B().vit[d] ||= {}; let n = 0; for (const id of ids) if (!t[id]) { t[id] = 'skip'; n++; } save(); render(); if (n) toast(`⏭ ${n} skipped. Bring them tomorrow 💊`); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-vskip]'); if (!b) return; e.preventDefault(); const [d, ids] = b.dataset.vskip.split('|'); vitSkipAll(d, ids.split(',')); });
+const vitSkipBtn = (d, ids) => { const t = B().vit[d] || {}; return ids.some(id => !t[id]) ? `<button class="chip sm ghost" data-vskip="${d}|${ids.join(',')}">⏭ Skipped</button>` : ''; };
 function vitChipsFor(d, slot) {
   if (!S.body) return '';
   const vt = B().vit[d] || {}, its = B().vitSlots.filter(sl => (sl.meal || VIT_MEAL[sl.id]) === slot).flatMap(sl => sl.items.filter(it => vitDue(it, d)).map(it => ({ it, bed: sl.id === 'bed' })));
   if (!its.length) return '';
-  return `<div class="chips vitrow"><span class="muted small">💊</span>${its.map(({ it, bed }) => `<button class="chip sm ${vt[it.id] ? 'on' : ''}" data-vit="${it.id}">${vt[it.id] ? '✓ ' : ''}${esc(it.name)}${bed ? ' <span class="muted">· bed</span>' : ''}</button>`).join('')}</div>`;
+  return `<div class="chips vitrow"><span class="muted small">💊</span>${its.map(({ it, bed }) => `<button class="chip sm ${vitCls(vt[it.id])}" data-vit="${it.id}">${vitMark(vt[it.id])}${esc(it.name)}${bed ? ' <span class="muted">· bed</span>' : ''}</button>`).join('')}${vitSkipBtn(d, its.map(x => x.it.id))}</div>`;
 }
 VIEWS.body = () => {
   const b = B(), d = UI.day, w = b.weights[d], m = b.meas[d] || {}, ci = cycleInfo(d), s = b.sym[d] || {}, st = b.start || {};
@@ -594,7 +601,7 @@ VIEWS.body = () => {
   </div>
   <div class="card"><div class="row"><h2 class="grow">Vitamins</h2><button class="mini ghost" id="vEdit">Edit list</button></div>
     ${b.vitSlots.map(sl => { const its = sl.items.filter(it => vitDue(it, d)); if (!its.length) return '';
-      return `<div class="vslot"><span class="slot">${esc(sl.title)}</span> <span class="muted small">${esc(sl.time || '')}</span><div class="chips">${its.map(it => `<button class="chip sm ${vt[it.id] ? 'on' : ''}" data-vit="${it.id}" title="${esc(it.hint || '')}">${vt[it.id] ? '✓ ' : ''}${esc(it.name)}</button>`).join('')}</div></div>`; }).join('') || '<p class="muted small">No vitamins yet. Tap Edit list.</p>'}
+      return `<div class="vslot"><span class="slot">${esc(sl.title)}</span> <span class="muted small">${esc(sl.time || '')}</span><div class="chips">${its.map(it => `<button class="chip sm ${vitCls(vt[it.id])}" data-vit="${it.id}" title="${esc(it.hint || '')}">${vitMark(vt[it.id])}${esc(it.name)}</button>`).join('')}${vitSkipBtn(d, its.map(it => it.id))}</div></div>`; }).join('') || '<p class="muted small">No vitamins yet. Tap Edit list.</p>'}
     ${b.vitSlots.some(sl => sl.items.some(it => !vitDue(it, d))) ? `<p class="muted small">Not today: ${b.vitSlots.flatMap(sl => sl.items.filter(it => !vitDue(it, d)).map(it => esc(it.name))).join(', ')}.</p>` : ''}
   </div>
   <div class="card"><div class="row"><h2 class="grow">Habits</h2><span class="muted small">tap a name to change or pause</span></div>
@@ -615,7 +622,7 @@ BIND.body = v => {
   };
   $$('[data-dis]', v).forEach(x => x.onclick = () => { const s = b.sym[d] ||= {}; s.dis = s.dis === x.dataset.dis ? undefined : x.dataset.dis; save(); render(); });
   $$('[data-mood]', v).forEach(x => x.onclick = () => { const s = b.sym[d] ||= {}; s.mood = moodOf(s) === x.dataset.mood ? '' : x.dataset.mood; save(); render(); });
-  $$('[data-vit]', v).forEach(x => x.onclick = () => { const t = b.vit[d] ||= {}; t[x.dataset.vit] = !t[x.dataset.vit]; save(); render(); });
+  $$('[data-vit]', v).forEach(x => x.onclick = () => vitTap(d, x.dataset.vit));
   $('#vEdit', v).onclick = vitEdit;
   bindHabits(v, d);
 };
@@ -1617,7 +1624,7 @@ BIND.log = v => {
   $$('[data-add]', v).forEach(b => b.onclick = () => pickForSlot(b.dataset.add));
   $('#unplAdd', v).onclick = () => quickUnpl(); $('#gdOpen', v).onclick = () => girlsDinner(); bindSizeChips(v);
   $$('[data-uedit]', v).forEach(x => x.onclick = () => { const e = (S.log[UI.day] || []).find(y => y.id === x.dataset.uedit); if (e) unplDialog(e); });
-  $$('[data-vit]', v).forEach(x => x.onclick = () => { const t = B().vit[UI.day] ||= {}; t[x.dataset.vit] = !t[x.dataset.vit]; save(); render(); });
+  $$('[data-vit]', v).forEach(x => x.onclick = () => vitTap(UI.day, x.dataset.vit));
   $$('[data-skip]', v).forEach(b => b.onclick = () => skipDialog(b.dataset.skip));
   $$('[data-at]', v).forEach(b => b.onclick = () => {
     const e = (S.log[UI.day] || []).find(x => x.id === b.dataset.at); if (!e) return;
