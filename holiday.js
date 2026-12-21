@@ -2,7 +2,8 @@
    S.holiday = { from, to, cat: 'hotel' | 'home' }   (to = last day away, '' = not sure yet)
    S.holidays = [{ from, to }] past holidays, so reports and learning skip those days.
    While away:
-   - Household chores and prep jobs rest. On the way home every household chore's clock moves on by the
+   - Household chores and prep jobs rest. On the way home every household chore's clock (and body care you
+     didn't tap while away) moves on by the
      days you were away (a flat nobody lives in doesn't get dirty). Plants and Admin (rent, bills) keep
      their real dates. Body care, beauty, sleep, water and vitamins carry on as normal.
    - Food logging is just "🍽 Ate" (no weighing): it counts how often you ate, and gives two simple notes:
@@ -25,8 +26,12 @@ function holidayEnd(back) {
   const h = S.holiday; if (!h) return;
   const to = addDays(back, -1), n = Math.max(0, daysBetween(h.from, back));
   if (to >= h.from) (S.holidays ||= []).push({ from: h.from, to });
+  let bi = 0;
   if (n) for (const c of CH().list) {
-    if (c.off || isBody(c) || c.area === 'Plants' || c.area === 'Admin') continue;
+    if (c.off || c.area === 'Plants' || c.area === 'Admin') continue;
+    // body care carries on while away, but if none of it was tapped there, don't come home to all of it at once
+    if (isBody(c) && (c.log || []).some(e => e.d >= h.from)) continue;
+    if (isBody(c)) { bi++; if (c.due < back) c.due = addDays(back, Math.min(Math.max(0, Math.round(gapOf(c)) - 1), bi % 4)); continue; }
     if (c.due) c.due = addDays(c.due, n); if (c.last) c.last = addDays(c.last, n);
   }
   for (const g of G().list) if (!g.done && !g.arch && (!g.resumed || g.resumed < back)) g.resumed = back;
