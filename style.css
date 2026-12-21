@@ -243,31 +243,6 @@ details.fold[open] > summary { margin-bottom: 8px; }
 .bottlebar i { width: 8px; height: 14px; border: 1.5px solid currentColor; border-radius: 2px; }
 .bottlebar i.on { background: #5ba8ff; }
 
-/* wardrobe */
-.wic { width: 34px; height: 34px; flex: none; }
-.wlist li { gap: 8px; }
-.wfit { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
-.wpiece { display: flex; flex-direction: column; align-items: center; width: 70px; padding: 4px 2px; background: none; border: 1px solid rgba(255,255,255,.12); border-radius: 8px; gap: 2px; text-align: center; line-height: 1.1; }
-.wpiece .wic { width: 44px; height: 44px; }
-.wpal { display: flex; gap: 8px; margin: 10px 0 4px; }
-.wsw { width: 36px; height: 36px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); padding: 0; }
-.wsw.acc { border-radius: 8px; }
-.wsw.empty { background: none; border-style: dashed; color: inherit; }
-.wsw.on { outline: 3px solid #fff; outline-offset: 2px; }
-.wpick { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
-.wpick .wsw { width: 30px; height: 30px; }
-.wst { font-size: 12px; padding: 3px 9px; border-radius: 12px; min-width: 64px; }
-.wst.need { background: none; border: 1px dashed currentColor; opacity: .75; }
-.wst.have { background: #1f6f4f; color: #fff; border: none; }
-.wst.replace { background: #b0573e; color: #fff; border: none; }
-.wgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
-.wcnt { min-width: 34px; text-align: center; font-size: 1.1rem; }
-.wtrend { display: block; width: 100%; text-align: left; background: none; border: 1px solid rgba(255,255,255,.15); border-radius: 10px; padding: 8px 10px; margin: 8px 0; }
-.wtrend .wpal { margin: 6px 0 0; }
-.wtrend .wsw { width: 30px; height: 30px; display: inline-block; }
-.wic { filter: drop-shadow(0 0 .6px rgba(255,255,255,.35)); }
-.wic.dk { filter: drop-shadow(0 0 .7px rgba(255,240,220,.75)); }
-
 /* laundry */
 .lapx { width: 44px; height: 44px; flex: none; }
 .labasket { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.07); }
