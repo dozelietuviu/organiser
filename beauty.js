@@ -137,6 +137,8 @@ function beautyView() {
   const actTonight = b.steps.find(s => s.active && s.active !== 'oil' && s.when === 'pm' && stepInPlan(s, t) && (!s.days || s.days.includes(dowIdx(t))));
   const wk = actWeek(), rets = b.steps.filter(s => s.active === 'ret' && !s.until), retN = rets.reduce((a, s) => a + (s.days ? s.days.length : 7), 0);
   const free = [0, 1, 2, 3, 4, 5, 6].filter(i => !b.steps.some(s => s.active && s.days && s.days.includes(i)));
+  // only when this routine has actives in it (or a pause is running): no 'Tonight: no active' clutter otherwise
+  const hasActives = paused() || b.steps.some(s => s.active && s.active !== 'oil' && s.when !== 'body' && stepInPlan(s, t));
   const actBox = `<div class="note sm">${paused() ? `😣 Actives paused until ${fmtDay(b.pauseUntil)}. Cleanser and moisturiser only. <button class="mini ghost" id="aResume">Resume now</button>`
     : `Tonight: ${actTonight ? `<b>${esc(actTonight.name)}</b>` : 'no active, cleanser and moisturiser only'}${wk > 0 ? ` · week ${wk}${wk <= 12 ? ' of 12' : ''}` : ''}`}
     ${!paused() ? '<div><button class="mini ghost" id="aPause">😣 Stinging or peeling: skip actives 3 nights</button></div>' : ''}
@@ -147,7 +149,7 @@ function beautyView() {
     return `<li data-prod="${p.id}"><div class="grow">${esc(p.name)}${p.spare ? ` <span class="muted small">+${p.spare} spare</span>` : ''}<div class="muted small">${p.opened ? `opened ${fmtDay(p.opened)}` : 'not open'}${s.L ? ` · lasts ~${s.L < 60 ? s.L + ' days' : r1(s.L / 30.4) + ' months'}` : ''}${s.runsOut ? ` · runs out ~${fmtDay(s.runsOut)}` : ''}</div></div>
       ${s.toss ? '<span class="chip sm low">toss?</span>' : s.onList ? '<span class="chip sm">on list</span>' : s.soon ? '<span class="chip sm low">soon</span>' : ''}<span>›</span></li>`; };
   return `<div class="card"><div class="row"><h2 class="grow">Skin routine</h2><button class="mini ghost" id="bSteps">✎</button></div>
-    <p class="muted small">🌤 ${wxLine()}</p>${actBox}${block('am')}${block('pm')}
+    <p class="muted small">🌤 ${wxLine()}</p>${hasActives ? actBox : ''}${block('am')}${block('pm')}${typeof skinPlanPreview === 'function' ? skinPlanPreview() : ''}
     <div class="row wrap" style="margin-top:10px"><span class="muted small" style="margin-right:6px">Skin today <span class="small">(optional)</span></span><div class="chips">${SKIN.map(([k, l]) => `<button class="chip sm ${b.skin[t] === k ? 'on' : ''}" data-skin="${k}">${l}</button>`).join('')}</div></div>
     ${si ? `<div class="note info sm">${si}</div>` : ''}</div>
   ${skinPlanCard()}

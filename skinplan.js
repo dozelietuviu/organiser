@@ -102,3 +102,13 @@ function bindSkinPlan(v) {
   const da = $('#spDropAza', v); if (da) da.onclick = () => { for (const s of b.steps) if (s.active === 'aza' && !s.until) s.until = t; p.r4 = 'dropped'; save(); render(); toast('Azelaic acid out of the routine'); };
   $$('[data-spready]', v).forEach(c => c.onchange = () => { if (c.checked) p.ready[c.dataset.spready] = 1; else delete p.ready[c.dataset.spready]; save(); render(); });
 }
+// before the start date: the new routine, listed but not active yet (no ticks)
+function skinPlanPreview() {
+  const b = BEA(), p = b.plan, t = today(); if (!p || t >= p.start) return '';
+  const st = b.steps.filter(s => s.from === p.start && s.when !== 'body');
+  const li = s => `<li><div class="grow">${esc(s.name)}${s.opt ? ' <span class="muted small">optional</span>' : ''}${s.ph ? ` <span class="muted small">from week ${s.ph[0] === 2 ? 3 : 5}${s.days ? ', ' + s.days.map(i => DOWS[i]).join(' + ') : ''}</span>` : ''}${s.note ? `<div class="muted small">${esc(s.note)}</div>` : ''}</div></li>`;
+  return `<details class="preview"><summary><b>🗓 New routine from ${fmtDay(p.start)}</b> <span class="muted small">not active yet</span></summary>
+    <p class="muted small">☀️ Morning</p><ul class="list">${st.filter(s => s.when === 'am').map(li).join('')}</ul>
+    <p class="muted small">🌙 Evening</p><ul class="list">${st.filter(s => s.when === 'pm').map(li).join('')}</ul>
+    <p class="muted small">Weeks 1-2 are cleanser + barrier cream only. It switches over by itself on ${fmtDay(p.start)}.</p></details>`;
+}
