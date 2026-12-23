@@ -76,7 +76,7 @@ const wxLine = () => { const w = wxToday(); return w ? `${r0(w.tmin)}…${r0(w.t
 
 // ---- routine ----
 const paused = (d = today()) => BEA().pauseUntil && d < BEA().pauseUntil;
-const stepToday = (s, d = today()) => stepInPlan(s, d) && (!s.days || s.days.includes(dowIdx(d))) && (WX_RULES[s.rule || ''] || WX_RULES[''])[1](wxToday()) && !(s.active && paused(d));
+const stepToday = (s, d = today()) => stepInPlan(s, d) && (s.alt == null || Math.round(parseDay(d) / 864e5) % 2 === s.alt) && (!s.days || s.days.includes(dowIdx(d))) && (WX_RULES[s.rule || ''] || WX_RULES[''])[1](wxToday()) && !(s.active && paused(d));
 const actWeek = () => BEA().actStart ? Math.floor(daysBetween(BEA().actStart, today()) / 7) + 1 : 0;
 const routine = (when, d = today()) => BEA().steps.filter(s => s.when === when && stepToday(s, d));
 const nowWhen = () => new Date().getHours() < 15 ? 'am' : 'pm';
@@ -129,7 +129,7 @@ function skinInsight() {
 
 // ---- views ----
 function beautyView() {
-  seedBeauty(); skinPlanV1(); bodyPlanV1(); beautyWeather(); beautyRestock();
+  seedBeauty(); skinPlanV1(); bodyPlanV1(); oralV1(); beautyWeather(); beautyRestock();
   const b = BEA(), t = today(), dn = b.done[t] || {}, rs = rootsState(), si = skinInsight(), when = nowWhen();
   const stepLi = s => `<li><input type="checkbox" data-bstep="${s.id}" ${dn[s.id] ? 'checked' : ''}><div class="grow">${s.active ? '<b>' + esc(s.name) + '</b>' : esc(s.name)}${s.opt ? ' <span class="muted small">optional</span>' : ''}${s.rule ? ` <span class="muted small">${WX_RULES[s.rule][0].toLowerCase()}</span>` : ''}${s.note ? `<div class="muted small">${esc(s.note)}</div>` : ''}</div></li>`;
   const block = w => { const l = routine(w), need = l.filter(s => !s.opt), left = need.filter(s => !dn[s.id]).length;
@@ -194,7 +194,7 @@ function bindBeauty(v) {
 }
 function stepsDialog() {
   const b = BEA();
-  const row = s => `<li data-sid="${s.id}"><div class="grow">${{ am: '☀️', pm: '🌙', body: '🚿' }[s.when] || '🌙'} ${esc(s.name)}<div class="muted small">${s.days ? s.days.map(i => DOWS[i]).join(' ') : 'every day'}${s.ph ? ` · phase ${s.ph.join(', ')}` : ''}${s.from && s.from > today() ? ` · from ${fmtDay(s.from)}` : ''}${s.until ? ` · until ${fmtDay(s.until)}` : ''} · ${WX_RULES[s.rule || ''][0].toLowerCase()}</div></div><span>›</span></li>`;
+  const row = s => `<li data-sid="${s.id}"><div class="grow">${{ am: '☀️', pm: '🌙', body: '🚿', oral: '🦷' }[s.when] || '🌙'} ${esc(s.name)}<div class="muted small">${s.days ? s.days.map(i => DOWS[i]).join(' ') : 'every day'}${s.ph ? ` · phase ${s.ph.join(', ')}` : ''}${s.from && s.from > today() ? ` · from ${fmtDay(s.from)}` : ''}${s.until ? ` · until ${fmtDay(s.until)}` : ''} · ${WX_RULES[s.rule || ''][0].toLowerCase()}</div></div><span>›</span></li>`;
   const body = dialog(`<h2>Routine steps</h2><ul class="list">${b.steps.map(row).join('')}</ul><button class="mini" id="sAdd">+ Step</button>`, null);
   $$('[data-sid]', body).forEach(x => x.onclick = () => stepEdit(b.steps.find(s => s.id === x.dataset.sid)));
   $('#sAdd', body).onclick = e => { e.preventDefault(); stepEdit({}); };
@@ -202,7 +202,7 @@ function stepsDialog() {
 function stepEdit(s) {
   const b = BEA(), isNew = !s.id;
   const body = dialog(`<h2>${isNew ? 'New step' : 'Edit step'}</h2><label>Step</label><input name="name" value="${esc(s.name || '')}" placeholder="e.g. Eye cream">
-    <label>When</label><select name="when"><option value="am" ${s.when !== 'pm' && s.when !== 'body' ? 'selected' : ''}>Morning</option><option value="pm" ${s.when === 'pm' ? 'selected' : ''}>Evening</option><option value="body" ${s.when === 'body' ? 'selected' : ''}>Shower & body</option></select>
+    <label>When</label><select name="when"><option value="am" ${s.when !== 'pm' && s.when !== 'body' ? 'selected' : ''}>Morning</option><option value="pm" ${s.when === 'pm' ? 'selected' : ''}>Evening</option><option value="body" ${s.when === 'body' ? 'selected' : ''}>Shower & body</option><option value="oral" ${s.when === 'oral' ? 'selected' : ''}>Oral care</option></select>
     <label>Days <span class="muted small">(none ticked = every day)</span></label><div class="chips">${DOWS.map((d, i) => `<label class="chip sm"><input type="checkbox" name="d${i}" ${s.days && s.days.includes(i) ? 'checked' : ''}> ${d}</label>`).join('')}</div>
     <label>Note <span class="muted small">(optional)</span></label><input name="note" value="${esc(s.note || '')}">
     <div class="row"><div class="grow"><label>Active</label><select name="active">${Object.entries(ACTIVES).map(([k, l]) => `<option value="${k}" ${(s.active || '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
@@ -260,6 +260,7 @@ function beautyToday(d) {
   if (d !== today() || !S.beauty || !dayStarted()) return ''; const w = nowWhen(), left = routineLeft(w).length, all = routine(w).filter(s => !s.opt).length, rs = rootsState(), bits = [];
   if (left) bits.push(`${w === 'am' ? '☀️ Morning' : '🌙 Evening'} routine ${all - left}/${all}`);
   if (w === 'pm' && BEA().bodyPlan) { const bl = routineLeft('body').length, ba = routine('body').filter(s => !s.opt).length; if (bl) bits.push(`🚿 body ${ba - bl}/${ba}`); }
+  if (w === 'pm' && BEA().oral) { const ol = routineLeft('oral').length, oa = routine('oral').filter(s => !s.opt).length; if (ol) bits.push(`🦷 ${oa - ol}/${oa}`); }
   if (rs && rs.checkDue) bits.push('roots check');
   const sp = BEA().plan, spw = sp ? skinWeek() : 0;
   if (sp && ((spw >= 4 && !sp.r4) || (spw >= 8 && !sp.r8))) bits.push('<b>skin plan check-in</b>');

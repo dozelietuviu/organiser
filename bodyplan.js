@@ -39,12 +39,32 @@ const BODY_GUARD = [
   ['Deep, painful lumps', 'Lumps that keep coming back, hurt, scar or tunnel need a dermatologist (folliculitis vs. hidradenitis suppurativa), not more acid.'],
   ['Darkening from rubbing', 'Friction beats formulas: soft, non-chafing layers on commute and work days do more than extra acid.'],
 ];
+// oral care: a daily list like the body one; clay toothpaste is made monthly (a learning card)
+function oralV1() {
+  const b = BEA(); if (b.oral) return;
+  const t = today(), mk = x => Object.assign({ id: uid(), days: null, rule: '', opt: false, active: '', note: '', when: 'oral', from: t }, x);
+  b.steps.push(
+    mk({ name: 'Coconut oil pulling', note: 'morning, before brushing · 1 tbsp, swish 5-10 min · spit into the bin, not the sink (it sets and blocks pipes)' }),
+    mk({ name: 'Brush: clay toothpaste', alt: 0, note: 'homemade, alternate days with the dental-grade one' }),
+    mk({ name: 'Brush: dental-grade toothpaste', alt: 1, note: 'alternate days with the clay one' }),
+    mk({ name: 'Floss', note: 'every day, before the last brush' }),
+    mk({ name: 'Mouthwash: cinnamon + clove water', note: 'homemade rinse' }),
+  );
+  if (!CH().list.some(c => c.name === 'Make clay toothpaste')) CH().list.push({ id: uid(), keep: true, name: 'Make clay toothpaste', area: 'Body care', gap: 30, fixed: false, must: false, labels: ['Ran out', 'Done', 'Still some left', 'Plenty left'], due: addDays(t, 3), last: addDays(t, -27), log: [] });
+  b.oral = { v: 1, start: t }; save();
+}
+function oralBlock() {
+  if (!BEA().oral) return '';
+  const t = today(), dn = BEA().done[t] || {}, l = routine('oral', t), need = l.filter(s => !s.opt), left = need.filter(s => !dn[s.id]).length;
+  const li = s => `<li><input type="checkbox" data-bstep="${s.id}" ${dn[s.id] ? 'checked' : ''}><div class="grow">${esc(s.name)}${s.note ? `<div class="muted small">${esc(s.note)}</div>` : ''}</div></li>`;
+  return `<details><summary><b>🦷 Oral care</b> <span class="muted small">${need.length - left}/${need.length}${!left && need.length ? ' ✓' : ''}</span></summary><ul class="list">${l.map(li).join('')}</ul></details>`;
+}
 function bodyRoutineBlock() {
-  if (!BEA().bodyPlan) return '';
+  if (!BEA().bodyPlan) return oralBlock();
   const t = today(), dn = BEA().done[t] || {}, l = routine('body', t), need = l.filter(s => !s.opt), left = need.filter(s => !dn[s.id]).length;
   const li = s => `<li><input type="checkbox" data-bstep="${s.id}" ${dn[s.id] ? 'checked' : ''}><div class="grow">${s.active ? '<b>' + esc(s.name) + '</b>' : esc(s.name)}${s.opt ? ' <span class="muted small">optional</span>' : ''}${s.note ? `<div class="muted small">${esc(s.note)}</div>` : ''}</div></li>`;
   return `<details open><summary><b>🚿 Shower & body · ${DOWS[dowIdx(t)]}</b> <span class="muted small">${need.length - left}/${need.length}${!left && need.length ? ' ✓' : ''}</span></summary><ul class="list">${l.map(li).join('')}</ul>
     <details><summary class="muted small">The week & guardrails</summary>
       <p class="muted small">Shave Thu + Sun · SA cleanser Mon, Wed, Sat · gentle wash Tue, Fri · cream every day. Never BHA right before or after shaving.</p>
-      <ul class="list">${BODY_GUARD.map(([a, x]) => `<li><div class="grow"><b>${a}</b><div class="muted small">${x}</div></div></li>`).join('')}</ul></details></details>`;
+      <ul class="list">${BODY_GUARD.map(([a, x]) => `<li><div class="grow"><b>${a}</b><div class="muted small">${x}</div></div></li>`).join('')}</ul></details></details>${oralBlock()}`;
 }
