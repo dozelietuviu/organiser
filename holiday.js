@@ -34,6 +34,8 @@ function holidayEnd(back) {
     if (isBody(c)) { bi++; if (c.due < back) c.due = addDays(back, Math.min(Math.max(0, Math.round(gapOf(c)) - 1), bi % 4)); continue; }
     if (c.due) c.due = addDays(c.due, n); if (c.last) c.last = addDays(c.last, n);
   }
+  // gym bag wash & refill: its clock pauses too
+  if (n && S.bags && S.bags.check && S.bags.check.at) S.bags.check.at += n * 864e5;
   for (const g of G().list) if (!g.done && !g.arch && (!g.resumed || g.resumed < back)) g.resumed = back;
   S.holiday = null; save();
 }

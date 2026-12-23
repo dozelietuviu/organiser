@@ -39,7 +39,8 @@ function bagsCard(compact) {
 }
 // Today: from 19:00 (and in the morning before 9:30) while something still needs packing, or the gym bag check is due
 function bagsToday(d) {
-  if (d !== today()) return '';
+  // away: the bags sleep too (the evening before you're back, tomorrow's bags show again)
+  if (d !== today() || (onHoliday(d) && onHoliday(bagDay()))) return '';
   const h = new Date().getHours() + new Date().getMinutes() / 60, bd = bagDay();
   const need = ['work', 'gym'].some(k => bagOn(k, bd) && bagLeft(k, bd));
   // from 22:30 (back from evening cardio) still unpacked: red alert, bags done by 23:00
