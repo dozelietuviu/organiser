@@ -660,6 +660,12 @@ function vitEdit() {
 // S.train = { ex:[{id,name,group,src,sets,reps,cues,last:{w,r}}], sessions:[{id,name,src,ex:[id]}], week:{0..6: plan}, logs:[{id,date,name,items:[{ex,name,sets:[{w,r}]}]}], live, watch:{day:{steps,kcal}} }
 const GROUPS = ['Legs', 'Glutes', 'Push', 'Pull', 'Shoulders', 'Arms', 'Core', 'Cardio'];
 // the day types in the week planner: just what's in the plan (muscle groups stay for picking cards)
+// Dec 2026 weekly program: cardio mornings, Muay Thai 20:00 Mon/Wed/Fri, PT Tue, full body Thu + Sat evening
+function weekV3() {
+  const t = T(); if (t.weekV3) return;
+  const W = [['Cardio', 'Muay Thai'], ['PT', 'Cardio'], ['Cardio', 'Muay Thai'], ['Cardio', 'Full body'], ['Cardio', 'Muay Thai'], ['Rest', 'Full body'], ['Rest', 'Rest']];
+  W.forEach(([am, pm], i) => { t.week[i] = { am, pm }; }); t.weekV3 = 1; save();
+}
 const DAY_PLANS = ['Rest', 'Lower body', 'Upper body', 'Full body', 'Core + cardio', 'Cardio', 'Walk', 'PT', 'Muay Thai'];
 const T = () => { const t = S.train ||= {}; for (const [k, v] of Object.entries({ ex: [], sessions: [], week: {}, logs: [], watch: {} })) t[k] ||= v;
   for (const k of Object.keys(t.week)) { const w = t.week[k]; if (typeof w === 'string') t.week[k] = { am: w, pm: '' }; else if (Array.isArray(w)) t.week[k] = { am: w[0] || '', pm: w[1] || '' }; } return t; };
@@ -2705,7 +2711,7 @@ VIEWS.tasks = choresView; BIND.tasks = v => { bindChores(v); bindChoresPage(v); 
 VIEWS.plan = dinnerView; BIND.plan = bindDinner; // meal planning rebuilt 2 Dec 2026 (dinner.js)
 VIEWS.plants = plantsView; BIND.plants = bindPlants;
 VIEWS.laundry = regularsView; BIND.laundry = bindRegulars;
-seedChores(); laundryV1(); seedRegs(); bagsV2(); wakeV2(); exercisesV2(); coreV3(); cardPartsV1(); trainWeekV2(); depositV1(); seedPlants(); cardsIntoPantry(); seedBeauty(); skinPlanV1(); oldRoutineOffV1(); bodyPlanV1(); oralV1(); beautyWeather(); pxTabs(); fixCardsV1(); prepSetupV1(); seedBody(); pantryGenericV1(); tidyV1();
+seedChores(); laundryV1(); seedRegs(); bagsV2(); wakeV2(); exercisesV2(); coreV3(); cardPartsV1(); trainWeekV2(); depositV1(); seedPlants(); cardsIntoPantry(); seedBeauty(); skinPlanV1(); oldRoutineOffV1(); if (S.train) weekV3(); bodyPlanV1(); oralV1(); beautyWeather(); pxTabs(); fixCardsV1(); prepSetupV1(); seedBody(); pantryGenericV1(); tidyV1();
 // goals made before 'did nothing' existed start counting from today, so their past isn't held against them
 if ((G().list || []).some(g => !g.created)) { G().list.forEach(g => { g.created ||= today(); }); save(); }
 VIEWS.beauty = beautyView; BIND.beauty = bindBeauty;
