@@ -404,6 +404,12 @@ const plannedCard = (d, slot) => cardById(Object.keys((((S.plan[d] || {}).packed
 const DIS = [['clear', 'Clear', '#cfe8ef'], ['white', 'White / creamy', '#f3ecd9'], ['paleyellow', 'Pale yellow', '#f2e39b'], ['yellowgreen', 'Yellow-green', '#b9c96a'], ['pink', 'Pink', '#f2a7b8'], ['brown', 'Red / brown', '#8a3b2e'], ['grey', 'Grey', '#8b939a']];
 const MOODS = [['muggle', '🧙 Muggle', ''], ['glow', '✨ GLOWING', '#e6c48a'], ['vibes', '🎀 Good vibes', '#f4a7c4'], ['low', '☁️ Low mood', '#7fb3ff'], ['stab', '🔪 Stab a bitch', '#ff7a66']];
 const moodOf = s => s && (s.mood === true ? 'low' : s.mood || '');
+// a day that ends with no mood logged counts as 🧙 Muggle (from the first day you ever logged a mood)
+function moodFill() {
+  const sym = B().sym, first = Object.keys(sym).filter(d => moodOf(sym[d])).sort()[0]; if (!first) return;
+  const y = addDays(today(), -1); let n = 0;
+  for (let d = first; d <= y && n < 400; d = addDays(d, 1), n++) { const x = sym[d] ||= {}; if (!moodOf(x)) { x.mood = 'muggle'; x.autoMood = 1; } }
+}
 const B = () => { const b = S.body ||= {}; for (const [k, v] of Object.entries({ weights: {}, meas: {}, periods: [], sym: {}, vit: {}, vitSlots: [], coffee: {}, alcohol: {} })) b[k] ||= v; return b; };
 // starting Body data (health history) is NOT in the public repo: it comes in as a private file via Settings → Restore
 const daysBetween = (a, b) => Math.round((parseDay(b) - parseDay(a)) / 864e5);
@@ -1432,7 +1438,7 @@ const weighCard = chips => `<div class="card weighalert"><div class="h">🚨 Wei
   <div class="small">Before you eat or drink. Every day, so the weekly average is right.</div>
   <div class="row gap"><input id="waIn" inputmode="decimal" placeholder="kg" class="grow"><button class="primary" id="waSave">Save</button></div>${chips}</div>`;
 VIEWS.today = () => {
-  holidayCheck();
+  holidayCheck(); moodFill();
   const d = UI.day, hol = onHoliday(d), tot = sumM(S.log[d] || []), nm = d === today() && !hol ? nextMeal() : null;
   const ws = warnings(d, 'today');
   return `${dayBar()}
