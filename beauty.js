@@ -154,6 +154,7 @@ function beautyView() {
     ${si ? `<div class="note info sm">${si}</div>` : ''}</div>
   ${skinPlanCard()}
   ${bodyCareCard()}
+  ${laserCard()}
   <div class="card"><div class="row"><h2 class="grow">Roots</h2><button class="mini ghost" id="hEdit">✎</button></div>
     ${rs ? `<p>Coloured ${fmtDay(rs.last)} · ${rs.since} days ago</p>
       <p class="muted small">Next around ${fmtDay(rs.due)} (every ~${r1(rs.g.days / 7)} weeks, ${rs.g.how})${rs.appt ? ` · 📅 booked ${fmtDay(rs.appt)}` : ` · book by ${fmtDay(rs.bookBy)}`}</p>
@@ -167,7 +168,7 @@ function beautyView() {
     ${prods.map(([c, l]) => `<h3>${c}</h3><ul class="list">${l.map(pLine).join('')}</ul>`).join('')}</div>`;
 }
 function bindBeauty(v) {
-  bindChores(v); bindBodyCare(v); bindSkinPlan(v);
+  bindChores(v); bindBodyCare(v); bindSkinPlan(v); bindLaser(v);
   const b = BEA(), t = today();
   $$('[data-bstep]', v).forEach(c => c.onchange = () => { const dn = b.done[t] ||= {}; if (c.checked) dn[c.dataset.bstep] = 1; else delete dn[c.dataset.bstep]; save(); render(); });
   const ap = $('#aPause', v); if (ap) ap.onclick = () => { b.pauseUntil = addDays(t, 3); save(); render(); toast('Actives off for 3 nights. Be gentle 🤍'); };
@@ -269,6 +270,7 @@ function beautyToday(d) {
   if (ad === 0) bits.push('<b>💇 hairdresser today</b>'); else if (ad === 1) bits.push('<b>💇 hairdresser tomorrow</b>'); else if (ad > 1 && ad <= 3) bits.push(`💇 hairdresser ${DOW(ap)}`);
   else if (apptPast()) bits.push('did the hairdresser happen?');
   else if (rs && !rs.appt && !ap && today() >= rs.bookBy) bits.push('<b>book the hairdresser</b>');
+  { const lz = laserToday(); if (lz) bits.push(lz); }
   return bits.length ? `<div class="card compact" data-gobeauty><div class="row"><div class="grow">💄 ${bits.join(' · ')}</div><span class="muted">›</span></div></div>` : '';
 }
 const bindBeautyToday = v => { const x = $('[data-gobeauty]', v); if (x) x.onclick = () => go('beauty'); };
