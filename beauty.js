@@ -129,10 +129,11 @@ function skinInsight() {
 
 // ---- views ----
 function beautyView() {
-  seedBeauty(); skinPlanV1(); bodyPlanV1(); oralV1(); beautyWeather(); beautyRestock();
+  seedBeauty(); skinPlanV1(); oldRoutineOffV1(); bodyPlanV1(); oralV1(); beautyWeather(); beautyRestock();
   const b = BEA(), t = today(), dn = b.done[t] || {}, rs = rootsState(), si = skinInsight(), when = nowWhen();
   const stepLi = s => `<li><input type="checkbox" data-bstep="${s.id}" ${dn[s.id] ? 'checked' : ''}><div class="grow">${s.active ? '<b>' + esc(s.name) + '</b>' : esc(s.name)}${s.opt ? ' <span class="muted small">optional</span>' : ''}${s.rule ? ` <span class="muted small">${WX_RULES[s.rule][0].toLowerCase()}</span>` : ''}${s.note ? `<div class="muted small">${esc(s.note)}</div>` : ''}</div></li>`;
   const block = w => { const l = routine(w), need = l.filter(s => !s.opt), left = need.filter(s => !dn[s.id]).length;
+    if (!l.length) return '';
     return `<details ${w === when ? 'open' : ''}><summary><b>${w === 'am' ? '☀️ Morning' : '🌙 Evening'}</b> <span class="muted small">${need.length - left}/${need.length}${!left && need.length ? ' ✓' : ''}</span></summary><ul class="list">${l.map(stepLi).join('')}</ul></details>`; };
   const actTonight = b.steps.find(s => s.active && s.active !== 'oil' && s.when === 'pm' && stepInPlan(s, t) && (!s.days || s.days.includes(dowIdx(t))));
   const wk = actWeek(), rets = b.steps.filter(s => s.active === 'ret' && !s.until), retN = rets.reduce((a, s) => a + (s.days ? s.days.length : 7), 0);

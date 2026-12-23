@@ -107,8 +107,15 @@ function skinPlanPreview() {
   const b = BEA(), p = b.plan, t = today(); if (!p || t >= p.start) return '';
   const st = b.steps.filter(s => s.from === p.start && s.when !== 'body');
   const li = s => `<li><div class="grow">${esc(s.name)}${s.opt ? ' <span class="muted small">optional</span>' : ''}${s.ph ? ` <span class="muted small">from week ${s.ph[0] === 2 ? 3 : 5}${s.days ? ', ' + s.days.map(i => DOWS[i]).join(' + ') : ''}</span>` : ''}${s.note ? `<div class="muted small">${esc(s.note)}</div>` : ''}</div></li>`;
-  return `<details class="preview"><summary><b>🗓 New routine from ${fmtDay(p.start)}</b> <span class="muted small">not active yet</span></summary>
+  const empty = !b.steps.some(s => s.when !== 'body' && s.when !== 'oral' && stepToday(s, t));
+  return `${empty ? `<p class="muted small">No routine until ${fmtDay(p.start)}: the new one starts then.</p>` : ''}<details class="preview" ${empty ? 'open' : ''}><summary><b>🗓 New routine from ${fmtDay(p.start)}</b> <span class="muted small">not active yet</span></summary>
     <p class="muted small">☀️ Morning</p><ul class="list">${st.filter(s => s.when === 'am').map(li).join('')}</ul>
     <p class="muted small">🌙 Evening</p><ul class="list">${st.filter(s => s.when === 'pm').map(li).join('')}</ul>
     <p class="muted small">Weeks 1-2 are cleanser + barrier cream only. It switches over by itself on ${fmtDay(p.start)}.</p></details>`;
+}
+// Dec 23: the old routine is retired now instead of on the start date
+function oldRoutineOffV1() {
+  const b = BEA(), p = b.plan; if (!p || b.oldOff || today() >= p.start) return;
+  for (const s of b.steps) if (s.until === p.start) s.until = today();
+  b.oldOff = 1; save();
 }
