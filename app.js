@@ -665,7 +665,8 @@ const T = () => { const t = S.train ||= {}; for (const [k, v] of Object.entries(
   for (const k of Object.keys(t.week)) { const w = t.week[k]; if (typeof w === 'string') t.week[k] = { am: w, pm: '' }; else if (Array.isArray(w)) t.week[k] = { am: w[0] || '', pm: w[1] || '' }; } return t; };
 // each day has a morning and an evening slot (Core in the morning + Muay Thai in the evening)
 const AMPM = [['am', 'Morning'], ['pm', 'Evening']];
-const dayPlans = d => { const w = T().week[dowIdx(d)] || {}; return [w.am, w.pm].filter(x => x && x !== 'Rest'); };
+// on holiday nothing is planned (training pauses; you can still start a session)
+const dayPlans = d => { if (onHoliday(d)) return []; const w = T().week[dowIdx(d)] || {}; return [w.am, w.pm].filter(x => x && x !== 'Rest'); };
 const TICK_ONLY = ['Muay Thai', 'Walk', 'PT'];
 const canStart = x => x === 'Cardio' || (!TICK_ONLY.includes(x) && planExercises(x).length > 0);
 const MACHINES = ['Bike', 'Stair master', 'Treadmill walk', 'Treadmill incline walk', 'Treadmill run', 'Cross trainer', 'Rowing machine', 'Ski erg', 'Air bike', 'Recumbent bike', 'Skipping rope', 'Swimming'];
@@ -732,7 +733,8 @@ VIEWS.train = () => {
   const wkSteps = Array.from({ length: 7 }, (_, i) => (t.watch[addDays(d, -i)] || {}).steps).filter(Boolean);
   const done = t.logs.filter(l => l.date === d);
   return `${dayBar()}
-  <div class="card ${plans.length ? 'is-today' : ''}">${(() => { const w = t.week[dowIdx(d)] || {}, rows = AMPM.filter(([k]) => w[k]);
+  <div class="card ${plans.length ? 'is-today' : ''}">${(() => { const w = t.week[dowIdx(d)] || {}, rows = onHoliday(d) ? [] : AMPM.filter(([k]) => w[k]);
+      if (onHoliday(d)) return `<div class="muted small">${DOWS[dowIdx(d)]} plan</div><div class="row"><div class="h grow">🌴 Paused for the holiday</div><button class="mini" id="startAny">Start a session anyway</button></div>`;
       if (!rows.length) return `<div class="muted small">${DOWS[dowIdx(d)]} plan</div><div class="row"><div class="h grow">Nothing planned</div><button class="mini" id="startAny">Start a session</button></div>`;
       return rows.map(([k, lab]) => { const x = w[k], ok = doneOn(d, x);
         return `<div class="muted small" style="margin-top:6px">${DOWS[dowIdx(d)]} ${lab.toLowerCase()}</div><div class="row"><div class="h grow">${esc(x)}</div>${x === 'Rest' ? '' : ok ? '<span class="good">✓</span>' : skippedOn(d, x) ? `<button class="mini ghost" data-unskip="${esc(x)}">😿 skipped · undo</button>` : `${canStart(x) ? `<button class="primary" data-st="${esc(x)}">Start</button>` : `<button class="mini" data-tk="${esc(x)}">Mark done</button>`}<button class="mini ghost" data-tskip="${esc(x)}">Skip</button>`}</div>`; }).join(''); })()}
