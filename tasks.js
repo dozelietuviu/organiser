@@ -216,6 +216,7 @@ function bodyCareCard() {
   const t = today(), due = bodyDue(), soon = bodyLive().filter(c => c.due > t).sort((a, b) => a.due.localeCompare(b.due));
   const mini = c => `<li data-ch="${c.id}"><div class="grow">${esc(c.name)}<div class="muted small">${gapTxt(gapOf(c))}</div></div><span class="muted small">${dueTxt2(c.due)}</span><span>›</span></li>`;
   return `<div class="card"><div class="row"><h2 class="grow">Body care</h2><button class="mini" id="bcAdd">+ Add</button></div>
+    ${typeof bodyRoutineBlock === 'function' ? bodyRoutineBlock() : ''}
     ${due.length ? `<ul class="list">${due.map(c => choreRow(c)).join('')}</ul>` : '<p class="muted small">All done for today ✨</p>'}
     ${soon.length ? `<details><summary class="muted small">Coming up · ${soon.length}</summary><ul class="list">${soon.map(mini).join('')}</ul></details>` : ''}
     <p class="muted small">🚿 Full shower every ~2 days, a French shower (quick wash: face, underarms, intimate area) in between. Lukewarm, 5 to 10 minutes, soap only where it's needed, then moisturise straight after while skin is still damp. That keeps your skin's own oils.</p></div>`;

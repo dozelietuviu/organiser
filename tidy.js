@@ -15,7 +15,7 @@ function tidyV1() {
   // chores
   const tapped = c => (c.log || []).filter(e => e.d < before).length;
   // (the 3-weekly litter box wash stays: it simply hadn't come round yet)
-  const goC = CH().list.filter(c => !c.off && !MUST_DO.includes(c.name) && (tapped(c) === 0 || (isBody(c) && tapped(c) < 2)));
+  const goC = CH().list.filter(c => !c.off && !MUST_DO.includes(c.name) && !c.keep && (tapped(c) === 0 || (isBody(c) && tapped(c) < 2)));
   A.chores = (A.chores || []).concat(goC); CH().list = CH().list.filter(c => !goC.includes(c));
   // beauty routine + products
   const b = S.beauty;
@@ -25,7 +25,7 @@ function tidyV1() {
     const goS = b.steps.filter(s => !s.from && days(s.id) < ((s.days || []).length ? 1 : 2)), keepS = b.steps.filter(s => !goS.includes(s));
     const words = n => String(n).toLowerCase().match(/[a-z]{4,}/g) || [];
     const inStep = p => keepS.some(s => words(s.name).some(w => words(p.name).includes(w)));
-    const goP = (b.products || []).filter(p => !PLAN_PRODUCTS.some(x => x[0] === p.name) && !p.opened && !(p.hist || []).length && !p.spare && !inStep(p));
+    const goP = (b.products || []).filter(p => ![...PLAN_PRODUCTS, ...BODY_PRODUCTS].some(x => x[0] === p.name) && !p.opened && !(p.hist || []).length && !p.spare && !inStep(p));
     A.beautySteps = goS; A.beautyProducts = goP;
     b.steps = keepS; b.products = (b.products || []).filter(p => !goP.includes(p));
   }
