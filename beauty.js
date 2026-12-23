@@ -39,7 +39,7 @@ const BEAUTY_SEED = {
     ['The Ordinary NMF + PhytoCeramides', 'Skin', 12], ['Round Lab Birch Juice Sunscreen SPF 45', 'Skin', 12], ['Makeup remover', 'Skin', 12],
     ['Shampoo', 'Hair', 12], ['Conditioner', 'Hair', 12], ['Hair mask', 'Hair', 12], ['Body lotion', 'Body', 12], ['Deodorant', 'Body', 24], ['Mascara', 'Makeup', 3]],
 };
-const ACTIVES = { '': 'None', ret: 'Retinal', bha: 'Salicylic acid' };
+const ACTIVES = { '': 'None', ret: 'Retinoid', bha: 'Salicylic acid', aza: 'Azelaic acid', oil: 'Face oil' };
 // short "what it is and why" shown under the product name (editable per product). Matched by name.
 const PRODUCT_ABOUT = [
   [/dokdo/i, 'Gentle, low-pH gel cleanser with deep-sea water minerals. Takes off oil, sunscreen and the day without stripping your skin barrier, which matters when you use actives.'],
@@ -76,7 +76,7 @@ const wxLine = () => { const w = wxToday(); return w ? `${r0(w.tmin)}…${r0(w.t
 
 // ---- routine ----
 const paused = (d = today()) => BEA().pauseUntil && d < BEA().pauseUntil;
-const stepToday = (s, d = today()) => (!s.days || s.days.includes(dowIdx(d))) && (WX_RULES[s.rule || ''] || WX_RULES[''])[1](wxToday()) && !(s.active && paused(d));
+const stepToday = (s, d = today()) => stepInPlan(s, d) && (!s.days || s.days.includes(dowIdx(d))) && (WX_RULES[s.rule || ''] || WX_RULES[''])[1](wxToday()) && !(s.active && paused(d));
 const actWeek = () => BEA().actStart ? Math.floor(daysBetween(BEA().actStart, today()) / 7) + 1 : 0;
 const routine = (when, d = today()) => BEA().steps.filter(s => s.when === when && stepToday(s, d));
 const nowWhen = () => new Date().getHours() < 15 ? 'am' : 'pm';
@@ -129,18 +129,18 @@ function skinInsight() {
 
 // ---- views ----
 function beautyView() {
-  seedBeauty(); beautyWeather(); beautyRestock();
+  seedBeauty(); skinPlanV1(); beautyWeather(); beautyRestock();
   const b = BEA(), t = today(), dn = b.done[t] || {}, rs = rootsState(), si = skinInsight(), when = nowWhen();
   const stepLi = s => `<li><input type="checkbox" data-bstep="${s.id}" ${dn[s.id] ? 'checked' : ''}><div class="grow">${s.active ? '<b>' + esc(s.name) + '</b>' : esc(s.name)}${s.opt ? ' <span class="muted small">optional</span>' : ''}${s.rule ? ` <span class="muted small">${WX_RULES[s.rule][0].toLowerCase()}</span>` : ''}${s.note ? `<div class="muted small">${esc(s.note)}</div>` : ''}</div></li>`;
   const block = w => { const l = routine(w), need = l.filter(s => !s.opt), left = need.filter(s => !dn[s.id]).length;
     return `<details ${w === when ? 'open' : ''}><summary><b>${w === 'am' ? '☀️ Morning' : '🌙 Evening'}</b> <span class="muted small">${need.length - left}/${need.length}${!left && need.length ? ' ✓' : ''}</span></summary><ul class="list">${l.map(stepLi).join('')}</ul></details>`; };
-  const actTonight = b.steps.find(s => s.active && s.when === 'pm' && (!s.days || s.days.includes(dowIdx(t))));
-  const wk = actWeek(), rets = b.steps.filter(s => s.active === 'ret'), retN = rets.reduce((a, s) => a + (s.days ? s.days.length : 7), 0);
+  const actTonight = b.steps.find(s => s.active && s.active !== 'oil' && s.when === 'pm' && stepInPlan(s, t) && (!s.days || s.days.includes(dowIdx(t))));
+  const wk = actWeek(), rets = b.steps.filter(s => s.active === 'ret' && !s.until), retN = rets.reduce((a, s) => a + (s.days ? s.days.length : 7), 0);
   const free = [0, 1, 2, 3, 4, 5, 6].filter(i => !b.steps.some(s => s.active && s.days && s.days.includes(i)));
   const actBox = `<div class="note sm">${paused() ? `😣 Actives paused until ${fmtDay(b.pauseUntil)}. Cleanser and moisturiser only. <button class="mini ghost" id="aResume">Resume now</button>`
-    : `Tonight: ${actTonight ? `<b>${esc(actTonight.name)}</b>` : 'no active, cleanser and moisturiser only'} · actives week ${wk}${wk <= 12 ? ' of 12' : ''}`}
+    : `Tonight: ${actTonight ? `<b>${esc(actTonight.name)}</b>` : 'no active, cleanser and moisturiser only'}${wk > 0 ? ` · week ${wk}${wk <= 12 ? ' of 12' : ''}` : ''}`}
     ${!paused() ? '<div><button class="mini ghost" id="aPause">😣 Stinging or peeling: skip actives 3 nights</button></div>' : ''}
-    ${wk >= 5 && retN < 3 && !b.thirdAsked && !paused() && (!b.thirdLater || t >= b.thirdLater) ? `<div>Week 5+: if your skin is calm, add a third retinal night <span class="muted small">(never on a salicylic night)</span>:<div class="chips">${free.map(i => `<button class="chip sm" data-ret3="${i}">${DOWS[i]}</button>`).join('')}<button class="chip sm" data-ret3="no">Not yet</button></div></div>` : ''}
+    ${wk >= (b.plan ? 7 : 5) && rets.some(s => stepInPlan(s, t)) && retN < 3 && !b.thirdAsked && !paused() && (!b.thirdLater || t >= b.thirdLater) ? `<div>Week 5+: if your skin is calm, add a third retinol night <span class="muted small">(never on a salicylic night)</span>:<div class="chips">${free.map(i => `<button class="chip sm" data-ret3="${i}">${DOWS[i]}</button>`).join('')}<button class="chip sm" data-ret3="no">Not yet</button></div></div>` : ''}
     ${wk >= 12 ? `<div>📏 12 weeks: time to judge the results. Compare with how your skin was when you started (${fmtDay(b.actStart)}).</div>` : ''}</div>`;
   const prods = P_CATS.map(c => [c, b.products.filter(p => p.cat === c)]).filter(([, l]) => l.length);
   const pLine = p => { const s = prodState(p);
@@ -150,6 +150,7 @@ function beautyView() {
     <p class="muted small">🌤 ${wxLine()}</p>${actBox}${block('am')}${block('pm')}
     <div class="row wrap" style="margin-top:10px"><span class="muted small" style="margin-right:6px">Skin today <span class="small">(optional)</span></span><div class="chips">${SKIN.map(([k, l]) => `<button class="chip sm ${b.skin[t] === k ? 'on' : ''}" data-skin="${k}">${l}</button>`).join('')}</div></div>
     ${si ? `<div class="note info sm">${si}</div>` : ''}</div>
+  ${skinPlanCard()}
   ${bodyCareCard()}
   <div class="card"><div class="row"><h2 class="grow">Roots</h2><button class="mini ghost" id="hEdit">✎</button></div>
     ${rs ? `<p>Coloured ${fmtDay(rs.last)} · ${rs.since} days ago</p>
@@ -164,13 +165,13 @@ function beautyView() {
     ${prods.map(([c, l]) => `<h3>${c}</h3><ul class="list">${l.map(pLine).join('')}</ul>`).join('')}</div>`;
 }
 function bindBeauty(v) {
-  bindChores(v); bindBodyCare(v);
+  bindChores(v); bindBodyCare(v); bindSkinPlan(v);
   const b = BEA(), t = today();
   $$('[data-bstep]', v).forEach(c => c.onchange = () => { const dn = b.done[t] ||= {}; if (c.checked) dn[c.dataset.bstep] = 1; else delete dn[c.dataset.bstep]; save(); render(); });
   const ap = $('#aPause', v); if (ap) ap.onclick = () => { b.pauseUntil = addDays(t, 3); save(); render(); toast('Actives off for 3 nights. Be gentle 🤍'); };
   const ar = $('#aResume', v); if (ar) ar.onclick = () => { b.pauseUntil = null; save(); render(); };
   $$('[data-ret3]', v).forEach(x => x.onclick = () => { const k = x.dataset.ret3; b.thirdAsked = 1;
-    if (k !== 'no') { const r = b.steps.find(s => s.active === 'ret'); if (r) { r.days = [...(r.days || []), +k].sort(); toast(`Retinal on ${DOWS[+k]} too`); } } else b.thirdAsked = 0, b.thirdLater = addDays(t, 7);
+    if (k !== 'no') { const r = b.steps.find(s => s.active === 'ret' && !s.until); if (r) { r.days = [...(r.days || []), +k].sort(); toast(`Retinol on ${DOWS[+k]} too`); } } else b.thirdAsked = 0, b.thirdLater = addDays(t, 7);
     save(); render(); });
   $$('[data-skin]', v).forEach(x => x.onclick = () => { if (b.skin[t] === x.dataset.skin) delete b.skin[t]; else b.skin[t] = x.dataset.skin; save(); render(); });
   $$('[data-root]', v).forEach(x => x.onclick = () => { b.hair.checks.push({ d: t, k: x.dataset.root }); save(); render(); toast(x.dataset.root === 'need' ? 'Noted. Time to book 📅' : 'Noted ✓'); });
@@ -190,7 +191,7 @@ function bindBeauty(v) {
 }
 function stepsDialog() {
   const b = BEA();
-  const row = s => `<li data-sid="${s.id}"><div class="grow">${s.when === 'am' ? '☀️' : '🌙'} ${esc(s.name)}<div class="muted small">${s.days ? s.days.map(i => DOWS[i]).join(' ') : 'every day'} · ${WX_RULES[s.rule || ''][0].toLowerCase()}</div></div><span>›</span></li>`;
+  const row = s => `<li data-sid="${s.id}"><div class="grow">${s.when === 'am' ? '☀️' : '🌙'} ${esc(s.name)}<div class="muted small">${s.days ? s.days.map(i => DOWS[i]).join(' ') : 'every day'}${s.ph ? ` · phase ${s.ph.join(', ')}` : ''}${s.from && s.from > today() ? ` · from ${fmtDay(s.from)}` : ''}${s.until ? ` · until ${fmtDay(s.until)}` : ''} · ${WX_RULES[s.rule || ''][0].toLowerCase()}</div></div><span>›</span></li>`;
   const body = dialog(`<h2>Routine steps</h2><ul class="list">${b.steps.map(row).join('')}</ul><button class="mini" id="sAdd">+ Step</button>`, null);
   $$('[data-sid]', body).forEach(x => x.onclick = () => stepEdit(b.steps.find(s => s.id === x.dataset.sid)));
   $('#sAdd', body).onclick = e => { e.preventDefault(); stepEdit({}); };
@@ -253,9 +254,13 @@ function prodEdit(p) {
 const apptPast = () => { const a = BEA().hair.appt; return !!a && a < today() && daysBetween(a, today()) <= 14 && !BEA().hair.colours.includes(a); };
 // Today: one quiet line, only when something is waiting (routine for this part of the day, roots check, booking)
 function beautyToday(d) {
-  if (d !== today() || !S.beauty || !dayStarted()) return ''; const w = nowWhen(), left = routineLeft(w).length, all = routine(w).length, rs = rootsState(), bits = [];
+  if (d !== today() || !S.beauty || !dayStarted()) return ''; const w = nowWhen(), left = routineLeft(w).length, all = routine(w).filter(s => !s.opt).length, rs = rootsState(), bits = [];
   if (left) bits.push(`${w === 'am' ? '☀️ Morning' : '🌙 Evening'} routine ${all - left}/${all}`);
   if (rs && rs.checkDue) bits.push('roots check');
+  const sp = BEA().plan, spw = sp ? skinWeek() : 0;
+  if (sp && ((spw >= 4 && !sp.r4) || (spw >= 8 && !sp.r8))) bits.push('<b>skin plan check-in</b>');
+  else if (sp && today() === addDays(sp.start, -1)) bits.push('skin plan starts tomorrow');
+  else if (sp && spw && planPhase() !== planPhase(addDays(today(), -1))) bits.push(`skin plan phase ${planPhase()} starts`);
   const bc = bodyDue().length; if (bc) bits.push(`${bc} body care`);
   const ap = BEA().hair.appt, ad = ap ? daysBetween(today(), ap) : null;
   if (ad === 0) bits.push('<b>💇 hairdresser today</b>'); else if (ad === 1) bits.push('<b>💇 hairdresser tomorrow</b>'); else if (ad > 1 && ad <= 3) bits.push(`💇 hairdresser ${DOW(ap)}`);
