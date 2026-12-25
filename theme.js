@@ -86,10 +86,16 @@ function drinkPause(d = today()) {
   return SLOTS.filter(x => ['Breakfast', 'Lunch', 'Snack', 'Dinner'].includes(x.id)).some(sl => { if (log.some(e => e.slot === sl.id)) return false;
     const [h, m] = sl.time.split(':').map(Number), t = new Date(); t.setHours(h, m, 0, 0); return now >= t - 30 * 6e4 && now < +t; });
 }
+// winter: snow falls Dec-Feb; a Santa hat 15 Dec - 6 Jan (the sprout hides under it)
+const SNOW_MONTHS = [11, 0, 1];
+const hatSeason = () => { const d = new Date(), m = d.getMonth(), n = d.getDate(); return (m === 11 && n >= 15) || (m === 0 && n <= 6); };
+const HAT_RED = ['.....##..', '...####..', '.######..'], HAT_BRIM = ['########'], HAT_POM = ['##', '##'];
+const FLAKES = [[2, 0], [6, 1.6], [10, .7], [15, 2.3], [19, 1.1], [23, 2.9], [4, 3.4], [13, 3.9], [21, .3]];
 function petLcd(mood, poops, leaf) {
   const path = (art, ox, oy) => { const d = []; art.forEach((row, y) => [...row].forEach((c, x) => { if (c === '#') d.push(`M${ox + x} ${oy + y}h1v1h-1z`); })); return d.join(''); };
   const base = { glow: 'happy', holiday: 'happy', asleep: 'sleepy', thirsty: 'hungry' }[mood] || mood, sprite = PET[base] || PET.ok, ink = '#2e3a2a', lcd = '#c9dcae', leafc = mood === 'sick' || mood === 'sad' || mood === 'vits' ? '#6b7a3a' : '#2f8a26';
-  const sp = mood === 'dead' ? null : SPROUT[mood === 'glow' || mood === 'holiday' ? 'bloom' : mood === 'asleep' ? 'bud' : mood === 'sick' || mood === 'vits' ? 'limp' : mood === 'angry' ? 'spiky' : leaf ? 'up' : 'wilt'];
+  const hat = hatSeason() && mood !== 'dead', snow = SNOW_MONTHS.includes(new Date().getMonth());
+  const sp = mood === 'dead' || hat ? null : SPROUT[mood === 'glow' || mood === 'holiday' ? 'bloom' : mood === 'asleep' ? 'bud' : mood === 'sick' || mood === 'vits' ? 'limp' : mood === 'angry' ? 'spiky' : leaf ? 'up' : 'wilt'];
   const er = EYE_ROW[base], eyes = er == null ? '' : [...sprite[er]].map((c, x) => c === '#' && x > 2 && x < 13 ? `M${1 + x} ${4 + er}h1v1h-1z` : '').join('');
   const fx = (FX[mood] || []).map(([a, x, y]) => path(a, x, y)).join(''), poo = Array.from({ length: Math.min(poops, 3) }, (_, i) => path(POOP, i < 2 ? 20 : 0, 14 - (i % 2) * 5)).join('');
   const mot = (MOTION[mood] || 'walk').split(' '), walk = mot.includes('walk') ? `petwalk${poops ? ' short' : ''}${mot.includes('slow') ? ' slow' : ''}` : '';
@@ -100,7 +106,9 @@ function petLcd(mood, poops, leaf) {
       ${mood === 'tipsy' ? spinFrames().map((f, i) => `<path class="spin spin${i}" fill="${ink}" d="${path(f, 4, 8)}${path(f.map(r => [...r].reverse().join('')), 10, 8)}"/>`).join('') + `<path fill="#ff8fb8" d="${path(['##'], 3, 12)}${path(['##'], 13, 12)}"/>` : ''}
       ${fx && mood === 'angry' ? `<path class="fx fx-angry" fill="${ink}" d="${fx}"/>` : ''}
       ${sp ? `<path class="sway1" fill="${leafc}" d="${path(sp[0], 4, -1)}"/><path class="sway2" fill="${leafc}" d="${path(sp[1], 4, -1)}"/>` : ''}
+      ${hat ? `<path fill="#d7263d" d="${path(HAT_RED, 5, 2)}"/><path fill="#fff" d="${path(HAT_BRIM, 5, 5)}${path(HAT_POM, 12, 1)}"/>` : ''}
     </g></g>
+    ${snow ? `<path fill="#fff" d="M0 17.5h26v1h-26zM2 17h4v.5h-4zM15 17h5v.5h-5z"/>${FLAKES.map(([x, dl]) => `<rect class="flake" x="${x}" y="-2" width="1" height="1" fill="#fff" style="animation-delay:-${dl}s"/>`).join('')}` : ''}
     ${mood === 'holiday' ? HOL_FLOWERS.map(([x, c]) => `<path fill="#2f8a26" d="${path(['.', '#', '#'], x + 1, 15)}"/><path fill="${c}" d="${path(['.#.', '#.#', '.#.'], x, 12)}"/><path fill="#f4c46a" d="${path(['#'], x + 1, 13)}"/>`).join('') : ''}
     ${fx && mood !== 'angry' ? `<path class="fx fx-${mood}" fill="${ink}" d="${fx}"/>` : ''}
     ${THINK[mood] ? `<g class="fx fx-think"><path fill="${ink}" d="${path(BUBBLE, 17, -2)}"/>${THINK[mood].map(([art, col]) => `<path fill="${col}" d="${path(art, 17, -1)}"/>`).join('')}</g>` : ''}
