@@ -68,3 +68,21 @@ function bodyRoutineBlock() {
       <p class="muted small">Shave Thu + Sun · SA cleanser Mon, Wed, Sat · gentle wash Tue, Fri · cream every day. Never BHA right before or after shaving.</p>
       <ul class="list">${BODY_GUARD.map(([a, x]) => `<li><div class="grow"><b>${a}</b><div class="muted small">${x}</div></div></li>`).join('')}</ul></details></details>${oralBlock()}`;
 }
+// Dec 25: products to match the routines (skin plan, shower & body, oral care); old routine products to the archive
+const ROUTINE_PRODUCTS = [
+  ['Gentle body wash', 'Body', 12, 'Mild, fragrance-free wash for the Tue / Fri gentle days (or just water on dry zones).'],
+  ['Razor', 'Body', 0, 'For the Thu + Sun shave. Shave with the grain over a slick glide of the cream or a plain conditioner.'],
+  ['Dental-grade toothpaste', 'Oral', 12, 'Alternate days with the clay toothpaste.'],
+  ['Dental floss', 'Oral', 0, 'Every day.'],
+  ['Coconut oil (oil pulling)', 'Oral', 0, '1 tbsp in the morning before brushing, swish 5-10 min, spit into the bin.'],
+  ['Bentonite clay (for toothpaste)', 'Oral', 0, 'For the clay toothpaste you make each month.'],
+  ['Cinnamon + cloves (mouthwash)', 'Oral', 0, 'For the cinnamon and clove water rinse.'],
+];
+function productsV2() {
+  const b = BEA(); if (b.productsV2) return;
+  const old = ['Round Lab 1025 Dokdo Cleanser', 'The Ordinary Salicylic Acid 2% Solution', 'The Ordinary NMF + PhytoCeramides'];
+  const A = S.archive ||= {}, go = b.products.filter(p => old.includes(p.name));
+  A.beautyProducts = (A.beautyProducts || []).concat(go); b.products = b.products.filter(p => !go.includes(p));
+  for (const [name, cat, pao, about] of ROUTINE_PRODUCTS) if (!b.products.some(p => p.name === name)) b.products.push({ id: uid(), name, cat, pao, opened: null, spare: 0, hist: [], about });
+  b.productsV2 = 1; save();
+}

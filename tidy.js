@@ -25,7 +25,7 @@ function tidyV1() {
     const goS = b.steps.filter(s => !s.from && days(s.id) < ((s.days || []).length ? 1 : 2)), keepS = b.steps.filter(s => !goS.includes(s));
     const words = n => String(n).toLowerCase().match(/[a-z]{4,}/g) || [];
     const inStep = p => keepS.some(s => words(s.name).some(w => words(p.name).includes(w)));
-    const goP = (b.products || []).filter(p => ![...PLAN_PRODUCTS, ...BODY_PRODUCTS].some(x => x[0] === p.name) && !p.opened && !(p.hist || []).length && !p.spare && !inStep(p));
+    const goP = (b.products || []).filter(p => ![...PLAN_PRODUCTS, ...BODY_PRODUCTS, ...ROUTINE_PRODUCTS].some(x => x[0] === p.name) && !p.opened && !(p.hist || []).length && !p.spare && !inStep(p));
     A.beautySteps = goS; A.beautyProducts = goP;
     b.steps = keepS; b.products = (b.products || []).filter(p => !goP.includes(p));
   }

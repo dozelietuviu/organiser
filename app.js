@@ -666,6 +666,8 @@ function weekV3() {
   const W = [['Cardio', 'Muay Thai'], ['PT', 'Cardio'], ['Cardio', 'Muay Thai'], ['Cardio', 'Full body'], ['Cardio', 'Muay Thai'], ['Rest', 'Full body'], ['Rest', 'Rest']];
   W.forEach(([am, pm], i) => { t.week[i] = { am, pm }; }); t.weekV3 = 1; save();
 }
+function weekOptV1() { const t = T(); if (t.weekOptV1) return; (t.weekOpt ||= {})['4|pm'] = 1; t.weekOptV1 = 1; save();
+}
 const DAY_PLANS = ['Rest', 'Lower body', 'Upper body', 'Full body', 'Core + cardio', 'Cardio', 'Walk', 'PT', 'Muay Thai'];
 const T = () => { const t = S.train ||= {}; for (const [k, v] of Object.entries({ ex: [], sessions: [], week: {}, logs: [], watch: {} })) t[k] ||= v;
   for (const k of Object.keys(t.week)) { const w = t.week[k]; if (typeof w === 'string') t.week[k] = { am: w, pm: '' }; else if (Array.isArray(w)) t.week[k] = { am: w[0] || '', pm: w[1] || '' }; } return t; };
@@ -706,7 +708,9 @@ const doneOn = (d, x) => T().logs.some(l => l.date === d && l.name === x);
 // skipped a planned workout: logged, with a disappointed cat (or your own picture: S.settings.skipPic)
 const SKIP_CAT = ['.k............k.', '.kk..........kk.', '.kgk........kgk.', '.kggkkkkkkkkggk.', 'kggggggggggggggk', 'kgkkkkggggkkkkgk', 'kgkwkkggggkwkkgk', 'kgkkkkggggkkkkgk', 'kgkkkkggggkkkkgk', 'kggkkggllggkkggk', 'kggggglkklgggggk', 'kgggggllllgggggk', '.kggggggggggggk.', '..kkggggggggkk..', '....kkkkkkkk....', '................'];
 const SKIP_GUILT = ['The dumbbells will remember this.', 'Future you just sighed.', 'You said you would go. 👀', 'Not even a walk?', 'The cat is disappointed.', 'Your leggings were ready.', 'One set. Just one?'];
-const skippedOn = (d, x) => ((T().skips || {})[d] || []).includes(x);
+// optional slots (Fri Muay Thai): skipping them is no-guilt and doesn't count as a skip (kept apart in optSkips)
+const slotOpt = (d, k) => !!(T().weekOpt || {})[`${dowIdx(d)}|${k}`];
+const skippedOn = (d, x) => ((T().skips || {})[d] || []).includes(x) || ((T().optSkips || {})[d] || []).includes(x);
 function skipWorkout(d, x) {
   const pic = S.settings.skipPic ? `<img src="${S.settings.skipPic}" alt="" class="skippic">` : `<div class="skipcat">${pxArt(SKIP_CAT, { k: '#111', g: '#8d8d8d', l: '#d6d6d6', w: '#fff' })}<b>go gym</b></div>`;
   const body = dialog(`<div class="center">${pic}<p class="h">${SKIP_GUILT[Math.floor(Math.random() * SKIP_GUILT.length)]}</p><p class="muted small">Skip ${esc(x.toLowerCase())}?</p></div>
@@ -743,7 +747,8 @@ VIEWS.train = () => {
       if (onHoliday(d)) return `<div class="muted small">${DOWS[dowIdx(d)]} plan</div><div class="row"><div class="h grow">🌴 Paused for the holiday</div><button class="mini" id="startAny">Start a session anyway</button></div>`;
       if (!rows.length) return `<div class="muted small">${DOWS[dowIdx(d)]} plan</div><div class="row"><div class="h grow">Nothing planned</div><button class="mini" id="startAny">Start a session</button></div>`;
       return rows.map(([k, lab]) => { const x = w[k], ok = doneOn(d, x);
-        return `<div class="muted small" style="margin-top:6px">${DOWS[dowIdx(d)]} ${lab.toLowerCase()}</div><div class="row"><div class="h grow">${esc(x)}</div>${x === 'Rest' ? '' : ok ? '<span class="good">✓</span>' : skippedOn(d, x) ? `<button class="mini ghost" data-unskip="${esc(x)}">😿 skipped · undo</button>` : `${canStart(x) ? `<button class="primary" data-st="${esc(x)}">Start</button>` : `<button class="mini" data-tk="${esc(x)}">Mark done</button>`}<button class="mini ghost" data-tskip="${esc(x)}">Skip</button>`}</div>`; }).join(''); })()}
+        const op = slotOpt(d, k);
+        return `<div class="muted small" style="margin-top:6px">${DOWS[dowIdx(d)]} ${lab.toLowerCase()}${op ? ' · optional' : ''}</div><div class="row"><div class="h grow">${esc(x)}</div>${x === 'Rest' ? '' : ok ? '<span class="good">✓</span>' : skippedOn(d, x) ? `<button class="mini ghost" data-unskip="${esc(x)}">${op ? '✿ not tonight · undo' : '😿 skipped · undo'}</button>` : `${canStart(x) ? `<button class="primary" data-st="${esc(x)}">Start</button>` : `<button class="mini" data-tk="${esc(x)}">Mark done</button>`}${op ? `<button class="mini ghost" data-oskip="${esc(x)}">Not tonight</button>` : `<button class="mini ghost" data-tskip="${esc(x)}">Skip</button>`}`}</div>`; }).join(''); })()}
     ${done.length ? `<p class="good small">✓ Done today: ${done.map(l => esc(l.name)).join(', ')}</p>` : ''}</div>
   <div class="card"><div class="row"><h2 class="grow">Watch</h2><span class="muted small">${wkSteps.length ? `avg ${r0(wkSteps.reduce((a, x) => a + x, 0) / wkSteps.length)} steps this week` : 'goal 10k steps'}</span></div>
     <div class="row gap"><input id="wSteps" inputmode="numeric" placeholder="steps" value="${w.steps ?? ''}"><input id="wKcal" inputmode="numeric" placeholder="workout kcal" value="${w.kcal ?? ''}"><button class="mini" id="wSave">Save</button></div>
@@ -762,7 +767,8 @@ BIND.train = v => {
   $$('[data-st]', v).forEach(b => b.onclick = () => startSession(b.dataset.st));
   $$('[data-tk]', v).forEach(b => b.onclick = () => tickPlan(d, b.dataset.tk));
   $$('[data-tskip]', v).forEach(b => b.onclick = () => skipWorkout(d, b.dataset.tskip));
-  $$('[data-unskip]', v).forEach(b => b.onclick = () => { const s = (t.skips || {})[d] || []; t.skips[d] = s.filter(x => x !== b.dataset.unskip); save(); render(); });
+  $$('[data-unskip]', v).forEach(b => b.onclick = () => { for (const o of [t.skips, t.optSkips]) if (o && o[d]) o[d] = o[d].filter(x => x !== b.dataset.unskip); save(); render(); });
+  $$('[data-oskip]', v).forEach(b => b.onclick = () => { const o = (t.optSkips ||= {}); (o[d] ||= []).includes(b.dataset.oskip) || o[d].push(b.dataset.oskip); save(); render(); toast('No worries, it was optional ✿'); });
   const sa = $('#startAny', v); if (sa) sa.onclick = pickSession;
   $('#wSave', v).onclick = () => { const s = parseInt($('#wSteps', v).value) || 0, k = parseInt($('#wKcal', v).value) || 0; if (s || k) t.watch[d] = { steps: s, kcal: k }; else t.watch[d] = undefined; save(); toast('Saved ✓'); render(); };
   $$('[data-wk]', v).forEach(x => x.onchange = () => { const [i, k] = x.dataset.wk.split('|'); (t.week[i] ||= { am: '', pm: '' })[k] = x.value; save(); render(); });
@@ -2711,7 +2717,7 @@ VIEWS.tasks = choresView; BIND.tasks = v => { bindChores(v); bindChoresPage(v); 
 VIEWS.plan = dinnerView; BIND.plan = bindDinner; // meal planning rebuilt 2 Dec 2026 (dinner.js)
 VIEWS.plants = plantsView; BIND.plants = bindPlants;
 VIEWS.laundry = regularsView; BIND.laundry = bindRegulars;
-seedChores(); laundryV1(); seedRegs(); bagsV2(); wakeV2(); exercisesV2(); coreV3(); cardPartsV1(); trainWeekV2(); depositV1(); seedPlants(); cardsIntoPantry(); seedBeauty(); skinPlanV1(); oldRoutineOffV1(); if (S.train) weekV3(); bodyPlanV1(); oralV1(); beautyWeather(); pxTabs(); fixCardsV1(); prepSetupV1(); seedBody(); pantryGenericV1(); tidyV1();
+seedChores(); laundryV1(); seedRegs(); bagsV2(); wakeV2(); exercisesV2(); coreV3(); cardPartsV1(); trainWeekV2(); depositV1(); seedPlants(); cardsIntoPantry(); seedBeauty(); skinPlanV1(); oldRoutineOffV1(); if (S.train) { weekV3(); weekOptV1(); } bodyPlanV1(); oralV1(); productsV2(); beautyWeather(); pxTabs(); fixCardsV1(); prepSetupV1(); seedBody(); pantryGenericV1(); tidyV1();
 // goals made before 'did nothing' existed start counting from today, so their past isn't held against them
 if ((G().list || []).some(g => !g.created)) { G().list.forEach(g => { g.created ||= today(); }); save(); }
 VIEWS.beauty = beautyView; BIND.beauty = bindBeauty;

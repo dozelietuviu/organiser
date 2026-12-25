@@ -21,7 +21,7 @@ const WX_RULES = {
   mild: ['Not cold or dry', w => !WX_RULES.cold[1](w)],
 };
 const SKIN = [['clear', 'Clear'], ['dry', 'Dry'], ['oily', 'Oily'], ['breakout', 'Breakout'], ['irritated', 'Irritated']];
-const P_CATS = ['Skin', 'Hair', 'Body', 'Makeup', 'Other'];
+const P_CATS = ['Skin', 'Body', 'Oral', 'Hair', 'Makeup', 'Other'];
 // the routine (Nov 2026), all editable. days: Mon = 0. active: 'ret' (retinal) / 'bha' (salicylic): never on the same night.
 // opt = optional step (doesn't count towards done). note = small reminder under the step.
 const BEAUTY_SEED = {
@@ -129,7 +129,7 @@ function skinInsight() {
 
 // ---- views ----
 function beautyView() {
-  seedBeauty(); skinPlanV1(); oldRoutineOffV1(); bodyPlanV1(); oralV1(); beautyWeather(); beautyRestock();
+  seedBeauty(); skinPlanV1(); oldRoutineOffV1(); bodyPlanV1(); oralV1(); productsV2(); beautyWeather(); beautyRestock();
   const b = BEA(), t = today(), dn = b.done[t] || {}, rs = rootsState(), si = skinInsight(), when = nowWhen();
   const stepLi = s => `<li><input type="checkbox" data-bstep="${s.id}" ${dn[s.id] ? 'checked' : ''}><div class="grow">${s.active ? '<b>' + esc(s.name) + '</b>' : esc(s.name)}${s.opt ? ' <span class="muted small">optional</span>' : ''}${s.rule ? ` <span class="muted small">${WX_RULES[s.rule][0].toLowerCase()}</span>` : ''}${s.note ? `<div class="muted small">${esc(s.note)}</div>` : ''}</div></li>`;
   const block = w => { const l = routine(w), need = l.filter(s => !s.opt), left = need.filter(s => !dn[s.id]).length;
