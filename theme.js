@@ -109,7 +109,7 @@ function petLcd(mood, poops, leaf) {
       ${hat ? `<path fill="#d7263d" d="${path(HAT_RED, 5, 2)}"/><path fill="#fff" d="${path(HAT_BRIM, 5, 5)}${path(HAT_POM, 12, 1)}"/>` : ''}
     </g></g>
     ${snow ? `<path fill="#fff" d="M0 17.5h26v1h-26zM2 17h4v.5h-4zM15 17h5v.5h-5z"/>${FLAKES.map(([x, dl]) => `<rect class="flake" x="${x}" y="-2" width="1" height="1" fill="#fff" style="animation-delay:-${dl}s"/>`).join('')}` : ''}
-    ${mood === 'holiday' ? HOL_FLOWERS.map(([x, c]) => `<path fill="#2f8a26" d="${path(['.', '#', '#'], x + 1, 15)}"/><path fill="${c}" d="${path(['.#.', '#.#', '.#.'], x, 12)}"/><path fill="#f4c46a" d="${path(['#'], x + 1, 13)}"/>`).join('') : ''}
+    ${mood === 'holiday' && today() >= '2027-01-01' ? HOL_FLOWERS.map(([x, c]) => `<path fill="#2f8a26" d="${path(['.', '#', '#'], x + 1, 15)}"/><path fill="${c}" d="${path(['.#.', '#.#', '.#.'], x, 12)}"/><path fill="#f4c46a" d="${path(['#'], x + 1, 13)}"/>`).join('') : ''}
     ${fx && mood !== 'angry' ? `<path class="fx fx-${mood}" fill="${ink}" d="${fx}"/>` : ''}
     ${THINK[mood] ? `<g class="fx fx-think"><path fill="${ink}" d="${path(BUBBLE, 17, -2)}"/>${THINK[mood].map(([art, col]) => `<path fill="${col}" d="${path(art, 17, -1)}"/>`).join('')}</g>` : ''}
     ${drinkPause() && mood !== 'asleep' && mood !== 'dead' ? `<g class="nodrink"><path fill="#5ba8ff" d="${path(NODRINK, 0, -1)}"/><path fill="#e0475e" d="${path(['#....', '.#...', '..#..', '...#.', '....#', '.....'].map(r => r), 0, -1)}"/></g>` : ''}${poo ? `<path fill="${ink}" d="${poo}"/>` : ''}</svg>`;
