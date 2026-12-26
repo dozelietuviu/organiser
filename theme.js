@@ -132,7 +132,7 @@ function pixelStatus(d) {
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="lcdgrid" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M1 0V1H0" fill="none" stroke="#000" stroke-opacity=".10" stroke-width=".08"/></pattern></defs></svg>
     <button class="pxsay nopx" id="pxSay">${esc(say)}</button>
     <div class="pxbars">${bars.map(([k, l, v, go_, note]) => `<button class="pxbar ${v != null && v < .34 ? 'lowb' : ''}" data-pxgo="${go_}" title="${esc(note)}"><b>${l}</b><span class="seg">${seg(v)}</span></button>`).join('')}</div>
-    <div class="pxwhy" id="pxWhy" hidden></div><p class="muted small pxnote" id="pxNote">Tap a bar for details.</p></div>`;
+    <div class="pxwhy" id="pxWhy" hidden></div><p class="muted small pxnote" id="pxNote" hidden></p></div>`;
 }
 // the black cat on the wide screen: app moods -> cat moods, bars -> the room (bowls, mess, night, snow)
 let CAT = null;
@@ -155,7 +155,7 @@ function bindPixelStatus(v) {
   const showWhy = () => { if (!why) return; if (!why.hidden) { why.hidden = true; return; } why.textContent = petMood(bars)[4] || ''; why.hidden = false; };
   const stage = $('#catStage', v); if (sb) sb.onclick = showWhy; if (stage) { stage.onclick = showWhy; catStart(stage, bars); }
   $$('[data-pxgo]', v).forEach((b, i) => b.onclick = () => {
-    if (note && note.dataset.k !== String(i)) { note.dataset.k = i; note.textContent = `${bars[i][1]}: ${bars[i][4]} · tap again to open`; return; }
+    if (note && note.dataset.k !== String(i)) { note.dataset.k = i; note.hidden = false; note.textContent = `${bars[i][1]}: ${bars[i][4]} · tap again to open`; return; }
     const g = b.dataset.pxgo; if (g === 'today') { const w = $('.drops', v); if (w) w.scrollIntoView({ behavior: 'smooth', block: 'center' }); } else go(g);
   });
 }

@@ -105,13 +105,6 @@ function dishesRow() {
     ${n ? '<button class="mini primary" data-dish="1">Sink is empty ✨</button>' : ''}${fresh ? '<button class="mini ghost" data-dish="0" title="Undo">↶</button>' : ''}</div>`;
 }
 
-// ---- Today: one "Regulars" card: dishes always, plus full baskets, loads on the go and full bins ----
-function regularsToday(d) {
-  if (d !== today() || onHoliday(d) || !dayStarted()) return '';
-  const lau = laundryWarn(), due = binsDue();
-  return `<div class="card" data-goto="laundry"><div class="row"><h2 class="grow">Regulars</h2><button class="mini ghost" data-go="laundry">Open</button></div>
-    ${dishesRow()}${due.length ? `<div class="bins">${due.map(binTile).join('')}</div>` : ''}${lau ? `<button class="lawarn" data-go="laundry">⚠️ Check laundry <span class="muted xs">${esc(lau)}</span></button>` : ''}</div>`;
-}
 function regularsView() {
   const R = RG();
   return `<div class="card">${laundryBoard()}</div>

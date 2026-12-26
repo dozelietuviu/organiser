@@ -1,9 +1,9 @@
 /* Organiser: the only stylesheet.
-   Look: Japandi. Rice paper, oat, wood and sumi ink; one quiet accent; lots of air.
+   Look: Japandi. Rice paper, oat and sumi ink, with one signature colour: aubergine. Lots of air.
    Rules (also in CLAUDE.md):
    - Colours live in section 1 only. Everything below uses the names, never a raw hex.
    - Change a rule where it is. Don't add a second version of it at the bottom of the file.
-   - Three button levels: plain (outline), .primary (oat fill), and ink (only the main button of a window).
+   - Three button levels: plain (outline), .primary (oat fill), and aubergine (only the main button of a window).
    - Red (--warn) means "needs you now". Nothing decorative is red. */
 
 /* ---------- 1. Tokens ---------- */
@@ -22,11 +22,12 @@
   --grid: rgba(74, 58, 40, .035);
   --text: #37322c;      /* sumi */
   --muted: #6e665b;
-  --ink: #4a433b;       /* strongest fill: window buttons, chosen chips */
-  --on-ink: #fbfaf6;
+  --plum: #5a3a55;      /* the signature: nasu-kon, aubergine. Window buttons, chosen chips, the sun and moon by the title */
+  --on-plum: #fbfaf6;
+  --tint: #e8dbe3;      /* its pale wash: where you are, ticked and in stock */
   --oat: #e5dccd;       /* .primary */
-  --accent: #8a6847;    /* wood: small labels, links, stars */
-  --fill: #9a7a58;      /* wood, lighter: bars and charts */
+  --accent: #7c4f74;    /* links, stars, small labels */
+  --fill: #8e6485;      /* bars and charts */
   --warn: #a14b38;      /* bengara red */
   --low: #8a621c;       /* ochre: running low */
   --info: #56718a;      /* indigo grey: water, washing */
@@ -39,7 +40,7 @@
 :root[data-look="night"] {
   color-scheme: dark;
   --bg: #1a1816; --card: #23201d; --wash: #2c2824; --line: #433c35; --hair: rgba(255, 238, 214, .08); --grid: rgba(255, 238, 214, .02);
-  --text: #ebe5da; --muted: #aaa093; --ink: #d8cdbc; --on-ink: #26221e; --oat: #443b31; --accent: #cbab84; --fill: #b39470;
+  --text: #ebe5da; --muted: #aaa093; --plum: #cfaac6; --on-plum: #2b1d28; --tint: #483544; --oat: #443b31; --accent: #cfaac6; --fill: #ab83a2;
   --warn: #df9a86; --low: #d9b46f; --info: #93adc0; --shadow: none; --lift: 0 16px 48px rgba(0, 0, 0, .5); --veil: rgba(0, 0, 0, .55);
 }
 
@@ -48,7 +49,7 @@
 [hidden], .hidden { display: none !important; }
 html, body { margin: 0; }
 html { background: var(--bg); }
-body { min-height: 100vh; padding-bottom: calc(84px + env(safe-area-inset-bottom)); color: var(--text); accent-color: var(--ink);
+body { min-height: 100vh; padding-bottom: calc(84px + env(safe-area-inset-bottom)); color: var(--text); accent-color: var(--plum);
   font: 400 15px/1.5 "Murecho", -apple-system, "Segoe UI", Roboto, system-ui, sans-serif; -webkit-font-smoothing: antialiased;
   background: linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 32px 32px, linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 32px 32px, var(--bg); background-attachment: fixed; }
 main { max-width: 640px; margin: 0 auto; padding: 16px 16px 24px; }
@@ -74,6 +75,8 @@ details > summary { cursor: pointer; }
 .top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; padding: calc(12px + env(safe-area-inset-top)) 18px 12px;
   background: color-mix(in srgb, var(--bg) 92%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .top h1 { font-size: 24px; font-weight: 400; letter-spacing: .01em; }
+.top h1::after { content: ""; display: inline-block; width: 11px; height: 11px; margin-left: 9px; vertical-align: .38em; background: var(--plum); border-radius: 50%; } /* sun by day */
+:root[data-look="night"] .top h1::after { width: 13px; height: 13px; background: none; box-shadow: inset -4px -1px 0 0 var(--plum); transform: rotate(-15deg); } /* crescent moon by night */
 #btnSettings svg { display: block; width: 22px; height: 22px; }
 .row { display: flex; gap: 8px; align-items: center; }
 .row:has(> .grow > label) { align-items: flex-end; }
@@ -110,7 +113,7 @@ details > summary { cursor: pointer; }
 .tabs button span { display: block; width: 52px; margin: 0 auto 2px; padding: 2px 0; border-radius: 99px; }
 .tabs button svg { display: block; width: 22px; height: 22px; margin: 0 auto; stroke-width: 1.5; }
 .tabs button.on { color: var(--text); font-weight: 500; }
-.tabs button.on span { background: var(--oat); }
+.tabs button.on span { background: var(--tint); color: var(--plum); }
 .seg { display: flex; gap: 2px; margin-bottom: 16px; padding: 3px; background: var(--wash); border-radius: 12px; }
 .seg button { flex: 1 1 0; min-width: 0; min-height: 38px; padding: 0 4px; font-size: 14px; font-weight: 400; color: var(--muted); background: transparent; border: 0; border-radius: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .seg button.on { color: var(--text); font-weight: 500; background: var(--card); box-shadow: 0 1px 3px rgba(50, 40, 28, .12); }
@@ -126,7 +129,7 @@ button.ghost { background: transparent; border-color: transparent; color: var(--
 button.mini, .btn.mini { min-height: 38px; padding: 0 13px; font-size: 14px; }
 button.icon { min-height: 44px; min-width: 44px; padding: 6px; border: 0; background: transparent; color: var(--muted); display: grid; place-items: center; }
 button.del { color: var(--warn); }
-.dlg-actions button.primary { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+.dlg-actions button.primary { background: var(--plum); border-color: var(--plum); color: var(--on-plum); }
 label.btn { display: inline-flex; align-items: center; margin: 0; font-size: 14px; color: var(--text); }
 .linkish { min-height: 0; padding: 0; border: 0; background: none; font: inherit; color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .linkish.plain { color: var(--text); font-size: 15px; font-weight: 500; text-align: left; text-decoration: none; }
@@ -148,10 +151,10 @@ label.tick { display: flex; align-items: center; gap: 10px; min-height: 32px; fo
 .chip { display: inline-flex; align-items: center; min-height: 36px; padding: 0 13px; font-size: 13px; font-weight: 400; text-align: left; color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 99px; }
 .chip.sm { padding: 0 12px; }
 .chip.primary { background: var(--oat); border-color: var(--oat); }
-.chip.on { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+.chip.on { background: var(--plum); border-color: var(--plum); color: var(--on-plum); }
 .chip.on .muted { color: inherit; opacity: .8; }
 span.chip { min-height: 24px; padding: 0 9px; font-size: 12px; }
-span.chip.on { background: var(--oat); border-color: var(--oat); color: var(--text); }
+span.chip.on { background: var(--tint); border-color: var(--tint); color: var(--text); }
 .chip.low { color: var(--low); border-color: color-mix(in srgb, var(--low) 45%, transparent); }
 .chip.out, .chip.life { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
 .chip.low .muted, .chip.out .muted { color: inherit; }
@@ -160,7 +163,7 @@ span.chip.on { background: var(--oat); border-color: var(--oat); color: var(--te
 .chip.ghost { border-color: transparent; color: var(--muted); }
 /* pantry: in stock is quiet, only Low and Out carry colour */
 .chip.st-ok, .chip.st-low, .chip.st-out { margin-left: 4px; }
-.chip.st-ok.on { background: var(--oat); border-color: var(--oat); color: var(--text); }
+.chip.st-ok.on { background: var(--tint); border-color: var(--tint); color: var(--text); }
 .chip.st-low.on { background: color-mix(in srgb, var(--low) 16%, var(--card)); border-color: color-mix(in srgb, var(--low) 45%, transparent); color: var(--low); }
 .chip.st-out.on { background: color-mix(in srgb, var(--warn) 13%, var(--card)); border-color: color-mix(in srgb, var(--warn) 45%, transparent); color: var(--warn); }
 
@@ -197,7 +200,7 @@ span.chip.on { background: var(--oat); border-color: var(--oat); color: var(--te
 dialog { width: min(94vw, 520px); max-height: calc(100dvh - 16px); margin: 8px auto auto; padding: 20px; color: var(--text); background: var(--card); border: 0; border-radius: 18px; box-shadow: var(--lift); }
 dialog::backdrop { background: var(--veil); }
 .dlg-actions { position: sticky; bottom: -20px; display: flex; gap: 8px; justify-content: flex-end; margin: 16px 0 -8px; padding: 10px 0; background: var(--card); }
-#toast { position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 20; transform: translateX(-50%); padding: 11px 18px; font-size: 14px; color: var(--on-ink); background: var(--ink); border-radius: 12px; box-shadow: var(--lift); }
+#toast { position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 20; transform: translateX(-50%); padding: 11px 18px; font-size: 14px; color: var(--on-plum); background: var(--plum); border-radius: 12px; box-shadow: var(--lift); }
 video.scan { width: 100%; max-height: 50vh; object-fit: cover; background: #000; border-radius: var(--r-s); }
 
 /* settings */
@@ -259,6 +262,22 @@ button.srow { display: flex; align-items: center; gap: 10px; width: 100%; min-he
 .hdots i.part { background: color-mix(in srgb, var(--fill) 40%, var(--card)); }
 .hdots i.on { background: var(--fill); border-color: var(--fill); }
 .hdots span { margin-left: 4px; }
+
+/* what's left today and the next meal */
+.nextrow { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--hair); }
+/* the quiet things, one line each */
+.card.lines { padding: 4px 18px; }
+.line, .line-link { border-bottom: 1px solid var(--hair); }
+.line:last-child, .line-link:last-child { border-bottom: 0; }
+.line > summary, .line-link { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 50px; padding: 8px 0; font-size: 15px; font-weight: 400; line-height: 1.35; text-align: left; list-style: none; }
+.line-link { border-width: 0 0 1px; border-radius: 0; }
+.line > summary::-webkit-details-marker { display: none; }
+.line .state, .line-link .state { flex: 1; min-width: 0; text-align: right; font-size: 13px; color: var(--muted); }
+.line .state.warnc { color: var(--warn); }
+.line > summary::after, .line-link::after { content: "›"; color: var(--muted); font-size: 18px; line-height: 1; transition: transform .15s; }
+.line[open] > summary::after { transform: rotate(90deg); }
+.line-body { padding: 4px 0 16px; }
+button.wide { width: 100%; margin-top: 6px; }
 
 /* the cat's own card */
 .cathead { display: flex; flex: none; }

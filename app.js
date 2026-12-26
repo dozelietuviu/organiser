@@ -1388,11 +1388,11 @@ function mergeGoals(list) { const L = G().list; let n = 0;
 // "Did you feed the cat?": ticking it takes 1 wet food out of the pantry; warns at 3 or fewer.
 const CAT_LOW = 6; // under a week of packets
 const catFood = () => S.foods.find(f => f.key === 'cat-wet');
-function trainToday(d) {
+function trainLine(d) {
   if (!S.train) return '';
   const t = T(), plans = dayPlans(d), done = t.logs.filter(l => l.date === d), all = [...new Set([...plans, ...done.map(l => l.name)])];
   if (!all.length && !t.live) return '';
-  return `<div class="card compact" data-goto="train"><div class="row"><div class="grow"><div class="muted small">Training</div><div>${t.live ? '⏱ Session in progress: ' + esc(t.live.name) : all.map(x => (doneOn(d, x) ? '✓ ' : '') + esc(x)).join(' · ')}</div></div><button class="mini" id="goTrain">${t.live ? 'Continue' : 'Open'}</button></div></div>`;
+  return lineLink('id="goTrain"', 'Training', t.live ? 'in progress: ' + esc(t.live.name) : all.map(x => (doneOn(d, x) ? '✓ ' : '') + esc(x)).join(' · '));
 }
 // litter scooping, twice a day: from 07:00 a poop appears (morning), from 21:00 another (evening).
 // "Poop was scooped" bags the oldest one. The times are kept for your own data, there's no "missed".
@@ -1452,31 +1452,24 @@ const weighCard = chips => `<div class="card weighalert"><div class="h">🚨 Wei
   <div class="row gap"><input id="waIn" inputmode="decimal" placeholder="kg" class="grow"><button class="primary" id="waSave">Save</button></div>${chips}</div>`;
 VIEWS.today = () => {
   holidayCheck(); moodFill();
-  const d = UI.day, hol = onHoliday(d), tot = sumM(S.log[d] || []), nm = d === today() && !hol ? nextMeal() : null;
+  const d = UI.day, hol = onHoliday(d), tot = sumM(S.log[d] || []);
   const ws = warnings(d, 'today');
   return `${dayBar()}
   ${weighAlert(d)}
+  ${bagsToday(d)}
   ${pixelStatus(d)}
   ${holidayCard(d)}
   ${ws.map(([k, t]) => `<div class="note ${k}">${t}</div>`).join('')}
   ${sleepCard(d)}
   <div class="card">${waterRow(d)}</div>
-  ${trainToday(d)}
   ${hol ? '' : tonightToday(d)}
-  ${hol ? '' : `<div class="card compact" data-gofood>${barsLine(tot)}</div>`}
-  ${d === today() && !hol ? '<div class="row" style="margin:-4px 0 12px"><button class="mini" id="ateSmth">🍓 Ate something</button></div>' : ''}
-  ${nm ? `<div class="card nextmeal"><div class="row"><div class="grow"><div class="muted small">Next · ${nm.slot} ${SLOTS.find(s => s.id === nm.slot).time}</div><div class="h">${nm.card ? esc(nm.card.name) : 'Nothing planned'}</div>
-    ${nm.card ? `<div class="muted small">${r0(cardTotals(nm.card).kcal)} kcal · P ${r0(cardTotals(nm.card).p)} g · ${r0(cardGrams(nm.card))} g</div>` : ''}</div>
-    <div class="row" style="flex-direction:column;align-items:stretch;gap:6px">${nm.card ? `<button class="primary mini" data-lognext="${nm.slot}">Log it</button>` : `<button class="mini" data-gofood>Add</button>`}<button class="mini ghost" data-skip="${nm.slot}">Skipped</button></div></div></div>` : ''}
+  ${hol ? '' : foodToday(d, tot)}
   ${catCard(d)}
-  <div class="card"><h2>Habits</h2>${habitRows(d)}</div>
-  ${beautyToday(d)}
-  ${regularsToday(d)}
-  ${bagsToday(d)}
-  ${choresToday(d)}`;
+  ${choresToday(d)}
+  ${todayLines(d)}`;
 };
 BIND.today = v => {
-  bindTonight(v);
+  bindTonight(v); bindLines(v);
   // tap anywhere on a card with data-goto (not its buttons or fields) to open that page
   $$('[data-goto]', v).forEach(c => c.onclick = e => { if (e.target.closest('button,input,select,textarea,label,a')) return; go(c.dataset.goto); });
   $$('[data-ami]', v).forEach(b => b.onclick = () => { const d = calToday(), p = amTicks(d), i = b.dataset.ami, at = p.indexOf(i); at >= 0 ? p.splice(at, 1) : p.push(i); save(); render(); });

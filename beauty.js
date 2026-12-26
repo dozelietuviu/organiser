@@ -257,7 +257,7 @@ function prodEdit(p) {
 // a booking that has passed (up to 2 weeks ago) and hasn't been logged as a colour yet
 const apptPast = () => { const a = BEA().hair.appt; return !!a && a < today() && daysBetween(a, today()) <= 14 && !BEA().hair.colours.includes(a); };
 // Today: one quiet line, only when something is waiting (routine for this part of the day, roots check, booking)
-function beautyToday(d) {
+function beautyLine(d) {
   if (d !== today() || !S.beauty || !dayStarted()) return ''; const w = nowWhen(), left = routineLeft(w).length, all = routine(w).filter(s => !s.opt).length, rs = rootsState(), bits = [];
   if (left) bits.push(`${w === 'am' ? '☀️ Morning' : '🌙 Evening'} routine ${all - left}/${all}`);
   if (w === 'pm' && BEA().bodyPlan) { const bl = routineLeft('body').length, ba = routine('body').filter(s => !s.opt).length; if (bl) bits.push(`🚿 body ${ba - bl}/${ba}`); }
@@ -273,6 +273,6 @@ function beautyToday(d) {
   else if (apptPast()) bits.push('did the hairdresser happen?');
   else if (rs && !rs.appt && !ap && today() >= rs.bookBy) bits.push('<b>book the hairdresser</b>');
   { const lz = laserToday(); if (lz) bits.push(lz); }
-  return bits.length ? `<div class="card compact" data-gobeauty><div class="row"><div class="grow">💄 ${bits.join(' · ')}</div><span class="muted">›</span></div></div>` : '';
+  return bits.length ? lineLink('data-gobeauty', 'Beauty', bits.join(' · ')) : '';
 }
 const bindBeautyToday = v => { const x = $('[data-gobeauty]', v); if (x) x.onclick = () => go('beauty'); };

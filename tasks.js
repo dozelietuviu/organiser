@@ -180,9 +180,10 @@ function choresToday(d) {
   // weekdays the chores start in the evening (Settings: chore time, default 20:00); before that just a quiet line
   const ch = S.settings.choreH ?? 20, wk = parseDay(d).getDay() % 6 !== 0, n = l.length + pj.length + pl.length + (fz ? 1 : 0);
   if (wk && today() === calToday() && new Date().getHours() < ch && !UI.choresPeek) return `<div class="card compact"><div class="row"><div class="grow">🧹 Chores tonight <span class="muted small">· ${n} from ${String(ch).padStart(2, '0')}:00</span></div><button class="mini ghost" id="chPeek">Show</button></div></div>`;
-  const shown = l.slice(0, 6);
-  return `<div class="card" data-goto="tasks"><div class="row"><h2 class="grow">Chores today</h2><button class="mini ghost" data-gochores>All</button></div>
-    <ul class="list">${pj.map(prepRow).join('')}${fz ? freezerRow(fz) : ''}${pl.map(plantRow).join('')}${shown.map(c => choreRow(c)).join('')}</ul>${l.length > shown.length ? `<p class="muted small">+${l.length - shown.length} more in Household › Chores</p>` : ''}</div>`;
+  // Today shows the first three; the rest open on tap
+  const rows = [...pj.map(prepRow), ...(fz ? [freezerRow(fz)] : []), ...pl.map(plantRow), ...l.map(c => choreRow(c))], more = rows.length - 3, cut = more > 0 && !UI.choresAll;
+  return `<div class="card" data-goto="tasks"><div class="row"><h2 class="grow">Chores today</h2><span class="muted small">${rows.length} to do</span></div>
+    <ul class="list">${(cut ? rows.slice(0, 3) : rows).join('')}</ul>${more > 0 ? `<button class="mini ghost wide" id="chMore">${cut ? `Show ${more} more` : 'Show less'}</button>` : ''}</div>`;
 }
 function choresView() {
   const t = today(), all = live(), due = dueNow(), fz = freezerChore(), pj = prepJobs(), pl = typeof plantsDue === 'function' ? plantsDue() : [], soon = all.filter(c => c.due > t && c.due <= addDays(t, 7)).sort((a, b) => a.due.localeCompare(b.due)),
@@ -207,7 +208,7 @@ const choreById = id => CH().list.find(c => c.id === id);
 function bindChores(v) {
   $$('[data-ctap]', v).forEach(b => b.onclick = () => { const [id, k] = b.dataset.ctap.split('|'), c = choreById(id); if (c) tapChore(c, k); });
   $$('[data-ch]', v).forEach(b => b.onclick = () => choreDialog(choreById(b.dataset.ch)));
-  const g = $('[data-gochores]', v); if (g) g.onclick = () => go('tasks');
+  const g = $('#chMore', v); if (g) g.onclick = () => { UI.choresAll = !UI.choresAll; render(); };
   bindPrepJobs(v); if (typeof bindPlantTaps === 'function') bindPlantTaps(v);
   $$('[data-prepdone]', v).forEach(b => b.onclick = () => { const k = b.dataset.prepdone, fp = k.startsWith('f:'), [cid, pd] = fp ? k.slice(2).split(':') : k.split(':'); (S.prepDone ||= {})[k] = today();
     if (fp) { delete S.prepDone[k]; const f = foodById(cid), j = foodPrepJobs().find(x => x.key === k); const n = f ? prepFoodDone(f, j) : 0; S.prepDone[k] = today(); if (n > 1) toast(`${n} batches into the fridge ✓`); }

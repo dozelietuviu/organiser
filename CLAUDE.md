@@ -14,6 +14,7 @@ The app is in daily use on a phone and its data exists only there (localStorage 
 ## Where things are
 - `app.js`: state (`S`), saving, routing (`VIEWS` / `BIND`), Food, Body, Goals, Settings.
 - One file per feature for the rest (`tasks.js`, `laundry.js`, `plants.js`, ...). They load before `app.js`, so they hold only functions and constants. New features get their own file.
+- `today.js`: the short Today. Urgent things get a card, everything else is one line in the "lines" card. New Today content goes in as a line.
 - `theme.js`: light/dark switch, status bars, the cat's mood. `catpet.js`: draws the cat.
 - `pixicons.js`: removes emoji from text and turns lone emoji into one-colour icons.
 - `style.css`: the only stylesheet.
@@ -24,10 +25,11 @@ The app is in daily use on a phone and its data exists only there (localStorage 
 - No personal names, prices or health data in the code. The repository is public.
 
 ## Design: Japandi
-Rice paper, oat, wood and sumi ink. Calm, plain, spacious.
+Rice paper, oat and sumi ink, with one signature colour: aubergine (`--plum`). Calm, plain, spacious.
+- Aubergine marks what is chosen, where you are, progress, and the sun (day) or crescent moon (night) beside the page title. Don't use it for backgrounds or add a second accent.
 - Colours are the names in section 1 of `style.css`. No raw hex elsewhere in the stylesheet. Pixel art keeps its muted palettes in its own file.
 - Edit the existing rule. Never add an override block at the end, and no `!important` (the two exceptions are `[hidden]` and reduced motion).
-- Buttons: outline by default, `.primary` (oat) for the usual next step, ink only for a window's main button.
+- Buttons: outline by default, `.primary` (oat) for the usual next step, aubergine only for a window's main button.
 - Red means "needs you now", ochre means "running low". Neither is decoration.
 - Text is 24 / 17 / 15 / 13 / 12 px, never smaller. Contrast at least 4.5:1. Tap targets at least 36 px, 42 px for main buttons.
 - No green or charcoal theme, no neon, no gradients, no pixel fonts or window frames. The cat, plants, bins and laundry stay pixel art.

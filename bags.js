@@ -37,15 +37,16 @@ function bagsCard(compact) {
     ${due ? `<div class="chips">${c.list.map(i => `<button class="chip sm ${c.ticks[i] ? 'on' : ''}" data-bagc="${esc(i)}">${c.ticks[i] ? '✓ ' : ''}${esc(i)}</button>`).join('')}</div><div class="right"><button class="mini primary" data-bagcdone>All checked ✓</button></div>` : ''}</div>`;
   return `<div class="row"><h2 class="grow">🎒 Bags for ${when}</h2>${compact ? '<button class="mini ghost" data-go="laundry">Open</button>' : '<button class="mini ghost" data-bagedit>Edit</button>'}</div>${one('work')}${one('gym')}${chk}`;
 }
-// Today: from 19:00 (and in the morning before 9:30) while something still needs packing, or the gym bag check is due
+// Today: a line from 19:00 (and in the morning before 9:30) while something still needs packing, or the gym bag
+// check is due (today.js). From 22:30 (back from evening cardio), still unpacked: a red card at the top, bags done by 23:00
+function bagsLate() {
+  const h = new Date().getHours() + new Date().getMinutes() / 60, bd = bagDay();
+  return h >= 22.5 && ['work', 'gym'].some(k => bagOn(k, bd) && bagLeft(k, bd));
+}
 function bagsToday(d) {
   // away: the bags sleep too (the evening before you're back, tomorrow's bags show again)
-  if (d !== today() || (onHoliday(d) && onHoliday(bagDay()))) return '';
-  const h = new Date().getHours() + new Date().getMinutes() / 60, bd = bagDay();
-  const need = ['work', 'gym'].some(k => bagOn(k, bd) && bagLeft(k, bd));
-  // from 22:30 (back from evening cardio) still unpacked: red alert, bags done by 23:00
-  const late = need && h >= 22.5, red = late ? '<div class="h">🚨 Pack your bags by 23:00</div>' : '';
-  return (need && (h >= 19 || h < 9.5)) || gymCheckDue() ? `<div class="card${late ? ' redalert' : ''}" data-goto="laundry">${red}${bagsCard(true)}</div>` : '';
+  if (d !== today() || (onHoliday(d) && onHoliday(bagDay())) || !bagsLate()) return '';
+  return `<div class="card redalert"><div class="h">Pack your bags by 23:00</div>${bagsCard(true)}</div>`;
 }
 function bindBags(v) {
   const g = BG(), d = bagDay();
