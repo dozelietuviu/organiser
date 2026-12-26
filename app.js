@@ -327,6 +327,7 @@ function warnings(day, where = 'today') {
   const tot = sumM(S.log[day] || []);
   const passed = SLOTS.filter(x => { const [a, b] = x.time.split(':').map(Number); return h * 60 + new Date().getMinutes() >= a * 60 + b + 30; }).length;
   if (h >= 15 && tot.p < s.p * (passed / SLOTS.length) * 0.8) out.push(['warn', `Protein is behind: ${r0(tot.p)} of ${s.p} g. Pick a protein-rich meal next.`]);
+  if (typeof plan27Warns === 'function') plan27Warns(day, tot, h).forEach(x => out.push(x));
   // skipped meals: today, and a 'busy' pattern over 7 days
   const sk = (S.day[day] || {}).skip || {}, skMain = Object.keys(sk).filter(x => PLAN_SLOTS.includes(x));
   if (skMain.length >= 2) out.push(['warn', `${skMain.length} meals skipped today. Have a shake or a small protein snack so you don't end up too hungry later.`]);
@@ -361,14 +362,14 @@ function bars(tot, d = UI.day) {
   const left = s.kcal - tot.kcal;
   return `<div class="big">${r0(Math.abs(left))}</div><div class="muted">${left >= 0 ? 'kcal left' : 'kcal over'} · ${r0(tot.kcal)} of ${s.kcal} eaten${burned ? ` · <span class="fire">🔥</span> ${r0(burned)} burned` : ''}</div>${isPMS(d) ? `<div class="muted small">🩸 PMS week: +${PMS_EXTRA} kcal, best spent on protein and fibre</div>` : ''}
     <div class="bar ${left < 0 ? 'over' : ''}"><i style="width:${Math.min(100, tot.kcal / s.kcal * 100)}%"></i></div>
-    <div class="macros">${bar('Protein', tot.p, s.p, 'g')}${bar('Carbs', tot.c, s.c, 'g')}${bar('Fat', tot.f, s.f, 'g')}${bar('Fibre', tot.fib, s.fib, 'g')}</div>`;
+    <div class="macros">${bar('Protein', tot.p, s.p, 'g')}${s.c ? bar('Carbs', tot.c, s.c, 'g') : ''}${s.f ? bar('Fat', tot.f, s.f, 'g') : ''}${bar('Fibre', tot.fib, s.fib, 'g')}</div>`;
 }
 function barsLine(tot, d = UI.day) {
   const s = Object.assign({}, S.settings, { kcal: kcalFor(d) }), left = s.kcal - tot.kcal;
   const m = (l, v, t) => `<span class="${v >= t * .9 ? 'good' : ''}">${l} ${r0(v)}/${r0(t)}</span>`;
   return `<div class="row"><div class="grow"><b>${r0(Math.abs(left))}</b> <span class="muted small">${left >= 0 ? 'kcal left' : 'kcal over'}</span></div><span class="muted">›</span></div>
     <div class="bar ${left < 0 ? 'over' : ''}"><i style="width:${Math.min(100, tot.kcal / s.kcal * 100)}%"></i></div>
-    <div class="muted small macroline">${m('P', tot.p, s.p)} · ${m('C', tot.c, s.c)} · ${m('F', tot.f, s.f)} · ${m('Fib', tot.fib, s.fib)}</div>`;
+    <div class="muted small macroline">${m('P', tot.p, s.p)} · ${s.c ? m('C', tot.c, s.c) + ' · ' : ''}${s.f ? m('F', tot.f, s.f) + ' · ' : ''}${m('Fib', tot.fib, s.fib)}</div>`;
 }
 function waterRow(day) {
   const w = (S.day[day] || {}).water || 0, n = S.settings.water, gl = S.settings.glassMl || 250;
@@ -594,9 +595,11 @@ VIEWS.body = () => {
     <div class="row gap"><input id="bwa" inputmode="decimal" placeholder="waist cm" value="${m.waist ?? ''}"><input id="bhi" inputmode="decimal" placeholder="hips cm" value="${m.hips ?? ''}"><button class="mini" id="bmSave">Save</button></div>
     ${lastM && st.waist ? `<p class="muted small">Last: waist ${lastM[1].waist} cm (${r1(lastM[1].waist - st.waist) <= 0 ? '' : '+'}${r1(lastM[1].waist - st.waist)}), hips ${lastM[1].hips} cm (${r1(lastM[1].hips - st.hips) <= 0 ? '' : '+'}${r1(lastM[1].hips - st.hips)}) since the start.</p>` : ''}
   </div>
+  ${plan27Card(d)}
   ${sleepBodyCard()}
   <div class="card"><div class="row"><h2 class="grow">Cycle</h2>${ci ? `<span class="chip sm">${ci.phase}</span>` : ''}</div>
     ${ci ? `<div class="row gap"><div class="grow"><div class="muted small">Cycle day</div><div class="big">${ci.day}</div></div><div class="grow right"><div class="muted small">Next period around</div><div>${fmtDay(ci.next)}</div><div class="muted small">${ci.toNext > 0 ? `in ${ci.toNext} days` : ci.toNext === 0 ? 'today' : `${-ci.toNext} days late`} · avg ${ci.avg} days</div></div></div>` : '<p class="muted small">Tap below when your period starts.</p>'}
+    ${flowRow(d, ci)}
     ${cycleTip(ci) ? `<div class="note info sm">${cycleTip(ci)}</div>` : ''}
     ${(moodForecast(d) || []).map(m => `<div class="note ${m.k === 'stab' ? 'warn' : 'info'} sm">${m.k === 'stab' ? '🔪' : '✨'} <b>${m.msg}</b> <span class="muted small">· ${m.why}</span></div>`).join('')}
     ${ci && !ci.onPeriod ? `<p class="muted small">${(() => { const st = addDays(ci.next, -5), gl = addDays(ci.next, -14); return `${gl >= d ? `✨ Glow days around ${fmtDay(gl)}. ` : ''}${st >= d ? `🔪 Stab-a-bitch risk from ${fmtDay(st)}.` : ''}`; })()}</p>` : ''}
@@ -615,6 +618,7 @@ VIEWS.body = () => {
   </div>`;
 };
 BIND.body = v => {
+  bindFlow(v, UI.day);
   bindDayBar(v); const b = B(), d = UI.day;
   $('#bwSave', v).onclick = () => { const x = num($('#bw', v).value); if (x) { b.weights[d] = x; b.start ||= { date: d, weight: x }; } else delete b.weights[d]; save(); toast('Saved ✓'); render(); };
   $('#bmSave', v).onclick = () => { const wa = num($('#bwa', v).value), hi = num($('#bhi', v).value); if (wa || hi) { b.meas[d] = { waist: wa, hips: hi }; if (b.start && !b.start.waist) Object.assign(b.start, { waist: wa, hips: hi }); } else delete b.meas[d]; save(); toast('Saved ✓'); render(); };
@@ -1926,7 +1930,7 @@ function cardReview() {
     if (g > 400) w.push(`${r0(g)} g (over your 400 g)`);
     if (t.fib < 6) w.push(`${r1(t.fib)} g fibre (aim 6+)`);
     if (w.length) fixes.push([c, w]); }
-  for (const c of by('Snack')) { const t = T(c); if (t.p < 20 && c.id !== S.settings.fixed.Snack && !/nut mix/i.test(c.name)) fixes.push([c, [`${r0(t.p)} g protein (snacks aim 20+)`]]); }
+  for (const c of by('Snack')) { const t = T(c); if (t.p < (plan27On() ? 13 : 20) && c.id !== S.settings.fixed.Snack && !/nut mix/i.test(c.name)) fixes.push([c, [`${r0(t.p)} g protein (snacks aim 20+)`]]); }
   for (const c of by('Pre-workout')) { const t = T(c); if (t.kcal > 180) fixes.push([c, [`${r0(t.kcal)} kcal (pre-workout aim under 180)`]]); }
   if (by('Breakfast').length < 2) tips.push('Only one breakfast. Shuffle uses the same one all week. Add a second for variety if you want it.');
   if (by('Snack').length < 3) tips.push('Add a few more snack cards with 20 g+ protein.');
@@ -2717,7 +2721,7 @@ VIEWS.tasks = choresView; BIND.tasks = v => { bindChores(v); bindChoresPage(v); 
 VIEWS.plan = dinnerView; BIND.plan = bindDinner; // meal planning rebuilt 2 Dec 2026 (dinner.js)
 VIEWS.plants = plantsView; BIND.plants = bindPlants;
 VIEWS.laundry = regularsView; BIND.laundry = bindRegulars;
-seedChores(); laundryV1(); seedRegs(); bagsV2(); wakeV2(); exercisesV2(); coreV3(); cardPartsV1(); trainWeekV2(); depositV1(); seedPlants(); cardsIntoPantry(); seedBeauty(); skinPlanV1(); oldRoutineOffV1(); if (S.train) { weekV3(); weekOptV1(); } bodyPlanV1(); oralV1(); productsV2(); beautyWeather(); pxTabs(); fixCardsV1(); prepSetupV1(); seedBody(); pantryGenericV1(); tidyV1();
+plan27Slots(); seedChores(); laundryV1(); seedRegs(); bagsV2(); wakeV2(); exercisesV2(); coreV3(); cardPartsV1(); trainWeekV2(); depositV1(); seedPlants(); cardsIntoPantry(); seedBeauty(); skinPlanV1(); oldRoutineOffV1(); if (S.train) { weekV3(); weekOptV1(); } bodyPlanV1(); oralV1(); productsV2(); beautyWeather(); pxTabs(); fixCardsV1(); prepSetupV1(); seedBody(); pantryGenericV1(); tidyV1(); plan27V1();
 // goals made before 'did nothing' existed start counting from today, so their past isn't held against them
 if ((G().list || []).some(g => !g.created)) { G().list.forEach(g => { g.created ||= today(); }); save(); }
 VIEWS.beauty = beautyView; BIND.beauty = bindBeauty;

@@ -139,7 +139,7 @@ function statusBars(d = today()) {
   const sleep = typeof sleepHours === 'function' ? sleepHours(addDays(d, -1)) : null;
   const sym = (B().sym || {})[d] || {}, mood = moodOf(sym), fc = (moodForecast(d) || [])[0];
   const happy = { glow: 1, vibes: .85, muggle: .6, low: .3, stab: .15 }[mood] ?? (fc ? (fc.k === 'glow' ? .9 : .3) : .6);
-  const vs = (B().vitSlots || []).flatMap(x => (x.items || []).filter(it => vitDue(it, d))), vt = (B().vit || {})[d] || {}, vd = vs.filter(it => vt[it.id] === true).length;
+  const vs = (B().vitSlots || []).flatMap(x => (x.items || []).filter(it => vitDue(it, d) && !it.opt)), vt = (B().vit || {})[d] || {}, vd = vs.filter(it => vt[it.id] === true).length;
   const habOk = Object.keys(HAB_DEF).filter(k => !habCfg(k).paused);
   const habGood = habOk.filter(k => k === 'smoke' ? !((B().smoked || {})[d]) : !(habCfg(k).limit != null && habCount(k, d) > habCfg(k).limit)).length;
   const health = vs.length ? (Math.min(1, vd / vs.length) + (habOk.length ? habGood / habOk.length : 1)) / 2 : habOk.length ? habGood / habOk.length : 1;
@@ -189,7 +189,7 @@ function petMood(bars) {
 function vitsMissed(d = today()) {
   if (!S.body || onHoliday() || d !== calToday()) return false;
   const vt = (B().vit || {})[d] || {}, now = new Date(), mins = now.getHours() * 60 + now.getMinutes();
-  return (B().vitSlots || []).some(sl => { const its = (sl.items || []).filter(it => vitDue(it, d)); if (!its.length || !/^\d\d:\d\d$/.test(sl.time || '')) return false;
+  return (B().vitSlots || []).some(sl => { const its = (sl.items || []).filter(it => vitDue(it, d) && !it.opt); if (!its.length || !/^\d\d:\d\d$/.test(sl.time || '')) return false;
     const [hh, mm] = sl.time.split(':').map(Number); return mins >= hh * 60 + mm + 60 && its.some(it => !vt[it.id]); });
 }
 function pixelStatus(d) {
