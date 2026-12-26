@@ -12,12 +12,20 @@ The app is in daily use on a phone and its data exists only there (localStorage 
 6. Look at the changed screen at 412 px wide, light and dark, before pushing.
 
 ## Where things are
-- `app.js`: state (`S`), saving, routing (`VIEWS` / `BIND`), Food, Body, Goals, Settings.
+- Tabs: Today, Food (Log, Plan, Meals), Shop (List, Pantry), Household (Chores, Regulars, Plants), Me (Body, Train, Beauty, Goals). At most 5 tabs and 4 pages in each.
+- `app.js`: state (`S`), saving, routing (`VIEWS` / `BIND`), Food log, Body, Goals, Settings.
+- `kitchen.js`: shopping list and pantry. `mealcards.js`: Food › Meals.
 - One file per feature for the rest (`tasks.js`, `laundry.js`, `plants.js`, ...). They load before `app.js`, so they hold only functions and constants. New features get their own file.
 - `today.js`: the short Today. Urgent things get a card, everything else is one line in the "lines" card. New Today content goes in as a line.
 - `theme.js`: light/dark switch, status bars, the cat's mood. `catpet.js`: draws the cat.
 - `pixicons.js`: removes emoji from text and turns lone emoji into one-colour icons.
 - `style.css`: the only stylesheet.
+
+## Kitchen rules
+- Stock is Have / Low / Out. Only `counted()` foods have an amount (`qty`); for all others `qty` is null. Never invent an amount.
+- There is one shopping list (`shopItems()`), built fresh each time from planned meals, Low / Out marks and `S.extras`. Never store a second list.
+- Ticking = bought = in the pantry at once. Unticking restores the saved copy.
+- Anything that deletes or removes gets Undo: `const s = snap()` before, `toast('…', s)` after. No "are you sure" windows for things Undo can fix.
 
 ## Data safety
 - Never rename or remove a stored field without a migration.

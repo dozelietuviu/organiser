@@ -165,7 +165,7 @@ function beautyView() {
       : !rs && b.hair.appt ? `<p class="muted small">📅 Booked ${fmtDay(b.hair.appt)}</p>` : ''}
     <div class="row wrap gap"><button class="mini primary" id="hDone">💇 Coloured today</button><button class="mini" id="hPast">Earlier date</button><button class="mini" id="hBook">${b.hair.appt && b.hair.appt >= t ? 'Change booking' : '📅 Booked'}</button></div></div>
   <div class="card"><div class="row"><h2 class="grow">Products</h2><button class="mini" id="pAdd">+ Product</button></div>
-    <p class="muted small">Tap one: opened, finished, running low, bought a spare. It learns how long each lasts and adds it to Shop › Also buy before it runs out.</p>
+    <p class="muted small">Tap one: opened, finished, running low, bought a spare. It learns how long each lasts and puts it on the shopping list before it runs out.</p>
     ${prods.map(([c, l]) => `<h3>${c}</h3><ul class="list">${l.map(pLine).join('')}</ul>`).join('')}</div>`;
 }
 function bindBeauty(v) {

@@ -21,6 +21,11 @@ function habitsLine(d) {
   }
   return lineRow('habits', 'Habits', bits.join(' · ') || 'nothing logged', warn, habitRows(d));
 }
+function goalsLine(d) {
+  const L = G().list.filter(g => !g.done && !g.arch && !g.later), g = L.find(x => x.track === 'weight') || L[0]; if (!g || d !== today()) return '';
+  const now = goalNow(g), to = goalTarget(g), u = g.unit && g.unit !== '%' ? ' ' + g.unit : g.track === 'weight' ? ' kg' : g.unit || '', bad = goalsInTrouble();
+  return `<button class="line-link" id="goGoals"><span>Goals</span><span class="state ${bad ? 'warnc' : ''}">${bad ? `${bad} falling behind` : now == null ? esc(g.title || g.name || '') : `${g.track === 'weight' ? '' : esc(g.title || g.name || '') + ' · '}${now} → ${to}${esc(u)}`}</span></button>`;
+}
 function regularsLine(d) {
   if (d !== today() || onHoliday(d) || !dayStarted()) return '';
   const lau = laundryWarn(), due = binsDue(), n = sinkPile();
@@ -35,8 +40,8 @@ function bagsLine(d) {
   if (!(left && (h >= 19 || h < 9.5)) && !wash) return '';
   return lineRow('bags', 'Bags', [left && `${left} to pack`, wash && 'gym bag wash due'].filter(Boolean).join(' · '), wash, bagsCard(true));
 }
-const todayLines = d => { const rows = [trainLine(d), habitsLine(d), beautyLine(d), regularsLine(d), bagsLine(d)].filter(Boolean); return rows.length ? `<div class="card lines">${rows.join('')}</div>` : ''; };
-function bindLines(v) { $$('[data-line]', v).forEach(x => x.addEventListener('toggle', () => setLine(x.dataset.line, x.open))); }
+const todayLines = d => { const rows = [goalsLine(d), trainLine(d), habitsLine(d), beautyLine(d), regularsLine(d), bagsLine(d)].filter(Boolean); return rows.length ? `<div class="card lines">${rows.join('')}</div>` : ''; };
+function bindLines(v) { const g = $('#goGoals', v); if (g) g.onclick = () => go('goals'); $$('[data-line]', v).forEach(x => x.addEventListener('toggle', () => setLine(x.dataset.line, x.open))); }
 
 // food in one card: what's left today, the next meal, and "Ate something"
 function foodToday(d, tot) {

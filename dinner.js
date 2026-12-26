@@ -152,14 +152,14 @@ function dinnerView() {
     <label>Breakfast</label><div class="chips">${chips(bf, myBreakfast(d)[0], 'bf', d)}</div>
     <div class="pslot"><span class="muted small">Lunch</span> ${lunch(d)}</div>
     <div class="pslot"><span class="muted small">Snack</span> ${esc((cardById(S.settings.fixed.Snack) || {}).name || '-')}</div>
-    <label>Dinner when you get home</label><div class="chips">${chips(homeCards(), myDinner(d)[0], 'hp', d) || '<span class="muted small">Mark meal cards as "My home plate" in Cards</span>'}</div></div>
+    <label>Dinner when you get home</label><div class="chips">${chips(homeCards(), myDinner(d)[0], 'hp', d) || '<span class="muted small">Open a meal, Edit, Planning: Dinner at home</span>'}</div></div>
   <div class="card"><h2>Tomorrow · ${fmtDay(t)}</h2>
     <label>Breakfast jar to make tonight</label><div class="chips">${chips(bf, myBreakfast(t)[0], 'bf', t)}</div>
     <div class="pslot"><span class="muted small">Lunch</span> ${lunch(t)}</div>
     <p class="muted small">Tomorrow's dinner for ${PN()} is picked in the morning from what's in.</p></div>
   <div class="card"><h2>🧊 Freezer backups <span class="muted small">${have.length} in</span></h2>
     ${bk.length ? `<ul class="list">${bk.map(c => `<li><div class="grow">${esc(c.name)}</div>${bkIn(c) ? '<span class="good small">✓ in</span>' : `<button class="mini ghost" data-bkshop="${c.id}">+ Shop</button>`}</li>`).join('')}</ul>` : ''}
-    <p class="muted small">Keep 2-3 in for late nights. Mark a meal card as "Freezer backup" in Cards to add one.</p></div>
+    <p class="muted small">Keep 2-3 in for late nights. To add one: open a meal, Edit, Planning.</p></div>
   <div class="row gap"><button class="grow" id="canMake">What can I make now?</button></div>`;
 }
 function bindDinner(v) {
@@ -192,6 +192,6 @@ function myDayView() {
     <label>Pre-workout</label><div class="chips">${chips(of('Pre-workout'), cardById(fx['Pre-workout']), 'pw', dd)}</div>`; };
   return `<div class="card"><h2>Today · ${fmtDay(d)}</h2>${day(d)}</div>
   <div class="card"><h2>Tomorrow · ${fmtDay(t)}</h2>${day(t)}</div>
-  <p class="muted small">Pick a card to change that meal for the day. Mark lunch cards and "My home plate" dinners in Cards.</p>
+  <p class="muted small">Pick a card to change that meal for the day. Lunch and dinner choices are set under Edit, Planning on each meal.</p>
   <div class="row gap"><button class="grow" id="canMake">What can I make now?</button></div>`;
 }

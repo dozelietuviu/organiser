@@ -161,11 +161,6 @@ span.chip.on { background: var(--tint); border-color: var(--tint); color: var(--
 .chip.win { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
 .chip.skip { opacity: .7; text-decoration: line-through; border-style: dashed; }
 .chip.ghost { border-color: transparent; color: var(--muted); }
-/* pantry: in stock is quiet, only Low and Out carry colour */
-.chip.st-ok, .chip.st-low, .chip.st-out { margin-left: 4px; }
-.chip.st-ok.on { background: var(--tint); border-color: var(--tint); color: var(--text); }
-.chip.st-low.on { background: color-mix(in srgb, var(--low) 16%, var(--card)); border-color: color-mix(in srgb, var(--low) 45%, transparent); color: var(--low); }
-.chip.st-out.on { background: color-mix(in srgb, var(--warn) 13%, var(--card)); border-color: color-mix(in srgb, var(--warn) 45%, transparent); color: var(--warn); }
 
 /* ---------- 5. Lists, notes, bars, windows ---------- */
 .list { list-style: none; margin: 0; padding: 0; }
@@ -181,9 +176,16 @@ span.chip.on { background: var(--tint); border-color: var(--tint); color: var(--
 .list.todo li { cursor: pointer; padding: 8px 0; }
 .lvl { margin-left: 4px; padding: 1px 8px; font-size: 12px; color: var(--low); border: 1px solid currentColor; border-radius: 99px; }
 .list li.out .lvl { color: var(--warn); }
-.item { margin: 8px 0; }
-.item.wrap select[name=fid] { flex: 1 0 100%; }
-.item.wrap .partsel { flex: 1 1 0; width: 0; min-width: 0; }
+.list.tap li { cursor: pointer; }
+/* ingredient rows in the meal editor */
+.item { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 52px; border-bottom: 1px solid var(--hair); }
+.item .gin { min-height: 42px; text-align: right; }
+.item .partsel { flex: 1 0 100%; margin-bottom: 8px; }
+#addItem { margin-top: 10px; }
+.sum { min-height: 1.5em; margin: 12px 0; }
+.newfood { margin: 4px 0 8px; }
+.newfood > summary { padding: 8px 0; color: var(--accent); }
+.newfood .grid3 { align-items: end; }
 
 .note { margin-bottom: 14px; padding: 12px 14px; font-size: 14px; background: var(--wash); border: 1px solid transparent; border-radius: 12px; }
 .note.warn { color: var(--text); background: color-mix(in srgb, var(--warn) 8%, var(--card)); border-color: color-mix(in srgb, var(--warn) 25%, transparent); }
@@ -201,6 +203,7 @@ dialog { width: min(94vw, 520px); max-height: calc(100dvh - 16px); margin: 8px a
 dialog::backdrop { background: var(--veil); }
 .dlg-actions { position: sticky; bottom: -20px; display: flex; gap: 8px; justify-content: flex-end; margin: 16px 0 -8px; padding: 10px 0; background: var(--card); }
 #toast { position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 20; transform: translateX(-50%); padding: 11px 18px; font-size: 14px; color: var(--on-plum); background: var(--plum); border-radius: 12px; box-shadow: var(--lift); }
+#toast button { min-height: 0; margin: -6px -8px -6px 12px; padding: 8px 10px; color: inherit; border: 0; text-decoration: underline; text-underline-offset: 3px; }
 video.scan { width: 100%; max-height: 50vh; object-fit: cover; background: #000; border-radius: var(--r-s); }
 
 /* settings */
@@ -211,7 +214,7 @@ video.scan { width: 100%; max-height: 50vh; object-fit: cover; background: #000;
 button.srow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin-top: 10px; padding: 0 14px; text-align: left; font-weight: 400; background: var(--wash); border: 0; }
 .chev { color: var(--muted); font-size: 18px; }
 .sdet { margin-top: 10px; padding: 0 14px; background: var(--wash); border-radius: var(--r-s); }
-.sdet > summary { display: flex; align-items: center; min-height: 48px; list-style: none; }
+.sdet > summary { display: flex; align-items: center; gap: 10px; min-height: 48px; list-style: none; }
 .sdet > summary::-webkit-details-marker, details.fold > summary::-webkit-details-marker { display: none; }
 .sdet > summary::after { content: "›"; margin-left: auto; color: var(--muted); font-size: 18px; transition: transform .15s; }
 .sdet[open] > summary::after { transform: rotate(90deg); }
@@ -325,7 +328,42 @@ button.wide { width: 100%; margin-top: 6px; }
 .skipcat b { position: absolute; left: 0; right: 0; top: 8px; font-size: 26px; font-weight: 500; line-height: 1; }
 .skippic { max-width: 100%; max-height: 300px; border-radius: var(--r-s); }
 
-/* ---------- 9. Household ---------- */
+/* meals */
+.scroller { flex-wrap: nowrap; margin: 0 -16px 14px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+.scroller::-webkit-scrollbar { display: none; }
+.scroller .chip { flex: none; }
+.card > div > h3:first-child { margin-top: 0; }
+.card > div + div > h3:first-child { margin-top: 22px; }
+.empty { padding: 18px 0; }
+.ingh { flex-wrap: wrap; margin-top: 18px; }
+.ingh h3, .ingh .chips { margin: 0; }
+.method { white-space: pre-line; }
+select.dow { width: 96px; }
+
+/* ---------- 9. Shop: list and pantry ---------- */
+.searchbar { display: flex; gap: 8px; margin-bottom: 12px; }
+.searchbar input { flex: 1; min-width: 0; min-height: 48px; background: var(--card); border-color: var(--line); }
+.searchbar button { min-height: 48px; }
+#xs { margin: -2px 0 12px; }
+.spanrow { margin-bottom: 14px; }
+.spanrow .seg { margin: 0; width: 230px; }
+.hint { margin: 0 2px 12px; }
+.shoplist h3 { margin: 20px 0 0; color: var(--accent); }
+.list li.buy { gap: 0; padding: 0; }
+.buytap { display: flex; flex: 1; align-items: center; gap: 14px; min-width: 0; min-height: 54px; padding: 8px 0; font-weight: 400; line-height: 1.35; text-align: left; border: 0; border-radius: 0; }
+.buytap:disabled { opacity: 1; }
+.why { display: block; font-size: 13px; color: var(--muted); }
+.tickbox { flex: none; width: 24px; height: 24px; border: 1.5px solid var(--fill); border-radius: 50%; transition: background-color .15s; }
+.tickbox.on { background: var(--plum); border-color: var(--plum); box-shadow: inset 0 0 0 4px var(--card); }
+/* one tap: at home, low, out. Only low and out carry colour */
+.stock { gap: 6px; min-height: 40px; }
+.stock small { font-size: 12px; color: var(--muted); }
+.stock.st-low { color: var(--low); background: color-mix(in srgb, var(--low) 12%, var(--card)); border-color: color-mix(in srgb, var(--low) 45%, transparent); }
+.stock.st-out { color: var(--warn); background: color-mix(in srgb, var(--warn) 9%, var(--card)); border-color: color-mix(in srgb, var(--warn) 40%, transparent); }
+.stock.st-low small, .stock.st-out small { color: inherit; }
+#goneBox .stock { color: var(--muted); background: none; border-style: dashed; border-color: var(--line); }
+
+/* ---------- 9b. Household ---------- */
 .list li.chore { display: block; }
 .list li.chore .chips { gap: 6px; margin: 8px 0 0; }
 .list li.chore .chip.on { background: var(--oat); border-color: var(--oat); color: var(--text); } /* the usual answer, not one already picked */
