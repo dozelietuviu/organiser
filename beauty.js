@@ -261,7 +261,7 @@ function beautyToday(d) {
   if (d !== today() || !S.beauty || !dayStarted()) return ''; const w = nowWhen(), left = routineLeft(w).length, all = routine(w).filter(s => !s.opt).length, rs = rootsState(), bits = [];
   if (left) bits.push(`${w === 'am' ? '☀️ Morning' : '🌙 Evening'} routine ${all - left}/${all}`);
   if (w === 'pm' && BEA().bodyPlan) { const bl = routineLeft('body').length, ba = routine('body').filter(s => !s.opt).length; if (bl) bits.push(`🚿 body ${ba - bl}/${ba}`); }
-  if (w === 'pm' && BEA().oral) { const ol = routineLeft('oral').length, oa = routine('oral').filter(s => !s.opt).length; if (ol) bits.push(`🦷 ${oa - ol}/${oa}`); }
+  if (w === 'pm' && BEA().oral) { const ol = routineLeft('oral').length, oa = routine('oral').filter(s => !s.opt).length; if (ol) bits.push(`teeth ${oa - ol}/${oa}`); }
   if (rs && rs.checkDue) bits.push('roots check');
   const sp = BEA().plan, spw = sp ? skinWeek() : 0;
   if (sp && ((spw >= 4 && !sp.r4) || (spw >= 8 && !sp.r8))) bits.push('<b>skin plan check-in</b>');

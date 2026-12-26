@@ -256,10 +256,10 @@ const UI = { tab: 'today', day: today(), food: 'log', home: 'tasks', body: 'body
 const TITLES = { goals: 'Goals', train: 'Train', body: 'Body', today: 'Today', log: 'Log', plan: 'Plan', cards: 'Meal cards', tasks: 'Chores', laundry: 'Regular household', plants: 'Plants', pantry: 'Pantry', shop: 'Shopping', beauty: 'Beauty' };
 const VIEWS = {}, BIND = {};
 // bottom tabs with sub-pages (the segmented bar at the top): Food = log/plan/cards, Household = chores/pantry/shop
-const SUBTABS = { food: ['log', 'plan', 'cards'], home: ['tasks', 'laundry', 'plants', 'pantry', 'shop'], body: ['body', 'beauty'] };
-const SUB_LABELS = { log: 'Log', plan: 'Plan', cards: 'Cards', tasks: 'Chores', laundry: 'Regulars', plants: 'Plants', pantry: 'Pantry', shop: 'Shop', body: 'Body', beauty: 'Beauty' };
+const SUBTABS = { food: ['log', 'plan', 'cards'], home: ['tasks', 'laundry', 'plants', 'pantry', 'shop'], body: ['body', 'train', 'beauty'] };
+const SUB_LABELS = { log: 'Log', plan: 'Plan', cards: 'Cards', tasks: 'Chores', laundry: 'Regulars', plants: 'Plants', pantry: 'Pantry', shop: 'Shop', body: 'Body', train: 'Train', beauty: 'Beauty' };
 function render() {
-  applyTheme();
+  applyTheme(); if (UI.tab === 'train') { UI.tab = 'body'; UI.body = 'train'; }
   const sub = SUBTABS[UI.tab], view = sub ? UI[UI.tab] : UI.tab;
   $('#title').textContent = TITLES[view];
   $$('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === UI.tab));

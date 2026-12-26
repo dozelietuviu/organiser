@@ -92,17 +92,32 @@ function pxSvg(art, cls = 'pxi') {
   return (pxCache[key] = svg);
 }
 const PX_RE = new RegExp('(' + Object.keys(PX_ICONS).map(e => e.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\uFE0F?', 'gu');
-// swap emoji in text for pixel icons (skips inputs, textareas, selects, svg and anything marked .nopx)
+// calm look: no emoji in text. Emoji next to words are dropped; an emoji standing alone (an icon button, a goal icon)
+// becomes a one-colour icon so every icon matches. Skips inputs, textareas, selects, svg and anything marked .nopx.
+const EMO_RE = /(?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\uFE0F|\u20E3|[\u{1F3FB}-\u{1F3FF}])*(?:\u200D(?:\p{Extended_Pictographic})(?:\uFE0F)?)*/gu;
+const EMO_KEEP = new Set(['▶', '◀', '↔', '↕', '✔', '✖', '‼']);
+function pxMono(art) {
+  const key = 'mono' + art; if (pxCache[key]) return pxCache[key];
+  const rows = art.split('|'), w = rows[0].length, edge = [], fill = [];
+  rows.forEach((row, y) => [...row].forEach((c, x) => { if (c === '.') return; (c === 'k' || c === 'o' || c === 'd' ? edge : fill).push(`M${x} ${y}h1v1h-1z`); }));
+  return (pxCache[key] = `<svg class="pxi mono" viewBox="0 0 ${w} ${rows.length}" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" opacity=".38" d="${fill.join('')}"/><path fill="currentColor" d="${edge.join('')}"/></svg>`);
+}
 function pxEmoji(root) {
   if (!root) return;
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => {
     const p = n.parentElement; if (!p || p.closest('input,textarea,select,option,svg,script,style,.nopx,title')) return NodeFilter.FILTER_REJECT;
-    PX_RE.lastIndex = 0; return PX_RE.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP; } });
+    EMO_RE.lastIndex = 0; return EMO_RE.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP; } });
   const hits = []; while (w.nextNode()) hits.push(w.currentNode);
   for (const n of hits) {
+    const v = n.nodeValue, words = /[\p{L}\p{N}]/u.test(v.replace(EMO_RE, ''));
+    if (words) { n.nodeValue = v.replace(EMO_RE, m => EMO_KEEP.has(m) ? m : '').replace(/^\s+(?=\S)/, m => (n.previousSibling ? ' ' : '')).replace(/ {2,}/g, ' '); continue; }
     const span = document.createElement('span'); span.className = 'pxwrap';
-    span.innerHTML = n.nodeValue.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]).replace(PX_RE, (m, e) => pxSvg(PX_ICONS[e]));
+    span.innerHTML = v.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]).replace(EMO_RE, m => {
+      const base = m.replace(/[\uFE0F\u20E3]/g, ''), art = PX_ICONS[base] || PX_ICONS[m];
+      return EMO_KEEP.has(base) ? m : art ? pxMono(art) : `<span class="emo">${m}</span>`; });
     n.replaceWith(...span.childNodes);
   }
 }
-function pxTabs() { document.querySelectorAll('.tabs button[data-tab]').forEach(b => { const a = PX_TABS[b.dataset.tab], s = b.querySelector('span'); if (a && s && !s.dataset.px) { s.innerHTML = pxSvg(a, 'pxtab').replace('class="pxo"', 'fill="currentColor"'); s.dataset.px = 1; } }); }
+function pxTabs() { return; /* calm look keeps the line icons in index.html */
+}
+function pxTabsOld() { document.querySelectorAll('.tabs button[data-tab]').forEach(b => { const a = PX_TABS[b.dataset.tab], s = b.querySelector('span'); if (a && s && !s.dataset.px) { s.innerHTML = pxSvg(a, 'pxtab').replace('class="pxo"', 'fill="currentColor"'); s.dataset.px = 1; } }); }

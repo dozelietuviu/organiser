@@ -45,7 +45,7 @@ function bagSvg(col, lvl) {
 }
 function binTile(b) {
   const [st, txt] = binState(b);
-  const rec = b.col === 'coin' && RG().depBest ? `<span class="xs muted">🏆 ${esc(String(RG().depBest))}</span>` : '';
+  const rec = b.col === 'coin' && RG().depBest ? `<span class="xs muted">best ${esc(String(RG().depBest))}</span>` : '';
   return `<button class="bintile ${st}" data-bin="${b.id}">${bagSvg(b.col, binLevel(b) + (st === 'over' ? .6 : 0))}<span class="small">${esc(b.name)}</span><span class="xs ${['full', 'over'].includes(st) ? 'warn' : 'muted'}">${txt}</span>${rec}</button>`;
 }
 function binDialog(b) {

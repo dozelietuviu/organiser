@@ -262,3 +262,84 @@ body.px .list li { padding-top: 8px; padding-bottom: 8px; }
 .dishrow .grow { min-width: 0; }
 .recents .chip { max-width: 100%; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .goalmeta { margin-top: 4px; } .goalmeta button.ghost { font-size: 12px; padding: 4px 8px; border: 0; opacity: .85; }
+
+/* ================= CALM LOOK: charcoal + sage, modern type, one-colour icons (the cat screen stays pixel) ================= */
+body.calm.px-day, body.calm.px-night {
+  --bg: #15181b; --bg2: #1a1e21; --card: #1e2226; --line: #30363c; --text: #e6e8ea; --muted: #9aa1a8;
+  --accent: #9fbf9a; --accent2: #9fbf9a; --warn: #d88c7f; --info: #8fb0c9; --good: #9fbf9a;
+  --btn: #262b30; --title: #1e2226; --title2: #1e2226; --shadow: transparent; --on-accent: #15181b; --grid: transparent; --soft: #2a3035; --pxo: #e6e8ea;
+}
+body.px.calm { background: var(--bg); font-family: -apple-system, "Segoe UI", Roboto, Inter, system-ui, sans-serif; color: var(--text); --radius: 12px; }
+body.px.calm h1, body.px.calm h2, body.px.calm h3, body.px.calm .big, body.px.calm .h, body.px.calm .tabs button, body.px.calm .seg button, body.px.calm .pxbar b,
+body.px.calm .polaroid .cap, body.calm #aff .aff-hint, body.calm .popwin .aff-cap { font-family: inherit; letter-spacing: 0; }
+body.px.calm h1 { font-weight: 600; font-size: 1.25rem; }
+body.px.calm h2 { font-weight: 600; font-size: 1.02rem; color: var(--text); }
+body.px.calm h3 { font-weight: 600; font-size: .9rem; color: var(--muted); text-transform: none; }
+body.px.calm .big { font-weight: 600; }
+body.px.calm .top { background: var(--bg); border-bottom: 1px solid var(--line); }
+body.px.calm .tabs { background: var(--bg2); border-top: 1px solid var(--line); }
+body.px.calm .tabs button { color: var(--muted); font-size: 11px; }
+body.px.calm .tabs button.on { color: var(--accent); }
+/* cards: soft panels */
+body.px.calm .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: none; padding: 16px; }
+body.px.calm .card.compact { padding: 12px 14px; }
+body.px.calm .card.is-today { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+body.px.calm .card.goal.danger { border-color: color-mix(in srgb, var(--warn) 70%, var(--line)); box-shadow: none; }
+body.px.calm .card.pxstatus { padding-top: 16px; }
+body.px.calm .card.pxstatus::before, body.px.calm .card.pxstatus::after { content: none; }
+/* controls */
+body.px.calm button, body.px.calm .btn { background: var(--btn); color: var(--text); border: 1px solid var(--line); border-radius: 10px; box-shadow: none; font-weight: 500; }
+body.px.calm button:active { transform: scale(.98); box-shadow: none; }
+body.px.calm button.primary, body.px.calm button.mini.on, body.px.calm .chip.on, body.px.calm .seg button.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+body.px.calm button.ghost, body.px.calm button.icon { background: transparent; border-color: transparent; }
+body.px.calm button.del { color: var(--warn); }
+body.px.calm .tabs button, body.px.calm button.linkish { background: none; border: 0; }
+body.px.calm input, body.px.calm select, body.px.calm textarea { background: var(--bg2); color: var(--text); border: 1px solid var(--line); border-radius: 10px; }
+body.px.calm input:focus, body.px.calm select:focus, body.px.calm textarea:focus { outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent); outline-offset: 1px; }
+body.px.calm .chip { background: transparent; border: 1px solid var(--line); border-radius: 999px; color: var(--text); }
+body.px.calm .chip.life { border-color: color-mix(in srgb, var(--warn) 60%, var(--line)); color: var(--warn); }
+body.px.calm .seg { background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; padding: 3px; }
+body.px.calm .seg button { border-radius: 9px; border: 0; }
+body.px.calm .note { border: 1px solid var(--line); border-radius: 12px; background: var(--soft); }
+body.px.calm .note.warn { border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); background: color-mix(in srgb, var(--warn) 10%, var(--card)); }
+body.px.calm .note.info { border-color: color-mix(in srgb, var(--info) 40%, var(--line)); background: color-mix(in srgb, var(--info) 8%, var(--card)); }
+body.px.calm .list li { border-color: var(--line); }
+body.px.calm .list li.chore.putoff { background: color-mix(in srgb, var(--warn) 8%, var(--card)); border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--line)); border-radius: 12px; }
+body.px.calm .bar { background: var(--soft); border: 0; border-radius: 99px; height: 8px; }
+body.px.calm .bar > i { background: var(--accent); border-radius: 99px; }
+body.px.calm .bar.over > i { background: var(--warn); }
+body.px.calm .drop { border: 1px solid var(--line); border-radius: 6px; background: var(--soft); }
+body.px.calm .drop.on { background: var(--info); border-color: var(--info); }
+body.px.calm #toast { background: var(--text); color: var(--bg); border: 0; border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+body.px.calm dialog { background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
+body.px.calm #dlgBody { padding-top: 0; }
+body.px.calm #dlgBody::before { content: none; }
+body.px.calm dialog::backdrop { background: rgba(0, 0, 0, .55); }
+/* status bars: thin pills */
+body.px.calm .pxbar { background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; }
+body.px.calm .pxbar b { font-size: .68rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+body.px.calm .pxbar .seg { gap: 2px; padding: 0; }
+body.px.calm .pxbar .seg i { height: 5px; outline: 0; border-radius: 2px; background: var(--soft); }
+body.px.calm .pxbar .seg i.on { background: var(--accent); }
+body.px.calm .pxbar.lowb .seg i.on { background: var(--warn); }
+body.px.calm .pxsay { font: 500 12px/1.35 inherit; font-family: inherit; background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
+/* the cat screen keeps its pixel LCD, framed simply */
+body.px.calm .catlcd { background: #2a3035; border: 1px solid var(--line); border-radius: 12px; box-shadow: none; padding: 6px; }
+/* icons: one colour everywhere */
+body.px.calm .pxi.mono { color: inherit; }
+body.px.calm .emo { filter: grayscale(1); opacity: .75; }
+body.px.calm .pxtab { display: none; }
+body.px.calm .tabs svg { opacity: .8; } body.px.calm .tabs button.on svg { opacity: 1; }
+/* vision board + pop-ups: plain frames */
+body.px.calm .polaroid { border: 1px solid var(--line); border-radius: 12px; box-shadow: none; overflow: hidden; }
+body.px.calm .polaroid img { border-bottom: 0; }
+body.px.calm .wbar { background: var(--card); border-bottom: 1px solid var(--line); color: var(--muted); }
+body.px.calm .wbar span:last-child { display: none; }
+body.calm .popwin { border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,.5); transform: none; }
+body.px.calm .muted { color: var(--muted); }
+body.px.calm .warnc { color: var(--warn); }
+/* calm: illustrations stay readable but quieter */
+body.px.calm .cathead svg, body.px.calm .scoop svg, body.px.calm .catbtn svg { filter: grayscale(1) brightness(1.25); }
+body.px.calm .bintile svg, body.px.calm .plant svg, body.px.calm .sink svg, body.px.calm .lastage svg { filter: saturate(.45) brightness(.95); }
+body.px.calm .bintile { background: var(--bg2); border-color: var(--line); }
+body.px.calm svg.pxi:not(.mono) { filter: grayscale(1) brightness(1.3); }
