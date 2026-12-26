@@ -5,7 +5,7 @@
    Loaded before app.js; only functions here. Styles: theme.css (all scoped to body.px). */
 'use strict';
 
-const LOOKS = [['pixel', 'Auto (sunset)'], ['pixel-day', 'Day'], ['pixel-night', 'Night']];
+const LOOKS = [['pixel', 'Auto: light by day, dark after sunset'], ['pixel-day', 'Light'], ['pixel-night', 'Dark']];
 // sunrise / sunset (NOAA simplified), Vilnius. Returns local Date objects for the given day.
 function sunTimes(day = new Date(), lat = 54.69, lon = 25.28) {
   const rad = Math.PI / 180, start = new Date(day.getFullYear(), 0, 0), n = Math.floor((day - start) / 864e5);
@@ -20,7 +20,7 @@ const isNight = (now = new Date()) => { const s = sunTimes(now); return now < s.
 function applyTheme() {
   const t0 = (S.settings || {}).theme, t = ['pixel', 'pixel-day', 'pixel-night'].includes(t0) ? t0 : 'pixel', px = true, night = t === 'pixel-night' || (t === 'pixel' && isNight());
   const b = document.body; b.classList.toggle('px', px); b.classList.toggle('px-night', px && night); b.classList.toggle('px-day', px && !night); b.classList.add('calm');
-  const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.content = '#15181b';
+  const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.content = night ? '#15181b' : '#f6f5f1';
   // pixel font for headings only (cached by the browser after the first load; offline it falls back to monospace)
   if (false && !document.getElementById('pxFont')) { const l = document.createElement('link'); l.id = 'pxFont'; l.rel = 'stylesheet';
     l.href = 'https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap'; document.head.appendChild(l); }

@@ -2666,7 +2666,7 @@ function alertsDialog() {
 function openSettings() {
   const s = S.settings;
   const body = dialog(`<h2>Settings</h2>
-    <h3>Look</h3><div class="chips">${LOOKS.map(([k, l]) => `<button class="chip ${(s.theme || 'ocean') === k ? 'on' : ''}" data-look="${k}">${l}</button>`).join('')}</div>
+    <h3>Look</h3><div class="chips">${LOOKS.map(([k, l]) => `<button class="chip ${(s.theme || 'pixel') === k ? 'on' : ''}" data-look="${k}">${l}</button>`).join('')}</div>
     <p class="muted small">Auto: pastel by day, night look after sunset.</p>
     <label>Day starts at <span class="muted small">(reminders appear then, or when you tap I'm up)</span></label><input name="dayStartH" type="number" min="4" max="14" value="${s.dayStartH ?? 9}">
     <label>Chores start at <span class="muted small">(weekdays; weekends from the morning)</span></label><input name="choreH" type="number" min="5" max="23" value="${s.choreH ?? 20}">

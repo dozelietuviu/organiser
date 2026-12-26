@@ -349,3 +349,84 @@ body.px.calm .tabs button svg { width: 23px; height: 23px; opacity: .75; }
 body.px.calm .tabs button.on svg { opacity: 1; }
 body.px.calm .tabs button.on span { background: color-mix(in srgb, var(--accent) 14%, transparent); border-radius: 999px; padding: 2px 14px; }
 body.px.calm #btnSettings svg { width: 22px; height: 22px; display: block; color: var(--muted); }
+
+/* ================= CALM v2: light by day, dark after sunset, one type scale, one spacing scale ================= */
+body.calm.px-night {
+  --bg: #131619; --bg2: #181c20; --card: #1b1f23; --line: #2a3036; --hair: rgba(255,255,255,.06); --text: #e8eaec; --muted: #969da4;
+  --accent: #a3c49d; --accent2: #a3c49d; --on-accent: #12160f; --warn: #e0907f; --info: #8fb3cc; --btn: #23282d; --soft: #262c31; --pxo: #e8eaec;
+  --elev: none; --lcdframe: #262c31;
+}
+body.calm.px-day {
+  --bg: #f5f4f0; --bg2: #efeee9; --card: #ffffff; --line: #e4e1da; --hair: rgba(0,0,0,.06); --text: #1c2024; --muted: #6a7077;
+  --accent: #557f50; --accent2: #557f50; --on-accent: #ffffff; --warn: #b9563f; --info: #3f6f8f; --btn: #f2f1ec; --soft: #eceae4; --pxo: #1c2024;
+  --elev: 0 1px 2px rgba(20,20,10,.05), 0 2px 10px rgba(20,20,10,.04); --lcdframe: #e9e7e0;
+}
+body.px.calm { font: 15px/1.45 -apple-system, "Segoe UI", Roboto, Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+/* type scale: 22 / 17 / 15 / 13 / 12 */
+body.px.calm .top h1 { font-size: 22px; font-weight: 650; letter-spacing: -.01em; }
+body.px.calm h2 { font-size: 17px; font-weight: 600; letter-spacing: -.005em; line-height: 1.3; }
+body.px.calm h3 { font-size: 13px; font-weight: 600; color: var(--muted); margin: 14px 0 6px; }
+body.px.calm .h { font-size: 17px; font-weight: 600; }
+body.px.calm .big { font-size: 28px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+body.px.calm .small { font-size: 13px; }
+body.px.calm .xs { font-size: 12px; }
+body.px.calm label { font-size: 13px; color: var(--muted); margin: 12px 0 6px; }
+body.px.calm .muted { color: var(--muted); }
+/* surfaces */
+body.px.calm .top { background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--hair); padding-bottom: 12px; }
+body.px.calm main { padding: 14px 14px 20px; }
+body.px.calm .card { border: 1px solid var(--hair); background: var(--card); box-shadow: var(--elev); border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+body.px.calm .card.compact { padding: 12px 16px; }
+body.px.calm .card .card { box-shadow: none; }
+body.px.calm .tabs { background: color-mix(in srgb, var(--card) 94%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--hair); }
+/* controls: consistent heights */
+body.px.calm button, body.px.calm .btn { min-height: 40px; padding: 0 16px; font-size: 15px; font-weight: 550; border-radius: 12px; border: 1px solid var(--line); background: var(--btn); line-height: 1.2; }
+body.px.calm button.mini, body.px.calm .btn.mini { min-height: 34px; padding: 0 12px; font-size: 14px; border-radius: 10px; }
+body.px.calm button.primary, body.px.calm button.mini.on, body.px.calm .chip.on, body.px.calm .seg button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+body.px.calm button.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+body.px.calm button.icon { min-height: 0; padding: 6px; border: 0; background: transparent; }
+body.px.calm button.linkish { min-height: 0; padding: 0; }
+body.px.calm .tabs button { min-height: 0; padding: 6px 0 4px; border: 0; background: none; font-size: 11px; font-weight: 550; }
+body.px.calm .chip { min-height: 32px; padding: 0 12px; font-size: 13px; font-weight: 500; border-radius: 999px; background: transparent; border: 1px solid var(--line); display: inline-flex; align-items: center; }
+body.px.calm .chip.sm { min-height: 30px; padding: 0 11px; font-size: 13px; }
+body.px.calm .chips { gap: 8px; }
+body.px.calm input, body.px.calm select { min-height: 44px; padding: 0 12px; font-size: 15px; border-radius: 12px; background: var(--bg2); border: 1px solid var(--line); }
+body.px.calm textarea { padding: 10px 12px; border-radius: 12px; }
+body.px.calm .seg { padding: 3px; border-radius: 12px; background: var(--bg2); border: 1px solid var(--hair); margin-bottom: 14px; }
+body.px.calm .seg button { min-height: 34px; font-size: 14px; font-weight: 550; color: var(--muted); background: transparent; border: 0; border-radius: 9px; }
+body.px.calm .seg button.on { color: var(--on-accent); }
+/* lists */
+body.px.calm .list li { border-color: var(--hair); padding-top: 10px; padding-bottom: 10px; }
+/* notes */
+body.px.calm .note { border-radius: 12px; padding: 10px 12px; font-size: 14px; border: 1px solid var(--hair); background: var(--soft); }
+body.px.calm .note.warn { color: var(--text); border-color: color-mix(in srgb, var(--warn) 35%, transparent); background: color-mix(in srgb, var(--warn) 9%, var(--card)); }
+body.px.calm .note.info { border-color: color-mix(in srgb, var(--info) 30%, transparent); background: color-mix(in srgb, var(--info) 7%, var(--card)); }
+/* bars + status */
+body.px.calm .bar { height: 6px; background: var(--soft); border-radius: 99px; }
+body.px.calm .pxbar { background: var(--bg2); border: 1px solid var(--hair); border-radius: 12px; padding: 8px 10px !important; min-height: 0; }
+body.px.calm .pxbar .seg { margin: 0; border: 0; background: none; padding: 0; }
+body.px.calm .pxbar .seg i { height: 4px; }
+body.px.calm .pxsay { font-size: 13px; border: 1px solid var(--hair); background: var(--bg2); color: var(--text); }
+body.px.calm .catlcd { background: var(--lcdframe); border: 1px solid var(--hair); }
+/* tabs */
+body.px.calm .tabs button.on span { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+/* dialogs and toast */
+body.px.calm dialog { border: 1px solid var(--hair); border-radius: 20px; background: var(--card); color: var(--text); }
+body.px.calm #toast { background: var(--text); color: var(--bg); border-radius: 12px; font-size: 14px; }
+body.px.calm .bintile, body.px.calm .pxbar { box-shadow: none; }
+body.px.calm .card.weighalert { border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent) !important; background: color-mix(in srgb, var(--warn) 7%, var(--card)) !important; animation: none; }
+body.px.calm .card.weighalert .h { color: var(--warn); }
+body.px.calm .pxbar .seg i { background: var(--line); }
+body.px.calm .pxbar .seg i.on { background: var(--accent); }
+body.px.calm .pxbar.lowb .seg i.on { background: var(--warn); }
+body.px.calm .pxbar b { color: var(--muted); }
+body.px.calm .seg { display: flex; } body.px.calm .seg button { flex: 1 1 0; min-width: 0; padding: 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* custom buttons keep their own shape (the sizing rules are for normal buttons) */
+body.px.calm button.drop, body.px.calm button.bintile, body.px.calm button.pxbar, body.px.calm button.pcard, body.px.calm button.qtile, body.px.calm button.wholebtn,
+body.px.calm button.labtn, body.px.calm button.lawarn, body.px.calm button.empty, body.px.calm button.note, body.px.calm button.popx, body.px.calm button.rm, body.px.calm button.plant { min-height: 0; line-height: inherit; font-size: inherit; font-weight: inherit; }
+body.px.calm button.drop { padding: 0; }
+body.px.calm button.bintile { padding: 8px 2px 6px; font-size: 12px; }
+body.px.calm button.pxsay { min-height: 0; padding: 7px 10px; font-weight: 500; font-size: 13px; text-align: left; }
+body.px.calm button.planned { min-height: 0; padding: 12px 14px; font-weight: 400; border-style: dashed; background: transparent; color: var(--muted); text-align: left; }
+body.px.calm button.note { padding: 10px 12px; text-align: left; }
+body.px.calm .pxbar .seg { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; margin: 4px 0 0; padding: 0; background: none; border: 0; }
