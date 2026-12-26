@@ -169,7 +169,7 @@ const prepRow = j => { if (j.food) return prepFoodRow(j); const late = j.pd < to
 // freezer: meals planned for tomorrow that need something from the freezer become a one-off chore today
 // (done = ticked for today; it comes back on its own whenever tomorrow's plan needs the freezer again)
 function freezerChore() {
-  const t = today(); if ((S.day[t] || {}).fzOut) return null;
+  const t = today(); if (onHoliday() || (S.day[t] || {}).fzOut) return null;
   const fz = typeof freezerFor === 'function' ? freezerFor(addDays(t, 1)) : []; return fz.length ? fz : null;
 }
 const freezerRow = fz => `<li class="chore"><div class="row"><div class="grow">🧊 Take out of the freezer tonight<div class="muted small">${fz.map(esc).join(', ')} · for tomorrow</div></div></div>
@@ -191,6 +191,10 @@ function choresView() {
   const eod = new Date(); eod.setHours(23, 59, 0, 0);
   const la = typeof activeLoads === 'function' ? activeLoads().filter(l => !l.hung || dryAt(l) <= +eod) : [];
   const mini = c => `<li data-ch="${c.id}"><div class="grow">${esc(c.name)}<div class="muted small">${esc(c.area)} · ${gapTxt(gapOf(c))}</div></div><span class="muted small">${dueTxt2(c.due)}</span><span>›</span></li>`;
+  if (onHoliday()) { const h = S.holiday, back = h && h.to ? addDays(h.to, 1) : null;
+    return `<div class="card"><div class="row"><h2 class="grow">🌴 Chores are on holiday</h2><button class="mini" id="chAdd">+ Chore</button></div>
+    <p class="small">Nothing is due while you're away${back ? ` (back ${fmtDay(back)})` : ''}. When you're home, every chore's date moves on by the days you were away, so you don't come back to a pile. Plants and Admin keep their real dates.</p></div>
+  ${all.length ? `<div class="card"><details><summary><b>All chores</b> <span class="muted small">${all.length}</span></summary><ul class="list">${all.slice().sort((a, b) => a.due.localeCompare(b.due)).map(mini).join('')}</ul></details></div>` : ''}`; }
   return `<div class="card"><div class="row"><h2 class="grow">Due now</h2><button class="mini" id="chAdd">+ Chore</button></div>
     ${la.length ? `<div class="lastage">${la.map(loadCard).join('')}</div>` : ''}
     ${due.length || fz || pj.length || pl.length ? `<ul class="list">${pj.map(prepRow).join('')}${fz ? freezerRow(fz) : ''}${pl.map(plantRow).join('')}${due.map(c => choreRow(c)).join('')}</ul>` : la.length ? '' : '<p class="muted small">Nothing due. Enjoy it ✨</p>'}</div>
