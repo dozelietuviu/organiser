@@ -343,3 +343,9 @@ body.px.calm .cathead svg, body.px.calm .scoop svg, body.px.calm .catbtn svg { f
 body.px.calm .bintile svg, body.px.calm .plant svg, body.px.calm .sink svg, body.px.calm .lastage svg { filter: saturate(.45) brightness(.95); }
 body.px.calm .bintile { background: var(--bg2); border-color: var(--line); }
 body.px.calm svg.pxi:not(.mono) { filter: grayscale(1) brightness(1.3); }
+/* bottom bar: line icons, active = sage with a small dot */
+body.px.calm .tabs button { position: relative; gap: 3px; }
+body.px.calm .tabs button svg { width: 23px; height: 23px; opacity: .75; }
+body.px.calm .tabs button.on svg { opacity: 1; }
+body.px.calm .tabs button.on span { background: color-mix(in srgb, var(--accent) 14%, transparent); border-radius: 999px; padding: 2px 14px; }
+body.px.calm #btnSettings svg { width: 22px; height: 22px; display: block; color: var(--muted); }

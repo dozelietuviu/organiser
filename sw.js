@@ -1,5 +1,5 @@
 // Offline support: keeps the app files on the phone. Bump VERSION when files change.
-const VERSION = 'v198';
+const VERSION = 'v199';
 const FILES = ['./', 'index.html', 'style.css', 'tasks.js', 'cardfix.js', 'pantry-tidy.js', 'quicklog.js', 'sleep.js', 'beauty.js', 'skinplan.js', 'bodyplan.js', 'laser.js', 'modes.js', 'energy.js', 'catpet.js', 'theme.js', 'goalpush.js', 'pixicons.js', 'train2.js', 'prep.js', 'holiday.js', 'plan27.js', 'tidy.js', 'plants.js', 'laundry.js', 'regulars.js', 'bags.js', 'dinner.js', 'theme.css', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'data/foods.json', 'data/train.json'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
