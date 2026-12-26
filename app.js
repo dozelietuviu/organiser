@@ -2665,30 +2665,37 @@ function alertsDialog() {
 // ---------- settings ----------
 function openSettings() {
   const s = S.settings;
+  const look = s.theme || 'pixel', hol = S.holiday;
   const body = dialog(`<h2>Settings</h2>
-    <h3>Look</h3><div class="chips">${LOOKS.map(([k, l]) => `<button class="chip ${(s.theme || 'pixel') === k ? 'on' : ''}" data-look="${k}">${l}</button>`).join('')}</div>
-    <p class="muted small">Auto: pastel by day, night look after sunset.</p>
-    <label>Day starts at <span class="muted small">(reminders appear then, or when you tap I'm up)</span></label><input name="dayStartH" type="number" min="4" max="14" value="${s.dayStartH ?? 9}">
-    <label>Chores start at <span class="muted small">(weekdays; weekends from the morning)</span></label><input name="choreH" type="number" min="5" max="23" value="${s.choreH ?? 20}">
-    ${modesBlock(s)}
-    <h3>Holiday</h3><button class="mini" id="holSet">✈️ ${S.holiday ? `Holiday ${fmtDay(S.holiday.from)}${S.holiday.to ? ' – ' + fmtDay(S.holiday.to) : ''} · edit` : 'Going away'}</button>
-    <h3>Daily targets</h3>
-    <div class="grid4"><div><label>kcal</label><input name="kcal" inputmode="decimal" value="${s.kcal}"></div><div><label>Protein</label><input name="p" inputmode="decimal" value="${s.p}"></div><div><label>Carbs</label><input name="c" inputmode="decimal" value="${s.c}"></div><div><label>Fat</label><input name="f" inputmode="decimal" value="${s.f}"></div></div>
-    <div class="grid4"><div><label>Fibre</label><input name="fib" inputmode="decimal" value="${s.fib}"></div><div><label>Water L</label><input name="waterL" inputmode="decimal" value="${(s.waterMl || s.water * 250) / 1000}"></div><div><label>Min protein/meal</label><input name="minP" inputmode="numeric" value="${s.minP}"></div><div><label>Gap warn (h)</label><input name="gapH" inputmode="numeric" value="${s.gapH}"></div></div>
-    <label>Glass size, L (one water tap)</label><input name="glassL" inputmode="decimal" value="${(s.glassMl || 250) / 1000}">
-    <label>Starting comfortable meal size, g (the app learns from your taps)</label><input name="portionStart" inputmode="numeric" value="${s.portionStart}">
-    <details><summary class="muted small">Comfortable size now: ${portionLimit().g} g · what it's learned from</summary><p class="muted small">Only the "over your comfortable size" note uses this. Main meals from the last 3 weeks count. PMS and period days are skipped. Too full only lowers it after 2 meals.</p>
-      <ul class="list">${portionTaps().map(x => `<li><div class="grow small">${fmtDay(x.d)} · ${x.slot} · ${r0(x.g)} g</div><span class="muted small">${x.v === 'toofull' ? 'Too full' : 'Finished'}${x.skip ? ' · skipped (cycle)' : ''}</span></li>`).join('') || '<li class="muted small">No taps yet.</li>'}</ul></details>
-    <h3>${PN()}</h3>
-    <label class="row tick"><input type="checkbox" name="partnerMeals" ${s.partnerMeals !== false ? 'checked' : ''}> Plan and cook dinners for ${PN()} too (Tonight's dinner, leftover lunches, portions)</label>
-    <div class="row"><div class="grow"><label>Dinner kcal</label><input name="partnerDinner" inputmode="numeric" value="${s.partnerDinner}"></div><div class="grow"><label>Lunch kcal</label><input name="partnerLunch" inputmode="numeric" value="${s.partnerLunch}"></div></div>
-    <h3>Trainer's Sheet</h3>
-    <label>Link (shared "anyone with the link"). You get a note when he changes it.</label><input name="sheetUrl" value="${esc(s.sheetUrl)}" placeholder="https://docs.google.com/spreadsheets/d/…">
-    <button class="mini" id="split">Apply his macro split to my kcal now</button>
-    <h3>Phone alerts</h3><button class="mini" id="alerts">🔔 Set up phone alerts</button>
-    <h3>Backup</h3><p class="muted small">Your data lives on this phone only. Download a backup now and then.</p>
-    <div class="row wrap gap"><button class="mini" id="exp">⬇ Download backup</button><label class="btn mini">⬆ Restore<input type="file" id="imp" accept=".json,application/json" hidden></label><button class="mini" id="paste">📋 Paste data</button></div>
-    <p class="muted small">Food list updated ${esc(S.dataUpdated || '—')}. Phone storage used: ${Math.round(storeSize() / 2.5e4)}% ${storeSize() > 2e6 ? '⚠️ nearly full, archive or remove some photos' : ''}</p>`, b => {
+    <section class="sset"><h3>Appearance</h3>
+      <div class="seg">${LOOKS.map(([k, l]) => `<button class="${look === k ? 'on' : ''}" data-look="${k}">${l.split(':')[0]}</button>`).join('')}</div>
+      <p class="muted small">Auto is light during the day and dark after sunset where you are.</p></section>
+    <section class="sset"><h3>Your day</h3>
+      <div class="fgrid"><div><label>Day starts</label><input name="dayStartH" type="number" min="4" max="14" value="${s.dayStartH ?? 9}"></div>
+        <div><label>Chores from <span class="muted">(weekdays)</span></label><input name="choreH" type="number" min="5" max="23" value="${s.choreH ?? 20}"></div></div>
+      <button class="srow" id="holSet"><span class="grow">Holiday</span><span class="muted">${hol ? `${fmtDay(hol.from)}${hol.to ? ' – ' + fmtDay(hol.to) : ''}` : 'Going away?'}</span><span class="chev">›</span></button></section>
+    <section class="sset"><h3>Daily targets</h3>
+      <div class="fgrid"><div><label>Calories</label><input name="kcal" inputmode="decimal" value="${s.kcal}"></div><div><label>Protein, g</label><input name="p" inputmode="decimal" value="${s.p}"></div>
+        <div><label>Fibre, g</label><input name="fib" inputmode="decimal" value="${s.fib}"></div><div><label>Water, L</label><input name="waterL" inputmode="decimal" value="${(s.waterMl || s.water * 250) / 1000}"></div></div>
+      <details class="sdet"><summary>More food settings</summary>
+        <div class="fgrid"><div><label>Carbs, g <span class="muted">(0 = off)</span></label><input name="c" inputmode="decimal" value="${s.c}"></div><div><label>Fat, g <span class="muted">(0 = off)</span></label><input name="f" inputmode="decimal" value="${s.f}"></div>
+          <div><label>Protein per meal, g</label><input name="minP" inputmode="numeric" value="${s.minP}"></div><div><label>Gap warning, h</label><input name="gapH" inputmode="numeric" value="${s.gapH}"></div>
+          <div><label>One water tap, L</label><input name="glassL" inputmode="decimal" value="${(s.glassMl || 250) / 1000}"></div><div><label>Starting meal size, g</label><input name="portionStart" inputmode="numeric" value="${s.portionStart}"></div></div>
+        <p class="muted small">Comfortable meal size now: ${portionLimit().g} g, learned from your Finished / Too full taps (last 3 weeks, PMS and period days skipped).</p>
+        <ul class="list">${portionTaps().slice(0, 6).map(x => `<li><div class="grow small">${fmtDay(x.d)} · ${x.slot} · ${r0(x.g)} g</div><span class="muted small">${x.v === 'toofull' ? 'Too full' : 'Finished'}${x.skip ? ' · skipped' : ''}</span></li>`).join('') || '<li class="muted small">No taps yet.</li>'}</ul></details>
+      <details class="sdet"><summary>Work out targets from a mode</summary>${modesBlock(s).replace('<h3>Mode</h3>', '')}</details></section>
+    <section class="sset"><h3>Connections</h3>
+      <button class="srow" id="alerts"><span class="grow">Phone alerts</span><span class="chev">›</span></button>
+      <details class="sdet"><summary>Trainer's Sheet</summary>
+        <label>Link (shared "anyone with the link"). You get a note when he changes it.</label><input name="sheetUrl" value="${esc(s.sheetUrl)}" placeholder="https://docs.google.com/spreadsheets/d/…">
+        <button class="mini" id="split">Apply his macro split to my calories</button></details>
+      <details class="sdet"><summary>Cooking for ${PN()}</summary>
+        <label class="row tick"><input type="checkbox" name="partnerMeals" ${s.partnerMeals !== false ? 'checked' : ''}> Plan dinners for ${PN()} too</label>
+        <div class="fgrid"><div><label>His dinner, kcal</label><input name="partnerDinner" inputmode="numeric" value="${s.partnerDinner}"></div><div><label>His lunch, kcal</label><input name="partnerLunch" inputmode="numeric" value="${s.partnerLunch}"></div></div></details></section>
+    <section class="sset"><h3>Your data</h3>
+      <p class="muted small">Everything lives on this phone only. Download a backup now and then.</p>
+      <div class="row wrap gap"><button class="mini" id="exp">Download backup</button><label class="btn mini">Restore<input type="file" id="imp" accept=".json,application/json" hidden></label><button class="mini" id="paste">Paste data</button></div>
+      <p class="muted xs">Food list updated ${esc(S.dataUpdated || '—')} · storage ${Math.round(storeSize() / 2.5e4)}% used${storeSize() > 2e6 ? ' (nearly full: remove some photos)' : ''}</p></section>`, b => {
     for (const k of ['kcal', 'p', 'c', 'f', 'fib', 'minP', 'gapH', 'portionStart', 'partnerDinner', 'partnerLunch']) s[k] = num(b[k].value) || s[k];
     if (s.partnerMeals !== false !== b.partnerMeals.checked) s.partnerMeals = b.partnerMeals.checked;
     saveModes(b, s); const dh = parseInt(b.dayStartH.value); if (dh >= 4 && dh <= 14) s.dayStartH = dh; const chh = parseInt(b.choreH.value); if (chh >= 5 && chh <= 23) s.choreH = chh;
@@ -2726,7 +2733,7 @@ VIEWS.tasks = choresView; BIND.tasks = v => { bindChores(v); bindChoresPage(v); 
 VIEWS.plan = dinnerView; BIND.plan = bindDinner; // meal planning rebuilt 2 Dec 2026 (dinner.js)
 VIEWS.plants = plantsView; BIND.plants = bindPlants;
 VIEWS.laundry = regularsView; BIND.laundry = bindRegulars;
-plan27Slots(); partnerOffV1(); seedChores(); laundryV1(); seedRegs(); bagsV2(); wakeV2(); exercisesV2(); coreV3(); cardPartsV1(); trainWeekV2(); depositV1(); seedPlants(); cardsIntoPantry(); seedBeauty(); skinPlanV1(); oldRoutineOffV1(); if (S.train) { weekV3(); weekOptV1(); } bodyPlanV1(); oralV1(); productsV2(); beautyWeather(); pxTabs(); fixCardsV1(); prepSetupV1(); seedBody(); pantryGenericV1(); tidyV1(); plan27GoalsV1(); plan27V1();
+plan27Slots(); partnerOffV1(); seedChores(); laundryV1(); seedRegs(); bagsV2(); wakeV2(); exercisesV2(); coreV3(); cardPartsV1(); trainWeekV2(); depositV1(); seedPlants(); cardsIntoPantry(); seedBeauty(); skinPlanV1(); oldRoutineOffV1(); if (S.train) { weekV3(); weekOptV1(); } bodyPlanV1(); oralV1(); productsV2(); beautyWeather(); pxTabs(); fixCardsV1(); prepSetupV1(); seedBody(); pantryGenericV1(); tidyV1(); plan27GoalsV1(); plan27VitsV1(); plan27V1();
 // goals made before 'did nothing' existed start counting from today, so their past isn't held against them
 if ((G().list || []).some(g => !g.created)) { G().list.forEach(g => { g.created ||= today(); }); save(); }
 VIEWS.beauty = beautyView; BIND.beauty = bindBeauty;

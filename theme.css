@@ -430,3 +430,27 @@ body.px.calm button.pxsay { min-height: 0; padding: 7px 10px; font-weight: 500; 
 body.px.calm button.planned { min-height: 0; padding: 12px 14px; font-weight: 400; border-style: dashed; background: transparent; color: var(--muted); text-align: left; }
 body.px.calm button.note { padding: 10px 12px; text-align: left; }
 body.px.calm .pxbar .seg { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; margin: 4px 0 0; padding: 0; background: none; border: 0; }
+/* faint grid paper behind everything (kept from the pixel look) */
+body.calm.px-night { --grid: rgba(255, 255, 255, .035); }
+body.calm.px-day { --grid: rgba(30, 40, 20, .055); }
+body.px.calm { background: linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 24px 24px, var(--bg); background-attachment: fixed; }
+/* form fields in a row line up on their inputs, whatever the label length */
+body.px.calm .row:has(> .grow > label) { align-items: flex-end; }
+body.px.calm .fgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; align-items: end; }
+body.px.calm .fgrid label { margin: 0 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* settings: grouped sections, rows that open things, details for the rarely used */
+body.px.calm .sset { padding: 14px 0; border-top: 1px solid var(--hair); }
+body.px.calm .sset:first-of-type { border-top: 0; padding-top: 4px; }
+body.px.calm .sset > h3 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+body.px.calm .sset .seg { margin-bottom: 8px; }
+body.px.calm button.srow { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 10px; background: var(--bg2); border: 1px solid var(--hair); text-align: left; font-weight: 500; }
+body.px.calm .srow .chev { color: var(--muted); font-size: 18px; }
+body.px.calm .sdet { margin-top: 10px; border: 1px solid var(--hair); border-radius: 12px; padding: 0 12px; background: var(--bg2); }
+body.px.calm .sdet > summary { list-style: none; padding: 11px 0; font-weight: 500; cursor: pointer; display: flex; align-items: center; }
+body.px.calm .sdet > summary::-webkit-details-marker { display: none; }
+body.px.calm .sdet > summary::after { content: "›"; margin-left: auto; color: var(--muted); font-size: 18px; transition: transform .15s; }
+body.px.calm .sdet[open] > summary::after { transform: rotate(90deg); }
+body.px.calm .sdet[open] { padding-bottom: 12px; }
+body.px.calm .sdet input { background: var(--card); }
+body.px.calm label.btn { display: inline-flex; align-items: center; margin: 0; min-height: 34px; padding: 0 12px; font-size: 14px; font-weight: 550; color: var(--text); background: var(--btn); border: 1px solid var(--line); border-radius: 10px; }
+body.px.calm button.srow { padding: 0 12px; min-height: 44px; }

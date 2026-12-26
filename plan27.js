@@ -75,20 +75,25 @@ function plan27V1() {
   Object.assign(s.fixed, { Breakfast: bfast.id, Snack: snack.id, Recovery: rec.id }); if (bananaCard) s.fixed['Pre-workout'] = bananaCard.id;
   // Sunday prep: chicken, buckwheat, eggs
   for (const f of S.foods) if (f.prep && [chicken, bw, eggs].includes(f.id)) f.prep.day = 6;
+  // 6. new start point for "kg down since"
+  b.start = { ...(b.start || {}), weight: P27.start, date: P27.startDate };
+  S.plan27 = 1; save();
+}
+
+// the supplement list changes straight away too (vitamins aren't part of the 1 Jan food switch)
+function plan27VitsV1() {
+  if (S.plan27Vits || !(B().vitSlots || []).length) return;
   // 4. supplements (totals include the multivitamin; confirm after the blood test)
   const b = B(), slot = id => b.vitSlots.find(x => x.id === id);
-  S.plan27Old.vitSlots = JSON.parse(JSON.stringify(b.vitSlots));
+  S.vitsOld = JSON.parse(JSON.stringify(b.vitSlots));
   const set = (id, title, time, items) => { let x = slot(id); if (!x) { x = { id, title, time, items: [] }; b.vitSlots.push(x); } Object.assign(x, { title, time, items }); };
   set('wake', 'On waking', '07:00', [{ id: 'iron', name: 'Iron + vitamin C', hint: '45-60 mg total, with water. Coffee 1 h later, calcium 2+ h away' }]);
   set('bfast', 'Breakfast', '09:00', []);
   set('lunch', 'Lunch', '12:30', [{ id: 'bmulti', name: 'Bariatric multivitamin' }, { id: 'b12', name: 'B12', hint: '350-1,000 mcg' }, { id: 'd3', name: 'D3', hint: '3,000 IU' }, { id: 'folate', name: 'Folate', hint: '400-800 mcg' }]);
   set('eve', 'Dinner', '18:00', [{ id: 'calc', name: 'Calcium citrate', hint: 'Max 500 mg, only if food was short of 1,200-1,500 mg', opt: true }]);
   set('bed', 'Before bed', '22:30', []);
-  // 6. new start point for "kg down since"
-  b.start = { ...(b.start || {}), weight: P27.start, date: P27.startDate };
-  S.plan27 = 1; save();
+  S.plan27Vits = 1; save();
 }
-
 // the goals change straight away (the plan itself starts 1 Jan)
 function plan27GoalsV1() {
   if (S.plan27Goals || !S.goals) return;

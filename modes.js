@@ -36,7 +36,7 @@ function modesBlock(s) {
   const est = estMaintenance(), kg = curWeight();
   return `<h3>Mode</h3><div class="chips" id="modeChips">${MODES.map(([k, l]) => `<button class="chip ${s.mode === k ? 'on' : ''}" data-mode="${k}">${l}</button>`).join('')}</div>
     <p class="muted small" id="modeWhy">${s.mode && MODES.find(m => m[0] === s.mode) ? MODES.find(m => m[0] === s.mode)[5] : s.mode === 'custom' ? 'Custom numbers.' : 'Tap a mode to fill the targets below. Save to keep them.'}</p>
-    <div class="row"><div class="grow"><label>Maintenance kcal</label><input name="maint" inputmode="numeric" value="${s.maint || est || s.kcal}"></div>
+    <div class="fgrid"><div class="grow"><label>Maintenance kcal</label><input name="maint" inputmode="numeric" value="${s.maint || est || s.kcal}"></div>
       <div class="grow"><label>Cut kcal</label><input name="cutK" inputmode="numeric" value="${s.cutKcal || 1750}"></div>
       <div class="grow"><label>Weight, kg</label><input name="modeKg" inputmode="decimal" value="${kg ? r1(kg) : ''}" placeholder="from Body"></div>
       <div class="grow"><label>Body fat %</label><input name="bodyFat" inputmode="decimal" value="${s.bodyFat || ''}" placeholder="35"></div></div>

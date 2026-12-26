@@ -7,7 +7,17 @@
 
 const LOOKS = [['pixel', 'Auto: light by day, dark after sunset'], ['pixel-day', 'Light'], ['pixel-night', 'Dark']];
 // sunrise / sunset (NOAA simplified), Vilnius. Returns local Date objects for the given day.
-function sunTimes(day = new Date(), lat = 54.69, lon = 25.28) {
+// where you are, roughly, from the phone's time zone (no location permission needed); Vilnius if unknown
+const TZ_PLACES = { 'Europe/Vilnius': [54.69, 25.28], 'Europe/Riga': [56.95, 24.11], 'Europe/Tallinn': [59.44, 24.75], 'Europe/Warsaw': [52.23, 21.01], 'Europe/Zurich': [47.37, 8.54],
+  'Europe/Paris': [48.86, 2.35], 'Europe/Berlin': [52.52, 13.4], 'Europe/London': [51.5, -0.13], 'Europe/Amsterdam': [52.37, 4.9], 'Europe/Vienna': [48.21, 16.37], 'Europe/Rome': [41.9, 12.5],
+  'Europe/Madrid': [40.42, -3.7], 'Europe/Lisbon': [38.72, -9.14], 'Europe/Stockholm': [59.33, 18.07], 'Europe/Helsinki': [60.17, 24.94], 'Europe/Athens': [37.98, 23.73],
+  'Asia/Seoul': [37.57, 126.98], 'Asia/Tokyo': [35.68, 139.69], 'Asia/Bangkok': [13.76, 100.5], 'Australia/Sydney': [-33.87, 151.21], 'Australia/Melbourne': [-37.81, 144.96] };
+function here() {
+  let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch {}
+  if (TZ_PLACES[tz]) return TZ_PLACES[tz];
+  const off = -new Date().getTimezoneOffset() / 60; return off === 2 ? TZ_PLACES['Europe/Vilnius'] : [48, off * 15]; // unknown zone: longitude from the offset
+}
+function sunTimes(day = new Date(), lat = here()[0], lon = here()[1]) {
   const rad = Math.PI / 180, start = new Date(day.getFullYear(), 0, 0), n = Math.floor((day - start) / 864e5);
   const g = 2 * Math.PI / 365 * (n - 1);
   const eq = 229.18 * (.000075 + .001868 * Math.cos(g) - .032077 * Math.sin(g) - .014615 * Math.cos(2 * g) - .040849 * Math.sin(2 * g));
@@ -17,6 +27,8 @@ function sunTimes(day = new Date(), lat = 54.69, lon = 25.28) {
   return { rise: utcMin(720 - 4 * (lon + ha) - eq), set: utcMin(720 - 4 * (lon - ha) - eq) };
 }
 const isNight = (now = new Date()) => { const s = sunTimes(now); return now < s.rise || now >= s.set; };
+setInterval(() => { if (document.body.classList.contains('px') && !document.hidden) applyTheme(); }, 60000); // Auto switches at sunset while the app is open
+document.addEventListener('visibilitychange', () => { if (!document.hidden && typeof applyTheme === 'function') applyTheme(); });
 function applyTheme() {
   const t0 = (S.settings || {}).theme, t = ['pixel', 'pixel-day', 'pixel-night'].includes(t0) ? t0 : 'pixel', px = true, night = t === 'pixel-night' || (t === 'pixel' && isNight());
   const b = document.body; b.classList.toggle('px', px); b.classList.toggle('px-night', px && night); b.classList.toggle('px-day', px && !night); b.classList.add('calm');
