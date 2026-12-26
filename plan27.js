@@ -37,44 +37,10 @@ function plan27Slots() {
 
 function plan27V1() {
   if (S.plan27 || !plan27On() || !S.foods.length) return;
-  const s = S.settings, food = (name, o) => { let f = S.foods.find(x => x.name === name); if (!f) { f = { id: uid(), kind: 'food', name, brand: '', fib: 0, ...o }; S.foods.push(f); } return f.id; };
-  const byName = (re) => (S.foods.find(f => re.test(f.name)) || {}).id;
+  const s = S.settings;
   // 1. targets: calories + protein only
   s.kcal = P27.kcal; s.cutKcal = P27.kcal; s.p = P27.p; s.c = 0; s.f = 0;
-  // 2. foods the plan needs
-  const skyr = food('Skyr, natural', { kcal: 63, p: 11, c: 4, f: .2, place: 'Fridge', shop: 'Lidl', sname: 'Skyr' });
-  const edam = food('Edamame, shelled', { kcal: 121, p: 11.9, c: 8.9, f: 5.2, fib: 5.2, place: 'Freezer', shop: 'Lidl', sname: 'Edamame' });
-  const rawChicken = byName(/^Chicken fillet/i);
-  const chicken = food('Chicken breast, cooked', { kcal: 165, p: 31, c: 0, f: 3.6, place: 'Fridge', shop: 'Lidl', sname: 'Chicken', prep: { day: 6, keeps: 4, makes: 600 }, items: rawChicken ? [{ foodId: rawChicken, g: 800 }] : [] });
-  const beef = food('Beef, lean, cooked', { kcal: 215, p: 27, c: 0, f: 12, place: 'Fridge', shop: 'Lidl', sname: 'Beef' });
-  const fish = food('White fish, cooked', { kcal: 105, p: 23, c: 0, f: .9, place: 'Freezer', shop: 'Lidl', sname: 'White fish' });
-  const veg = food('Vegetables, mixed', { kcal: 35, p: 2, c: 5, f: .3, fib: 2.6, place: 'Fridge', shop: 'Lidl', sname: 'Vegetables' });
-  const powder = byName(/^Protein shake powder/i), berries = byName(/^Mixed berries/i) || byName(/berries/i), banana = byName(/^Banana$/i);
-  const eggs = byName(/^Korean marinated eggs/i) || byName(/^Eggs/i), cottage = byName(/^Cottage cheese \(var/i) || byName(/^Cottage cheese/i);
-  const apple = byName(/^Apples?$/i), kimchi = byName(/^Kimchi$/i), bw = byName(/^Buckwheat, cooked/i), oil = byName(/^Olive oil$/i), tofu = byName(/^Tofu/i);
-  // 3. meal cards
-  const card = (name, slot, items, extra = {}) => { let c = S.cards.find(x => x.name === name); if (!c) { c = { id: uid(), name, slot, items: items.filter(i => i.foodId), stars: 4, prep: 0, long: false, method: '', note: '', partner: false, partnerKcal: 0, plan27: 1, ...extra }; S.cards.push(c); } return c; };
-  const bfast = card('Protein shake + berries', 'Breakfast', [{ foodId: powder, g: 30 }, { foodId: berries, g: 150 }], { note: '1 scoop + water, berries blended in or on the side. About 200 kcal, 25 g protein.' });
-  card('Chicken, veg & kimchi', 'Meal', [{ foodId: chicken, g: 100 }, { foodId: veg, g: 250 }, { foodId: oil, g: 15 }, { foodId: kimchi, g: 50 }], { note: 'Lunch: 100 g cooked chicken (Sunday prep), veg with olive oil, kimchi.', lunch: true });
-  card('Eggs, chicken & kimchi', 'Meal', [{ foodId: eggs, g: 100 }, { foodId: chicken, g: 50 }, { foodId: veg, g: 200 }, { foodId: oil, g: 10 }, { foodId: kimchi, g: 50 }], { note: 'Lunch: 2 eggs + 50 g chicken, veg with olive oil, kimchi.', lunch: true });
-  const dinners = [
-    card('Beef, veg & buckwheat', 'Meal', [{ foodId: beef, g: 110 }, { foodId: veg, g: 200 }, { foodId: bw, g: 80 }, { foodId: oil, g: 5 }], { home: true, note: '100-120 g cooked beef, veg, 80 g cooked buckwheat.' }),
-    card('Fish, veg & buckwheat', 'Meal', [{ foodId: fish, g: 120 }, { foodId: veg, g: 200 }, { foodId: bw, g: 80 }, { foodId: oil, g: 10 }], { home: true, note: '100-120 g cooked fish, veg, 80 g cooked buckwheat.' }),
-    card('Tofu, veg & buckwheat', 'Meal', [{ foodId: tofu, g: 120 }, { foodId: veg, g: 200 }, { foodId: bw, g: 80 }, { foodId: oil, g: 5 }], { home: true, note: '120 g tofu, veg, 80 g cooked buckwheat.' })];
-  const snack = card('Skyr + berries', 'Snack', [{ foodId: skyr, g: 200 }, { foodId: berries, g: 80 }]);
-  card('Cottage cheese + fruit', 'Snack', [{ foodId: cottage, g: 150 }, { foodId: apple, g: 100 }]);
-  card('2 boiled eggs + fruit', 'Snack', [{ foodId: eggs, g: 100 }, { foodId: apple, g: 120 }]);
-  card('Edamame', 'Snack', [{ foodId: edam, g: 150 }]);
-  const rec = card('Skyr (after training)', 'Recovery', [{ foodId: skyr, g: 150 }], { note: '100-150 g skyr after training, or at 20:00 on rest days.' });
-  card('Half protein shake', 'Recovery', [{ foodId: powder, g: 15 }], { note: 'Half a scoop with water.' });
-  card('Boiled egg', 'Pre-workout', [{ foodId: eggs, g: 50 }]);
-  // the old home plates step aside (kept, just not in the dinner rotation)
-  S.plan27Old = { home: S.cards.filter(c => c.home && !dinners.includes(c)).map(c => c.id), fixed: { ...s.fixed } };
-  for (const c of S.cards) if (c.home && !dinners.includes(c)) delete c.home;
-  const bananaCard = S.cards.find(c => c.name === 'Banana' && c.slot === 'Pre-workout');
-  Object.assign(s.fixed, { Breakfast: bfast.id, Snack: snack.id, Recovery: rec.id }); if (bananaCard) s.fixed['Pre-workout'] = bananaCard.id;
-  // Sunday prep: chicken, buckwheat, eggs
-  for (const f of S.foods) if (f.prep && [chicken, bw, eggs].includes(f.id)) f.prep.day = 6;
+  // (meal cards and presets were part of this until 26 Dec 2026; meals are your own now)
   // 6. new start point for "kg down since"
   const b = B(); b.start = { ...(b.start || {}), weight: P27.start, date: P27.startDate };
   S.plan27 = 1; save();

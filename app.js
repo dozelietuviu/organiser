@@ -211,25 +211,12 @@ async function syncFoodData() {
       for (const k of j.removed || []) { const o = S.foods.find(x => x.key === k); if (o) { o.hidden = true; o.regular = false; delete S.pantry[o.id]; } }
     S.regulars = j.regulars || [];
     S.dataUpdated = j.updated; save();
-    if (firstRun) seedCards();
     // cards Claude adds for you: added once by key, never overwrite a card with the same name
     S.cardsAdded ||= {};
     for (const c of j.cards || []) { if (S.cardsAdded[c.key]) continue; S.cardsAdded[c.key] = 1; if (!S.cards.some(x => x.name.toLowerCase() === c.name.toLowerCase())) importCards([c]); }
     prepCards(); cardsIntoPantry(); save();
     render();
   } catch {}
-}
-function seedCards() {
-  if (S.cards.length) return;
-  const k = key => (S.foods.find(f => f.key === key) || {}).id;
-  const mk = (name, slot, items, stars = 4, extra = {}) => { const c = Object.assign({ id: uid(), name, slot, items: items.filter(i => i.foodId), stars }, extra); S.cards.push(c); return c; };
-  const pre = mk('Banana', 'Pre-workout', [{ foodId: k('banana'), g: 120 }]);
-  const snk = mk('Protein shake', 'Snack', [{ foodId: k('shake'), g: 30 }, { foodId: k('milk'), g: 250 }]);
-  mk('Buckwheat breakfast bowl', 'Breakfast', [{ foodId: k('buckwheat'), g: 120 }, { foodId: k('coconut-yog'), g: 200 }, { foodId: k('nut-mix'), g: 20 }, { foodId: k('raspberries'), g: 80 }, { foodId: k('honey'), g: 7 }], 5, { note: 'Locked breakfast. Never swap.' });
-  mk('Eggs, peas & parmesan', 'Snack', [{ foodId: k('egg'), g: 100 }, { foodId: k('peas'), g: 80 }, { foodId: k('parmesan'), g: 10 }], 4);
-  mk('Chicken thigh soup', 'Dinner', [{ foodId: k('chicken-thigh'), g: 150 }, { foodId: k('napa'), g: 150 }, { foodId: k('ginger'), g: 5 }, { foodId: k('garlic'), g: 5 }, { foodId: k('gochujang'), g: 10 }, { foodId: k('soy-sauce'), g: 10 }], 4, { partner: true });
-  S.settings.fixed = { 'Pre-workout': pre.id, Snack: snk.id };
-  migrateCards(); save();
 }
 
 // ---------- learned portion size ----------
@@ -1499,17 +1486,14 @@ BIND.today = v => {
 // ---------- LOG ----------
 VIEWS.log = () => {
   const d = UI.day, es = S.log[d] || [], dd = S.day[d] || {}, pl = portionLimit();
-  const recent = S.recent.map(foodById).filter(Boolean).slice(0, 8);
+  const last = d === today() ? lastAte() : null;
   return `${dayBar()}
   ${onHoliday(d) ? holidayCard(d) : ''}
-  <div class="card compact">${bars(sumM(es))}</div>
+  <div class="card compact">${bars(sumM(es))}${last ? `<p class="muted small lastate">Last ate ${hm(last)}${iso(new Date(last)) !== today() ? ' yesterday' : ''}</p>` : ''}</div>
   ${warnings(d, 'log').map(([k, t]) => `<div class="note ${k}">${t}</div>`).join('')}
-  ${d === today() ? (() => { const last = lastAte(); return `<div class="card compact"><div class="row"><div class="grow"><div class="muted small">Last ate</div><div>${last ? hm(last) + (iso(new Date(last)) !== today() ? ' yesterday' : '') : '—'}</div></div>
-    <div class="grow right"><div class="muted small">Comfortable meal</div><div>${pl.g} g${pl.learned ? ' <span class="muted small">learned</span>' : ''}</div></div></div></div>`; })() : ''}
-  <div class="card"><div class="row"><input id="q" class="grow" placeholder="Search foods and cards" value="${esc(UI.search)}" autocomplete="off"><button class="mini" id="gdOpen" title="Several foods at once">🧀 Plate</button></div>
-    <div class="row wrap gap"><button id="scan">📷 Scan</button><button id="newFood">+ New food</button></div>
-    ${recent.length ? `<div class="chips recents">${recent.map(f => `<button class="chip sm" data-food="${f.id}">${esc(f.name)}</button>`).join('')}</div>` : ''}
-    <div id="results"></div><div id="shopRes"></div></div>
+  <div class="logbox"><div class="searchbar"><input id="q" placeholder="What did you eat?" value="${esc(UI.search)}" autocomplete="off" enterkeyhint="search" aria-label="Search foods and meals"><button id="scan">Scan</button></div>
+    <div class="card" id="logRes" hidden><div id="results"></div><div id="shopRes"></div></div></div>
+  <div class="card slots">
   ${SLOTS.map(s => {
     const pkd = ((((S.plan[d] || {}).packed) || {})[s.id]) || {};
     const list = es.filter(e => e.slot === s.id), t = sumM(list), g = list.reduce((a, e) => a + (e.g || 0), 0), pkc = Object.keys(pkd).map(cardById).filter(Boolean), pls = (((S.plan[d] || {}).plates) || {})[s.id] || [], pcs = pkc.length || pls.length ? pkc : myCards(d, s.id); // packed food replaces the plan for that slot
@@ -1519,28 +1503,30 @@ VIEWS.log = () => {
     // planned cards still to eat; once you've logged something that isn't on the plan, the plan for this slot is done
     const offPlan = list.some(e => !e.card || !pcs.some(pc => pc.id === e.card)), rest = list.length && !offPlan ? pcs.filter(pc => !list.some(e => e.card === pc.id)) : [];
     const over = g > pl.g, lowP = s.main && list.length && t.p < S.settings.minP;
-    return `<div class="card slotcard"><div class="row"><div class="grow"><span class="slot">${s.id}</span> <span class="muted small">${list.length ? 'ate ' + hm(Math.min(...list.map(e => e.at))) : s.time}</span></div><span class="muted small">${t.kcal ? r0(t.kcal) + ' kcal · P ' + r0(t.p) : ''}</span>${!list.length && !skipOf(d, s.id) ? `<button class="mini ghost" data-skip="${s.id}">Skip</button>` : ''}<button class="mini" data-add="${s.id}">+</button></div>
+    return `<section class="slotcard"><div class="row"><div class="grow"><span class="slot">${s.id}</span> <span class="muted small">${list.length ? 'ate ' + hm(Math.min(...list.map(e => e.at))) : s.time}</span></div><span class="muted small">${t.kcal ? r0(t.kcal) + ' kcal · P ' + r0(t.p) : ''}</span>${!list.length && !skipOf(d, s.id) && (d < today() || Date.now() > atTime(d, s.time)) ? `<button class="mini ghost" data-skip="${s.id}">Skip</button>` : ''}<button class="mini" data-add="${s.id}" aria-label="Add to ${s.id}">+</button></div>
       ${list.length ? `<ul class="list">${list.map(e => `<li><div class="grow">${esc(e.name)}<div class="muted small"><button class="linkish" data-at="${e.id}">${hm(e.at)}</button> · ${e.g ? r0(e.g) + ' g · ' : ''}${r0(e.kcal)} kcal · P ${r1(e.p)} · C ${r1(e.c)} · F ${r1(e.f)} · Fib ${r1(e.fib)}</div></div><button class="mini del" data-del="${e.id}">✕</button></li>`).join('')}</ul>${rest.map(planBtn).join('')}${plateBtns}`
         : skipOf(d, s.id) ? `<div class="row gap"><span class="muted grow">Skipped · ${SKIP.find(x => x[0] === skipOf(d, s.id))[1]}</span><button class="mini ghost" data-unskip="${s.id}">Undo</button></div>`
-        : pcs.map(planBtn).join('') + plateBtns + (sameAs(d, s.id).length ? `<button class="mini ghost" data-same="${s.id}">Same as yesterday</button>` : '')}
+        : pcs.map(planBtn).join('') + plateBtns}
       ${list.length > 1 && !list.some(e => e.card) && logItems(list).length === list.length ? `<button class="mini ghost" data-ascard="${s.id}">Save as a meal</button>` : ''}
       ${over && !(dd.full || {})[s.id] ? `<p class="muted small">${r0(g)} g, more than your usual ${pl.g} g. How did it feel? Your taps teach the app your real comfortable size.</p>`
         : over && (dd.full || {})[s.id] === 'toofull' ? `<div class="note info sm">Too full at ${r0(g)} g. Noted: meals around this size will get flagged before you eat them.</div>` : ''}
       ${lowP ? `<div class="note warn sm">Only ${r0(t.p)} g protein in this meal (aim for ${S.settings.minP} g+).</div>` : ''}
       ${list.length ? `<div class="chips">${FULL.map(([k, l]) => `<button class="chip sm feel ${(dd.full || {})[s.id] === k ? 'on' : ''}" data-full="${s.id}|${k}">${l}</button>`).join('')}</div>` : ''}
       ${vitChipsFor(d, s.id)}
-    </div>`;
+    </section>`;
   }).join('')}
-  ${unplCard(es)}
-  <div class="card">${waterRow(d)}</div>`;
+  ${unplCard(es)}</div>`;
 };
 const sameAs = (d, slot) => (S.log[addDays(d, -1)] || []).filter(e => e.slot === slot);
+const recentRows = n => { const l = S.recent.map(foodById).filter(f => f && !f.hidden).slice(0, n); return l.length ? `<h3>Recent</h3><ul class="list tap recents">${l.map(f => `<li data-food="${f.id}"><div class="grow">${esc(f.name)}</div></li>`).join('')}</ul>` : ''; };
+const logStart = () => `${recentRows(5)}<div class="row wrap gap"><button class="mini" id="gdOpen">Several foods at once</button><button class="mini" id="newFood">New food</button></div>`;
+function logSame(slot) { const u = snap(); for (const { id, at, ...e } of sameAs(UI.day, slot)) { addLog(JSON.parse(JSON.stringify(e))); eatStock(e.items || (e.foodId ? [{ foodId: e.foodId, g: e.g }] : [])); } save(); closeDlg(); render(); toast('Logged ✓', u); }
 const logItems = l => l.map(e => ({ foodId: e.foodId || (S.foods.find(f => f.name === e.name) || {}).id, g: r0(e.g) })).filter(i => i.foodId && i.g > 0);
 function unplCard(es) {
   const list = es.filter(e => e.slot === UNPL), t = sumM(list);
-  return `<div class="card slotcard"><div class="row"><div class="grow"><span class="slot">Unplanned</span> <span class="muted small">cake, snacks on the go…</span></div><span class="muted small">${t.kcal ? r0(t.kcal) + ' kcal' : ''}</span><button class="mini" id="unplAdd">+</button></div>
+  return `<section class="slotcard"><div class="row"><div class="grow"><span class="slot">Unplanned</span></div><span class="muted small">${t.kcal ? r0(t.kcal) + ' kcal' : ''}</span><button class="mini" id="unplAdd" aria-label="Add something unplanned">+</button></div>
     ${list.length ? `<ul class="list">${list.map(e => `<li style="flex-wrap:wrap"><div class="grow" data-uedit="${e.id}">${esc(e.name)}<div class="muted small">${e.est ? '≈ ' : ''}${r0(e.kcal)} kcal · P ${r1(e.p)} · C ${r1(e.c)} · F ${r1(e.f)}${e.c || e.f ? '' : ' · <u>tap to estimate</u>'}</div></div><button class="mini del" data-del="${e.id}">✕</button>
-      <div class="chips" style="width:100%">${sizeChips(e)}${WHY.map(([k, l]) => `<button class="chip sm ${e.why === k ? 'on' : ''}" data-why="${e.id}|${k}">${l}</button>`).join('')}</div></li>`).join('')}</ul>` : '<p class="muted small">Ate something you didn\'t plan? Log it here. It counts in your day, and the reason helps spot patterns.</p>'}</div>`;
+      <div class="chips" style="width:100%">${sizeChips(e)}${WHY.map(([k, l]) => `<button class="chip sm ${e.why === k ? 'on' : ''}" data-why="${e.id}|${k}">${l}</button>`).join('')}</div></li>`).join('')}</ul>` : ''}</section>`;
 }
 // rough estimates for unplanned food: typical portion with kcal and macros (P, C, F, fibre).
 // Matched on words in the name; Small / Normal / Big scales it. Not exact, just better than nothing.
@@ -1640,15 +1626,18 @@ const bindPick = (v, slot) => {
 BIND.log = v => {
   bindHoliday(v);
   bindDayBar(v); bindWater(v);
-  const res = $('#results', v), q = $('#q', v);
-  const run = () => { UI.search = q.value; res.innerHTML = searchLocal(q.value); bindPick(res); };
+  // the search box stays quiet until you tap it: then recent foods, then results as you type
+  const res = $('#results', v), q = $('#q', v), box = $('#logRes', v);
+  const run = () => { UI.search = q.value; const t = q.value.trim(); res.innerHTML = t ? searchLocal(t) + '<button class="mini" id="newFood">New food</button>' : logStart(); bindPick(res);
+    const nf = $('#newFood', res), gd = $('#gdOpen', res); if (nf) nf.onclick = () => foodDialog({ name: t }, true); if (gd) gd.onclick = () => girlsDinner(); };
   const shops = autoShops(q, $('#shopRes', v), f => logFoodDialog(f));
-  q.oninput = () => { run(); shops(); }; run(); if (UI.search) shops(); bindPick($('.chips', v) || document.createElement('div'));
+  const open = () => { box.hidden = false; run(); };
+  q.onfocus = open; q.oninput = () => { run(); shops(); }; if (UI.search) { open(); shops(); }
+  v.onpointerdown = e => { if (q.isConnected && !box.hidden && !e.target.closest('.logbox')) { q.value = UI.search = ''; box.hidden = true; $('#shopRes', v).innerHTML = ''; } };
   $('#scan', v).onclick = () => scanDialog();
-  $('#newFood', v).onclick = () => foodDialog({}, true);
   $$('[data-del]', v).forEach(b => b.onclick = () => { const s = snap(); toast('Removed', s); S.log[UI.day] = S.log[UI.day].filter(e => e.id !== b.dataset.del); save(); render(); });
   $$('[data-add]', v).forEach(b => b.onclick = () => pickForSlot(b.dataset.add));
-  $('#unplAdd', v).onclick = () => quickUnpl(); $('#gdOpen', v).onclick = () => girlsDinner(); bindSizeChips(v);
+  $('#unplAdd', v).onclick = () => quickUnpl(); bindSizeChips(v);
   $$('[data-uedit]', v).forEach(x => x.onclick = () => { const e = (S.log[UI.day] || []).find(y => y.id === x.dataset.uedit); if (e) unplDialog(e); });
   $$('[data-vit]', v).forEach(x => x.onclick = () => vitTap(UI.day, x.dataset.vit));
   $$('[data-skip]', v).forEach(b => b.onclick = () => skipDialog(b.dataset.skip));
@@ -1660,7 +1649,6 @@ BIND.log = v => {
   });
   $$('[data-unskip]', v).forEach(b => b.onclick = () => { delete ((S.day[UI.day] || {}).skip || {})[b.dataset.unskip]; save(); render(); });
   $$('[data-why]', v).forEach(b => b.onclick = () => { const [id, k] = b.dataset.why.split('|'); const e = (S.log[UI.day] || []).find(x => x.id === id); if (e) { e.why = e.why === k ? '' : k; save(); render(); } });
-  $$('[data-same]', v).forEach(b => b.onclick = () => { const u = snap(), l = sameAs(UI.day, b.dataset.same); for (const { id, at, ...e } of l) { addLog(JSON.parse(JSON.stringify(e))); eatStock(e.items || (e.foodId ? [{ foodId: e.foodId, g: e.g }] : [])); } save(); render(); toast('Logged ✓', u); });
   $$('[data-ascard]', v).forEach(b => b.onclick = () => { const sl = b.dataset.ascard; cardDialog({ items: logItems((S.log[UI.day] || []).filter(e => e.slot === sl)), stars: 3, slot: cardType(sl) }); });
   $$('[data-logcard]', v).forEach(b => b.onclick = () => logCardDialog(cardById(b.dataset.logcard), b.dataset.slot));
   $$('[data-logplate]', v).forEach(b => b.onclick = () => { const [d, sl, id] = b.dataset.logplate.split('|'), pl = ((S.plan[d].plates || {})[sl] || []).find(x => x.id === id); if (!pl) return;
@@ -1670,17 +1658,18 @@ BIND.log = v => {
 function pickForSlot(slot) {
   // cards for this meal first, then snack cards (toppings like the nut mix go with any meal)
   const cards = S.cards.filter(c => c.slot === cardType(slot) || c.slot === 'Snack').sort((a, b) => (b.slot === cardType(slot)) - (a.slot === cardType(slot)) || (b.stars || 0) - (a.stars || 0));
+  const same = sameAs(UI.day, slot);
   // search box sits at the top so results show right under it (above the phone keyboard).
   // While typing, the full card list hides: matching cards already show in the results.
   const body = dialog(`<h2>Add to ${slot}</h2>
-    <input name="q" placeholder="Search foods and cards" autocomplete="off" enterkeyhint="search"><div id="sres"></div><div id="sshop"></div>
-    <div class="row wrap gap"><button class="mini" id="sScan">📷 Scan</button></div>
-    <div id="sCards">${cards.length ? `<h3>Cards</h3><ul class="list">${cards.map(c => `<li data-card="${c.id}"><div class="grow">🍱 ${esc(c.name)} ${stars(c.stars)}<div class="muted small">${r0(cardTotals(c).kcal)} kcal · P ${r0(cardTotals(c).p)} g</div></div><span>›</span></li>`).join('')}</ul>` : ''}</div>`, null);
+    <div class="searchbar"><input name="q" placeholder="Search foods and meals" autocomplete="off" enterkeyhint="search"><button type="button" id="sScan">Scan</button></div><div id="sres"></div><div id="sshop"></div>
+    <div id="sCards">${same.length ? `<button type="button" class="planned" id="sSame">Same as yesterday: <b>${esc(same.map(x => x.name).join(', '))}</b></button>` : ''}
+      ${cards.length ? `<h3>Your meals</h3><ul class="list tap">${cards.map(c => `<li data-card="${c.id}"><div class="grow">${esc(c.name)}<div class="muted small">${r0(cardTotals(c).kcal)} kcal · P ${r0(cardTotals(c).p)} g</div></div></li>`).join('')}</ul>` : ''}${recentRows(5)}</div>`, null);
   UI.pendingSlot = slot;
   const res = $('#sres', body), cardList = $('#sCards', body);
   const shops = autoShops(body.q, $('#sshop', body), f => logFoodDialog(f, slot));
   body.q.oninput = () => { res.innerHTML = searchLocal(body.q.value); cardList.hidden = !!body.q.value.trim(); bindPick(res, slot); shops(); };
-  noEnterSubmit(body.q);
+  noEnterSubmit(body.q); const sm = $('#sSame', body); if (sm) sm.onclick = () => logSame(slot);
   bindPick(body, slot);
   $('#sScan', body).onclick = e => { e.preventDefault(); scanDialog(slot); };
 }
@@ -2532,7 +2521,7 @@ VIEWS.shop = shopView; BIND.shop = bindShop; VIEWS.pantry = pantryView; BIND.pan
 VIEWS.plan = dinnerView; BIND.plan = bindDinner; // meal planning rebuilt 2 Dec 2026 (dinner.js)
 VIEWS.plants = plantsView; BIND.plants = bindPlants;
 VIEWS.laundry = regularsView; BIND.laundry = bindRegulars;
-plan27Slots(); partnerOffV1(); seedChores(); laundryV1(); seedRegs(); bagsV2(); wakeV2(); exercisesV2(); coreV3(); cardPartsV1(); trainWeekV2(); depositV1(); seedPlants(); cardsIntoPantry(); seedBeauty(); skinPlanV1(); oldRoutineOffV1(); if (S.train) { weekV3(); weekOptV1(); } bodyPlanV1(); oralV1(); productsV2(); beautyWeather(); fixCardsV1(); prepSetupV1(); seedBody(); pantryGenericV1(); tidyV1(); plan27GoalsV1(); plan27VitsV1(); plan27V1();
+plan27Slots(); partnerOffV1(); seedChores(); laundryV1(); seedRegs(); bagsV2(); wakeV2(); exercisesV2(); coreV3(); cardPartsV1(); trainWeekV2(); depositV1(); seedPlants(); cardsIntoPantry(); seedBeauty(); skinPlanV1(); oldRoutineOffV1(); if (S.train) { weekV3(); weekOptV1(); } bodyPlanV1(); oralV1(); productsV2(); beautyWeather(); fixCardsV1(); prepSetupV1(); seedBody(); pantryGenericV1(); tidyV1(); freshCardsV1(); plan27GoalsV1(); plan27VitsV1(); plan27V1();
 // goals made before 'did nothing' existed start counting from today, so their past isn't held against them
 if ((G().list || []).some(g => !g.created)) { G().list.forEach(g => { g.created ||= today(); }); save(); }
 VIEWS.beauty = beautyView; BIND.beauty = bindBeauty;

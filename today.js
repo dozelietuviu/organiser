@@ -47,7 +47,7 @@ function bindLines(v) { const g = $('#goGoals', v); if (g) g.onclick = () => go(
 function foodToday(d, tot) {
   const nm = d === today() ? nextMeal() : null, c = nm && nm.card;
   return `<div class="card nextmeal">${barsLine(tot)}
-    ${nm ? `<div class="nextrow"><div class="muted small">Next · ${nm.slot} ${SLOTS.find(s => s.id === nm.slot).time}</div><div class="h">${c ? esc(c.name) : 'Nothing planned'}</div>
+    ${nm ? `<div class="nextrow"><div class="muted small">Next${c ? ` · ${nm.slot}` : ''} · ${SLOTS.find(s => s.id === nm.slot).time}</div><div class="h">${c ? esc(c.name) : nm.slot}</div>
       ${c ? `<div class="muted small">${r0(cardTotals(c).kcal)} kcal · P ${r0(cardTotals(c).p)} g · ${r0(cardGrams(c))} g</div>` : ''}</div>` : ''}
     ${d === today() ? `<div class="row wrap gap">${nm ? (c ? `<button class="primary mini" data-lognext="${nm.slot}">Log it</button>` : '<button class="primary mini" data-gofood>Add</button>') : ''}<button class="mini" id="ateSmth">Ate something</button>${nm ? `<span class="grow"></span><button class="mini ghost" data-skip="${nm.slot}">Skipped</button>` : ''}</div>` : ''}</div>`;
 }

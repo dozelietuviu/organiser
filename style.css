@@ -312,13 +312,19 @@ button.wide { width: 100%; margin-top: 6px; }
 .slot { font-size: 14px; font-weight: 500; }
 .slot.w { flex: none; width: 5.6em; }
 .slotcard .list { margin-top: 6px; }
+.card.slots { padding: 4px 18px; }
+.slots .slotcard { padding: 12px 0; border-bottom: 1px solid var(--hair); }
+.slots .slotcard:last-child { border-bottom: 0; }
+.lastate { margin: 10px 0 0; }
+.logbox .card { margin-top: -2px; }
+.logbox h3:first-child { margin-top: 0; }
 .planned { width: 100%; min-height: 0; margin-top: 10px; padding: 13px 14px; font-weight: 400; line-height: 1.4; text-align: left; color: var(--muted); background: var(--wash); border: 0; }
 .planned b { color: var(--text); font-weight: 500; }
 .pslot { margin: 8px 0; }
 .pslot.paused { opacity: .6; }
 .pcard { min-height: 40px; padding: 8px 12px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pcard.empty { color: var(--muted); border-style: dashed; }
-.recents .chip { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.recents .grow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 4px; }
 .qtile { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 0; padding: 10px; font-size: 13px; font-weight: 400; text-align: left; }
 .qsize { display: inline-flex; gap: 4px; margin-right: 6px; }
@@ -335,6 +341,7 @@ button.wide { width: 100%; margin-top: 6px; }
 .card > div > h3:first-child { margin-top: 0; }
 .card > div + div > h3:first-child { margin-top: 22px; }
 .empty { padding: 18px 0; }
+.card.empty { padding: 28px 18px; }
 .ingh { flex-wrap: wrap; margin-top: 18px; }
 .ingh h3, .ingh .chips { margin: 0; }
 .method { white-space: pre-line; }

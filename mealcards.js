@@ -4,6 +4,17 @@
    Loaded before app.js; only functions here. */
 'use strict';
 
+// 26 Dec 2026: a clean start. All meal cards, "every day" presets and planned meals step aside into S.archive.cleared
+// (Meals › Old meals brings single ones back). Pantry lines that only existed because of a card go too.
+function freshCardsV1() {
+  if (S.freshCards) return; S.freshCards = 1; S.preShake = S.dinnerV2 = 1;
+  const t = today(), plan = {}, gone = {};
+  for (const [d, p] of Object.entries(S.plan || {})) if (d >= t) { plan[d] = p; if (p.plates) S.plan[d] = { plates: p.plates }; else delete S.plan[d]; }
+  for (const [id, p] of Object.entries(S.pantry)) { const f = foodById(id); if (f && p.have === false && !p.mark && !isAlways(f) && !f.regular && !isPrepped(f) && !(p.buys || []).length) { gone[id] = p; delete S.pantry[id]; } }
+  (S.archive ||= {}).cleared = { date: t, cards: S.cards, fixed: { ...S.settings.fixed }, plan, pantry: gone };
+  S.cards = []; S.settings.fixed = {}; save();
+}
+const oldCards = () => (((S.archive || {}).cleared || {}).cards || []).filter(c => !S.cards.some(x => x.id === c.id));
 const cardMiss = c => { const s = new Set(); return myItems(c).map(i => foodById(i.foodId)).filter(f => f && !pantryHas(f.id) && !s.has(sn(f)) && s.add(sn(f))); };
 const CARD_LABEL = { Meal: 'Lunch & dinner', Extra: 'Extras', Dessert: 'Desserts' };
 function cardRow(c) {
@@ -16,18 +27,20 @@ function mealsView() {
   const grp = (f === 'all' || f === 'now' ? types : [f]).map(t => [t, list.filter(c => c.slot === t).sort((a, b) => (b.stars || 0) - (a.stars || 0) || a.name.localeCompare(b.name))]).filter(([, l]) => l.length);
   const ks = upcomingCooks(), prep = S.foods.filter(x => x.kind === 'recipe' || isPrepped(x)).sort((a, b) => !!b.prep - !!a.prep || a.name.localeCompare(b.name));
   return `<div class="searchbar"><input id="cq" placeholder="Find a meal or ingredient" autocomplete="off" aria-label="Find a meal or ingredient"><button class="primary" id="newCard">New</button></div>
-  <div class="chips scroller">${[['all', 'All'], ['now', 'Can make now'], ...types.map(t => [t, CARD_LABEL[t] || t])].map(([k, l]) => `<button class="chip ${f === k ? 'on' : ''}" data-cf="${k}">${l}</button>`).join('')}</div>
-  <div class="card">${grp.length ? grp.map(([t, l]) => `<div data-grp>${grp.length > 1 ? `<h3>${CARD_LABEL[t] || t}</h3>` : ''}<ul class="list tap">${l.map(cardRow).join('')}</ul></div>`).join('') : `<div class="center empty"><div class="h">${f === 'now' ? 'Nothing complete right now' : 'No meals yet'}</div><p class="muted small">${f === 'now' ? 'Check the pantry, or pick a meal and add what\'s missing to the list.' : 'Tap New to add one.'}</p></div>`}</div>
+  ${live.length ? `<div class="chips scroller">${[['all', 'All'], ['now', 'Can make now'], ...types.map(t => [t, CARD_LABEL[t] || t])].map(([k, l]) => `<button class="chip ${f === k ? 'on' : ''}" data-cf="${k}">${l}</button>`).join('')}</div>` : ''}
+  <div class="card">${grp.length ? grp.map(([t, l]) => `<div data-grp>${grp.length > 1 ? `<h3>${CARD_LABEL[t] || t}</h3>` : ''}<ul class="list tap">${l.map(cardRow).join('')}</ul></div>`).join('') : `<div class="center empty"><div class="h">${f === 'now' ? 'Nothing complete right now' : 'No meals yet'}</div><p class="muted small">${f === 'now' ? 'Check the pantry, or pick a meal and add what\'s missing to the list.' : 'Tap New to add your first one. Name, ingredients, done.'}</p></div>`}</div>
   <div class="card lines">
     ${ks.length ? lineRow('cooks', 'Coming up', `${ks.length} to cook`, false, `<ul class="list tap">${ks.map((k, i) => `<li data-upc="${i}"><div class="grow">${esc(k.c.name)}<div class="muted small">${cookLabel(k)}</div></div><span class="muted small">×${r1(k.mult)}</span></li>`).join('')}</ul>`) : ''}
     ${lineRow('prepped', 'Prepped foods', `${prep.length}`, false, `<p class="muted small">Things you make in bulk and use in meals: marinated eggs, cooked buckwheat, sauces.</p><ul class="list tap">${prep.map(x => `<li data-rec="${x.id}"><div class="grow">${esc(x.name)}<div class="muted small">${x.prep ? `${DOWS[x.prep.day]} · keeps ${x.prep.keeps || '?'} days` : 'recipe'}</div></div><span class="muted small">${x.prep ? (pantryQty(x.id) > 0 && pantryQty(x.id) < 1e9 ? esc(stockText(x, pantryQty(x.id))) : 'none left') : ''}</span></li>`).join('')}</ul><button class="mini" id="newRec">New prepped food</button>`)}
+    ${oldCards().length ? lineRow('oldcards', 'Old meals', `${oldCards().length} put away`, false, `<ul class="list">${oldCards().slice().sort((a, b) => a.name.localeCompare(b.name)).map(c => `<li><div class="grow">${esc(c.name)}</div><button class="mini ghost" data-back="${c.id}">Bring back</button></li>`).join('')}</ul>`) : ''}
     ${lineLink('id="foods"', 'All foods', `${S.foods.filter(x => !x.hidden).length}`)}
     ${lineLink('id="pasteCards"', 'Paste meals from Claude', '')}</div>
-  ${reviewCard()}`;
+  ${S.cards.length > 4 ? reviewCard() : ''}`;
 }
 function bindMeals(v) {
   $('#newCard', v).onclick = () => cardDialog({ items: [], stars: 3, slot: CARD_TYPES.includes(UI.cardF) ? UI.cardF : 'Meal' });
   $$('[data-cf]', v).forEach(b => b.onclick = () => { UI.cardF = b.dataset.cf; render(); });
+  $$('[data-back]', v).forEach(b => b.onclick = () => { const u = snap(), c = oldCards().find(x => x.id === b.dataset.back); S.cards.push(JSON.parse(JSON.stringify(c))); save(); render(); toast(`${c.name} is back`, u); });
   $('#cq', v).oninput = e => { const w = fold(e.target.value).trim().split(/\s+/).filter(Boolean); $$('[data-open]', v).forEach(li => li.hidden = !w.every(x => li.dataset.n.includes(x))); $$('[data-grp]', v).forEach(g => g.hidden = !$('[data-open]:not([hidden])', g)); };
   $$('[data-open]', v).forEach(li => li.onclick = () => cardView(cardById(li.dataset.open)));
   $$('[data-edit]', v).forEach(li => li.onclick = () => cardDialog(cardById(li.dataset.edit)));

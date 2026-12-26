@@ -22,6 +22,7 @@ The app is in daily use on a phone and its data exists only there (localStorage 
 - `style.css`: the only stylesheet.
 
 ## Kitchen rules
+- Meal cards are the user's own. Never add, seed or preset one from code or data files (cleared on request, 26 Dec 2026).
 - Stock is Have / Low / Out. Only `counted()` foods have an amount (`qty`); for all others `qty` is null. Never invent an amount.
 - There is one shopping list (`shopItems()`), built fresh each time from planned meals, Low / Out marks and `S.extras`. Never store a second list.
 - Ticking = bought = in the pantry at once. Unticking restores the saved copy.

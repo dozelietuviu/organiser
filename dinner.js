@@ -173,11 +173,12 @@ function bindDinner(v) {
   $$('[data-bkshop]', v).forEach(b => b.onclick = () => { const c = cardById(b.dataset.bkshop); S.extras ||= [];
     for (const i of c.items) { const f = foodById(i.foodId); if (f && !S.extras.some(x => xName(x) === sn(f))) S.extras.push({ id: uid(), key: f.key || f.id, name: sn(f), qty: 1, cat: f.cat || 'Food' }); }
     save(); toast('Added to Shop ✓'); });
-  $('#canMake', v).onclick = canMakeDialog;
+  const cm = $('#canMake', v); if (cm) cm.onclick = canMakeDialog;
 }
 
 // Food › Plan when you only plan for yourself: your day and tomorrow, one row of choices per meal
 function myDayView() {
+  if (!S.cards.length) return `<div class="card center empty"><div class="h">No meals to plan yet</div><p class="muted small">Add a few under Meals. Then you can put them on a day here, and the shopping list follows.</p></div>`;
   const d = today(), t = addDays(d, 1), fx = S.settings.fixed;
   const chips = (list, cur, attr, day) => list.map(c => `<button class="chip sm ${cur && cur.id === c.id ? 'on' : ''}" data-${attr}="${day}|${c.id}">${esc(c.name)}</button>`).join('') || '<span class="muted small">No cards yet</span>';
   const of = type => S.cards.filter(c => c.slot === type && !c.arch).sort((a, b) => (b.stars || 0) - (a.stars || 0) || a.name.localeCompare(b.name));
