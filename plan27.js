@@ -76,7 +76,7 @@ function plan27V1() {
   // Sunday prep: chicken, buckwheat, eggs
   for (const f of S.foods) if (f.prep && [chicken, bw, eggs].includes(f.id)) f.prep.day = 6;
   // 6. new start point for "kg down since"
-  b.start = { ...(b.start || {}), weight: P27.start, date: P27.startDate };
+  const b = B(); b.start = { ...(b.start || {}), weight: P27.start, date: P27.startDate };
   S.plan27 = 1; save();
 }
 
