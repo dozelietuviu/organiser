@@ -3,7 +3,7 @@
 const LA = () => { const L = (S.laundry ||= { piles: { dark: { base: .5, at: Date.now() }, light: { base: .5, at: Date.now() } }, rate: { dark: 4, light: 4 }, loads: [], skips: [], ignore: {} });
   if (!L.piles.mix) { L.piles.mix = { base: .3, at: Date.now() }; L.rate.mix = 7; } return L; }; // third basket: mixed colours
 const LKINDS = ['dark', 'light', 'mix'];
-const LCOL = { dark: ['Darks', '#2a3156', '#4a5490'], light: ['Lights', '#f1e4c6', '#fffaf0'], mix: ['Mix', '#c2187a', '#3cc6c6'] };
+const LCOL = { dark: ['Darks', '#3f4652', '#66707f'], light: ['Lights', '#e6dac4', '#f8f3e9'], mix: ['Mix', '#a87a72', '#8aa0a3'] };
 const LOTHER = { dark: 'light', light: 'dark' };
 const DAY_MS = 864e5;
 
@@ -44,7 +44,7 @@ function undoLoad(id) {
 }
 
 // ---- pixel art ----
-const LA_PX = { k: '#1b1730', w: '#f4f1ea', b: '#6fc3ff', B: '#2f7fd1', r: '#e2402c', R: '#b3261e', y: '#ffd23f', t: '#94603a' };
+const LA_PX = { k: '#2f2a25', w: '#f4f1ea', b: '#a9bcc9', B: '#6d869b', r: '#b99872', R: '#8f6f4d', y: '#d1a95f', t: '#7d5e40' };
 function pxArt(rows, extra = {}) {
   const col = { ...LA_PX, ...extra }, paths = {};
   rows.forEach((row, y) => [...row].forEach((ch, x) => { if (col[ch]) (paths[ch] ||= []).push(`M${x} ${y}h1v1h-1z`); }));

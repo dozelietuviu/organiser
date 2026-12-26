@@ -3,7 +3,7 @@
    Due checks show in the chore list. Until a plant has 3 waterings it's checked every 3 days; after that it comes
    up on its own average days between waterings. Loaded before app.js; only data + functions here. Data: S.plants. */
 'use strict';
-const PLANT_COL = { e: '#2f6b3f', m: '#3f9a4f', f: '#8fd16a', t: '#c8734a', q: '#9c5233', c: '#e8e0cf', j: '#bfb6a3', h: '#3b3646', x: '#24202c', u: '#5d9c78', i: '#3e6e54', r: '#e0475e', w: '#ffffff', s: '#b9c4bf', n: '#8a5a3a', p: '#f08fb5', y: '#ffd166' };
+const PLANT_COL = { e: '#4d6350', m: '#68805f', f: '#9fb085', t: '#b98563', q: '#8f6248', c: '#e6dccb', j: '#bfb3a0', h: '#4a433b', x: '#322d28', u: '#7d9580', i: '#5a7263', r: '#a8604f', w: '#fbfaf6', s: '#b8bcae', n: '#86674b', p: '#cfa399', y: '#d1a95f' };
 const POTS = {
   t: ['...qqqqqqqqqq...', '...tttttttttt...', '....tttttttt....', '....tttttttt....', '.....tttttt.....'],
   c: ['...jjjjjjjjjj...', '...cccccccccc...', '....cccccccc....', '....cccccccc....', '.....cccccc.....'],

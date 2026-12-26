@@ -1,8 +1,8 @@
-/* Organiser: the look. Pixel: retro-computer windows, pastel by day
-   and navy/neon by night. Pixel (auto) switches at sunrise / sunset in Vilnius (worked out on the phone,
-   no internet needed). Pixel adds a status screen at the top of Today (energy, thirsty, hungry, happy,
-   health, home) with a little black cat. Only the look changes: every button stays where it was.
-   Loaded before app.js; only functions here. Styles: theme.css (all scoped to body.px). */
+/* Organiser: the look and the status screen.
+   Look: light or dark, or Auto (switches at sunrise / sunset where you are, worked out on the phone,
+   no internet needed). It only sets data-look="day|night" on <html>; all colours are in style.css.
+   Status screen: the cat at the top of Today with the bars energy, thirsty, fed, happy, health, home.
+   Loaded before app.js; only functions here. */
 'use strict';
 
 const LOOKS = [['pixel', 'Auto: light by day, dark after sunset'], ['pixel-day', 'Light'], ['pixel-night', 'Dark']];
@@ -27,70 +27,18 @@ function sunTimes(day = new Date(), lat = here()[0], lon = here()[1]) {
   return { rise: utcMin(720 - 4 * (lon + ha) - eq), set: utcMin(720 - 4 * (lon - ha) - eq) };
 }
 const isNight = (now = new Date()) => { const s = sunTimes(now); return now < s.rise || now >= s.set; };
-setInterval(() => { if (document.body.classList.contains('px') && !document.hidden) applyTheme(); }, 60000); // Auto switches at sunset while the app is open
+setInterval(() => { if (!document.hidden) applyTheme(); }, 60000); // Auto switches at sunset while the app is open
 document.addEventListener('visibilitychange', () => { if (!document.hidden && typeof applyTheme === 'function') applyTheme(); });
 function applyTheme() {
-  const t0 = (S.settings || {}).theme, t = ['pixel', 'pixel-day', 'pixel-night'].includes(t0) ? t0 : 'pixel', px = true, night = t === 'pixel-night' || (t === 'pixel' && isNight());
-  const b = document.body; b.classList.toggle('px', px); b.classList.toggle('px-night', px && night); b.classList.toggle('px-day', px && !night); b.classList.add('calm');
-  const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.content = night ? '#15181b' : '#f6f5f1';
-  // pixel font for headings only (cached by the browser after the first load; offline it falls back to monospace)
-  if (false && !document.getElementById('pxFont')) { const l = document.createElement('link'); l.id = 'pxFont'; l.rel = 'stylesheet';
-    l.href = 'https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap'; document.head.appendChild(l); }
+  const t = (S.settings || {}).theme, look = t === 'pixel-night' || (t !== 'pixel-day' && isNight()) ? 'night' : 'day';
+  document.documentElement.dataset.look = look;
+  try { localStorage.setItem('organiser-look', look); } catch {} // index.html reads this first, so the app never flashes the wrong look
+  const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.content = look === 'night' ? '#1a1816' : '#f1eee7';
 }
 
-// ---- the virtual pet (an original little blob in an egg-shaped handheld, 1-bit LCD) ----
-// Its mood comes from how well you looked after yourself today (the status bars) and your goals.
-// Thriving -> fine -> hungry / thirsty -> sad -> sick -> dead (it respawns tomorrow). Chores due = poops.
-const PET = {
-  happy: ['#..............#', '.#...######...#.', '...##......##...', '..#..........#..', '.#............#.', '.#..#.#..#.#..#.', '.#............#.', '.#...#....#...#.', '.#....####....#.', '..#..........#..', '...##......##...', '.....######.....', '....#.#..#.#....', '................'],
-  ok: ['................', '.....######.....', '...##......##...', '..#..........#..', '.#............#.', '.#...#....#...#.', '.#............#.', '.#.....##.....#.', '.#............#.', '..#..........#..', '...##......##...', '.....######.....', '....#.#..#.#....', '................'],
-  hungry: ['................', '.....######.....', '...##......##...', '..#..........#..', '.#............#.', '.#...#....#...#.', '.#............#.', '.#.....##.....#.', '.#....#..#....#.', '..#....##....#..', '...##......##...', '.....######.....', '....#.#..#.#....', '................'],
-  sad: ['................', '.....######.....', '...##......##...', '..#..........#..', '.#............#.', '.#...#....#...#.', '.#...#........#.', '.#............#.', '.#.....##.....#.', '..#...#..#...#..', '...##......##...', '.....######.....', '....#.#..#.#....', '................'],
-  sick: ['................', '.....######.....', '...##......##...', '..#..........#..', '.#..#.#..#.#..#.', '.#...#....#...#.', '.#..#.#..#.#..#.', '.#............#.', '.#...#.#.#.#..#.', '..#..........#..', '...##......##...', '.....######.....', '....#.#..#.#....', '................'],
-  sleepy: ['................', '.....######.....', '...##......##...', '..#..........#..', '.#............#.', '.#............#.', '.#..##....##..#.', '.#............#.', '.#.....##.....#.', '..#..........#..', '...##......##...', '.....######.....', '....#.#..#.#....', '................'],
-  angry: ['................', '.....######.....', '...##......##...', '..#..........#..', '.#..#......#..#.', '.#...#....#...#.', '.#...#....#...#.', '.#............#.', '.#....####....#.', '..#..........#..', '...##......##...', '.....######.....', '....#.#..#.#....', '................'],
-  vits: ['................', '.....######.....', '...##......##...', '..#..........#..', '.#..#.#.......#.', '.#...#....#.#.#.', '.#..#.#....#..#.', '.#........#.#.#.', '.#......#.....#.', '..#..........#..', '...##......##...', '.....######.....', '....#.#..#.#....', '................'],
-  proud: ['................', '.....######.....', '...##......##...', '..#..........#..', '.#...#....#...#.', '.#..#.#..#.#..#.', '.#............#.', '.#....####....#.', '.#............#.', '..#..........#..', '...##......##...', '.....######.....', '....#.#..#.#....', '................'],
-  dead: ['.....######.....', '....#......#....', '.....######.....', '................', '.....######.....', '...##......##...', '..#..........#..', '..#.#.#..#.#.#..', '..#..#....#..#..', '..#.#.#..#.#.#..', '..#..........#..', '..#....##....#..', '..#..........#..', '..#.##.##.##.#..'],
-};
-// tipsy (more than 2 glasses of wine today): blank eye area, spinning spiral eyes are drawn on top, little 'w' mouth
-PET.tipsy = ['................', '.....######.....', '...##......##...', '..#..........#..', '.#............#.', '.#............#.', '.#............#.', '.#............#.', '.#.....#.#....#.', '..#...#.#.#..#..', '...##......##...', '.....######.....', '....#.#..#.#....', '................'];
-const SPIRAL = ['####', '...#', '.#.#', '.###'];
-const spinFrames = () => { const f = [SPIRAL]; for (let i = 0; i < 3; i++) { const a = f[i]; f.push([...a[0]].map((_, x) => a.map(r => r[x]).reverse().join(''))); } return f; };
+// ---- the black cat: its mood comes from how well you looked after yourself today (drawing: catpet.js) ----
 const tipsyDrinks = (d = today()) => (((S.body || {}).alcohol || {})[d]) || 0;
-const POOP = ['..#...', '.#.#..', '.####.', '######'];
-// the sprout on its head, 2 frames each so it sways. Perky when you drink enough, wilted when you don't,
-// a little flower on glow days, a closed bud while asleep, gone when dead.
-// 🌱 two leaves on a stem, drawn in green (9 wide, 6 tall, sits on its head); two frames so it sways
-const SPROUT = {
-  up: [['.##...##.', '####.####', '.###.###.', '...#.#...', '....#....', '....#....'], ['.........', '.##...##.', '####.####', '.###.###.', '...###...', '....#....']],
-  wilt: [['.........', '....#....', '...###...', '.##.#.##.', '#...#...#', '....#....'], ['.........', '....#....', '...###...', '.##.#.##.', '#...#....', '....#...#']],
-  bloom: [['...###...', '##.###.##', '###.#.###', '.##.#.##.', '...###...', '....#....'], ['...###...', '#..###..#', '##..#..##', '.##.#.##.', '...###...', '....#....']],
-  bud: [['.........', '.........', '....##...', '...###...', '....#....', '....#....'], ['.........', '.........', '...##....', '...###...', '....#....', '....#....']],
-  limp: [['.........', '.........', '....###..', '....#..#.', '....#....', '....#....'], ['.........', '.........', '....###..', '....#...#', '....#....', '....#....']],
-  spiky: [['#.......#', '##.....##', '.##...##.', '..##.##..', '...###...', '....#....'], ['.#.....#.', '##.....##', '.##...##.', '..##.##..', '...###...', '....#....']],
-};
-// little effects around it: z's (asleep / sleepy), sparkles (glow days), storm cloud (stormy days)
-const FX = {
-  asleep: [[['####', '..#.', '.#..', '####'], 18, 7], [['###', '.#.', '###'], 23, 2]],
-  sleepy: [[['###', '.#.', '###'], 20, 4]],
-  glow: [[['.#.', '###', '.#.'], 19, 1], [['#'], 17, 6], [['.#.', '###', '.#.'], 22, 7]],
-  angry: [[['######', '.####.', '.###..', '..###.', '..##..', '...#..'], 18, 1]],
-  tipsy: [[['.#.', '#.#', '.#.'], 20, 3], [['#'], 22, 7], [['#.#', '.#.'], 1, 1]],
-  proud: [[['.#.', '#.#', '.#.'], 1, -2], [['.#.', '#.#', '.#.'], 13, -2], [['#'], 15, 2], [['#'], 2, 2]],
-  sick: [[['#', '.', '#'], 18, 3], [['#'], 20, 8]],
-  vits: [[['.#.', '###', '.#.'], 19, 1], [['.#.', '###', '.#.'], 0, 3], [['#'], 23, 6], [['.#.', '###', '.#.'], 21, 9], [['#'], 2, 9]],
-};
-// where its eyes are (row in the sprite), so it can blink
-const EYE_ROW = { ok: 5, hungry: 5, sad: 5, angry: 6, happy: 5 };
-// how it moves: walkers stroll across the screen, everyone else has their own little motion
-const MOTION = { tipsy: 'walk wobble slow', holiday: 'walk hop', happy: 'walk hop', glow: 'walk hop', ok: 'walk', hungry: 'walk', thirsty: 'walk slow', angry: 'walk shake', sad: 'sink', sleepy: 'breathe', asleep: 'breathe', sick: 'shiver', vits: 'shiver', proud: 'walk hop', dead: 'float' };
-// holiday: little flowers on the ground [x, petal colour]
-const HOL_FLOWERS = [[0, '#ff6fae'], [21, '#ff9f43'], [23.5, '#b388ff']];
-// thought bubbles (thirsty: a water drop, hungry: a drumstick) and the no-drinking sign around meals
-const BUBBLE = ['.#######.', '#.......#', '#.......#', '#.......#', '#.......#', '.#######.', '.#.......', '#........'];
-const THINK = { thirsty: [[['....#....', '...###...', '...###...', '....#....'], '#5ba8ff']], hungry: [[['...###...'], '#2f8a26'], [['.........', '..#####..', '...###...', '....#....'], '#e0475e']] }; // drop · strawberry
-const NODRINK = ['..#..', '.###.', '#####', '#####', '.###.'];
+// no drinks around meals
 function drinkPause(d = today()) {
   if (d !== calToday() || typeof SLOTS === 'undefined') return false;
   const now = Date.now(), log = S.log[d] || [];
@@ -98,35 +46,8 @@ function drinkPause(d = today()) {
   return SLOTS.filter(x => ['Breakfast', 'Lunch', 'Snack', 'Dinner'].includes(x.id)).some(sl => { if (log.some(e => e.slot === sl.id)) return false;
     const [h, m] = sl.time.split(':').map(Number), t = new Date(); t.setHours(h, m, 0, 0); return now >= t - 30 * 6e4 && now < +t; });
 }
-// winter: snow falls Dec-Feb; a Santa hat 15 Dec - 6 Jan (the sprout hides under it)
+// winter: snow falls outside Dec-Feb
 const SNOW_MONTHS = [11, 0, 1];
-const hatSeason = () => { const d = new Date(), m = d.getMonth(), n = d.getDate(); return (m === 11 && n >= 15) || (m === 0 && n <= 6); };
-const HAT_RED = ['.....##..', '...####..', '.######..'], HAT_BRIM = ['########'], HAT_POM = ['##', '##'];
-const FLAKES = [[2, 0], [6, 1.6], [10, .7], [15, 2.3], [19, 1.1], [23, 2.9], [4, 3.4], [13, 3.9], [21, .3]];
-function petLcd(mood, poops, leaf) {
-  const path = (art, ox, oy) => { const d = []; art.forEach((row, y) => [...row].forEach((c, x) => { if (c === '#') d.push(`M${ox + x} ${oy + y}h1v1h-1z`); })); return d.join(''); };
-  const base = { glow: 'happy', holiday: 'happy', asleep: 'sleepy', thirsty: 'hungry' }[mood] || mood, sprite = PET[base] || PET.ok, ink = '#2e3a2a', lcd = '#c9dcae', leafc = mood === 'sick' || mood === 'sad' || mood === 'vits' ? '#6b7a3a' : '#2f8a26';
-  const hat = hatSeason() && mood !== 'dead', snow = SNOW_MONTHS.includes(new Date().getMonth());
-  const sp = mood === 'dead' || hat ? null : SPROUT[mood === 'glow' || mood === 'holiday' ? 'bloom' : mood === 'asleep' ? 'bud' : mood === 'sick' || mood === 'vits' ? 'limp' : mood === 'angry' ? 'spiky' : leaf ? 'up' : 'wilt'];
-  const er = EYE_ROW[base], eyes = er == null ? '' : [...sprite[er]].map((c, x) => c === '#' && x > 2 && x < 13 ? `M${1 + x} ${4 + er}h1v1h-1z` : '').join('');
-  const fx = (FX[mood] || []).map(([a, x, y]) => path(a, x, y)).join(''), poo = Array.from({ length: Math.min(poops, 3) }, (_, i) => path(POOP, i < 2 ? 20 : 0, 14 - (i % 2) * 5)).join('');
-  const mot = (MOTION[mood] || 'walk').split(' '), walk = mot.includes('walk') ? `petwalk${poops ? ' short' : ''}${mot.includes('slow') ? ' slow' : ''}` : '';
-  return `<svg class="petlcd" viewBox="0 -2 26 20.5" shape-rendering="crispEdges" aria-hidden="true">
-    <g class="${walk}"><g class="pm-${mot.filter(m => m !== 'walk' && m !== 'slow').join(' pm-') || 'bob'}">
-      <path fill="${ink}" d="${path(sprite, 1, 4)}"/>
-      ${eyes ? `<path class="blink" fill="${lcd}" d="${eyes}"/>` : ''}
-      ${mood === 'tipsy' ? spinFrames().map((f, i) => `<path class="spin spin${i}" fill="${ink}" d="${path(f, 4, 8)}${path(f.map(r => [...r].reverse().join('')), 10, 8)}"/>`).join('') + `<path fill="#ff8fb8" d="${path(['##'], 3, 12)}${path(['##'], 13, 12)}"/>` : ''}
-      ${fx && mood === 'angry' ? `<path class="fx fx-angry" fill="${ink}" d="${fx}"/>` : ''}
-      ${sp ? `<path class="sway1" fill="${leafc}" d="${path(sp[0], 4, -1)}"/><path class="sway2" fill="${leafc}" d="${path(sp[1], 4, -1)}"/>` : ''}
-      ${hat ? `<path fill="#d7263d" d="${path(HAT_RED, 5, 2)}"/><path fill="#fff" d="${path(HAT_BRIM, 5, 5)}${path(HAT_POM, 12, 1)}"/>` : ''}
-    </g></g>
-    ${snow ? `<path fill="#fff" d="M0 17.5h26v1h-26zM2 17h4v.5h-4zM15 17h5v.5h-5z"/>${FLAKES.map(([x, dl]) => `<rect class="flake" x="${x}" y="-2" width="1" height="1" fill="#fff" style="animation-delay:-${dl}s"/>`).join('')}` : ''}
-    ${mood === 'holiday' && today() >= '2027-01-01' ? HOL_FLOWERS.map(([x, c]) => `<path fill="#2f8a26" d="${path(['.', '#', '#'], x + 1, 15)}"/><path fill="${c}" d="${path(['.#.', '#.#', '.#.'], x, 12)}"/><path fill="#f4c46a" d="${path(['#'], x + 1, 13)}"/>`).join('') : ''}
-    ${fx && mood !== 'angry' ? `<path class="fx fx-${mood}" fill="${ink}" d="${fx}"/>` : ''}
-    ${THINK[mood] ? `<g class="fx fx-think"><path fill="${ink}" d="${path(BUBBLE, 17, -2)}"/>${THINK[mood].map(([art, col]) => `<path fill="${col}" d="${path(art, 17, -1)}"/>`).join('')}</g>` : ''}
-    ${drinkPause() && mood !== 'asleep' && mood !== 'dead' ? `<g class="nodrink"><path fill="#5ba8ff" d="${path(NODRINK, 0, -1)}"/><path fill="#e0475e" d="${path(['#....', '.#...', '..#..', '...#.', '....#', '.....'].map(r => r), 0, -1)}"/></g>` : ''}${poo ? `<path fill="${ink}" d="${poo}"/>` : ''}</svg>`;
-}
-const petEgg = (mood, poops, leaf = true) => `<div class="petegg"><div class="petscreen">${petLcd(mood, poops, leaf)}</div><div class="petbtns"><i></i><i></i><i></i></div></div>`;
 const PET_SAY = {
   holiday: ['out of office ✿', 'sun. snacks. naps.', 'no chores today ✿', 'postcard sent.', 'holiday mode.'],
   happy: ['you looked after us today ♥', 'thriving. look at us.', 'best owner ever', 'we are SO back'],
@@ -145,7 +66,7 @@ const PET_SAY = {
   angry: ['storm warning ⚡', 'do not perturb', 'snacks. distance. now.', 'everyone is annoying today'],
   goal: ['your goals are crying. so am i.', 'recommit or i stay dramatic', 'deadline is coming. i can smell it.'],
 };
-// ---- status screen (Pixel looks only, top of Today) ----
+// ---- status screen (top of Today) ----
 function statusBars(d = today()) {
   const s = S.settings, dd = S.day[d] || {}, tot = sumM(mealsOn(d)), h = new Date().getHours();
   const sleep = typeof sleepHours === 'function' ? sleepHours(addDays(d, -1)) : null;

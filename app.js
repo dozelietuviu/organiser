@@ -403,7 +403,7 @@ const plannedCard = (d, slot) => cardById(Object.keys((((S.plan[d] || {}).packed
 // ---------- BODY ----------
 // S.body = { weights:{day:kg}, meas:{day:{waist,hips}}, start, periods:[{start,end}], sym:{day:{dis,mood}}, vit:{day:{id:true}}, vitSlots, smoke:{since,best,slips}, coffee:{day:n}, alcohol:{day:n} }
 const DIS = [['clear', 'Clear', '#cfe8ef'], ['white', 'White / creamy', '#f3ecd9'], ['paleyellow', 'Pale yellow', '#f2e39b'], ['yellowgreen', 'Yellow-green', '#b9c96a'], ['pink', 'Pink', '#f2a7b8'], ['brown', 'Red / brown', '#8a3b2e'], ['grey', 'Grey', '#8b939a']];
-const MOODS = [['muggle', '🧙 Muggle', ''], ['glow', '✨ GLOWING', '#e6c48a'], ['vibes', '🎀 Good vibes', '#f4a7c4'], ['low', '☁️ Low mood', '#7fb3ff'], ['stab', '🔪 Stab a bitch', '#ff7a66']];
+const MOODS = [['muggle', '🧙 Muggle', ''], ['glow', '✨ GLOWING', '#d1a95f'], ['vibes', '🎀 Good vibes', '#cfa399'], ['low', '☁️ Low mood', '#7d96aa'], ['stab', '🔪 Stab a bitch', '#b0604d']];
 const moodOf = s => s && (s.mood === true ? 'low' : s.mood || '');
 // a day that ends with no mood logged counts as 🧙 Muggle (from the first day you ever logged a mood)
 function moodFill() {
@@ -475,11 +475,11 @@ function heatmap() {
   let cells = '';
   for (let i = 0; i < 84; i++) {
     const d = addDays(start, i), s = sym[d] || {}, dis = DIS.find(x => x[0] === s.dis), mo = MOODS.find(x => x[0] === moodOf(s));
-    const bg = isPeriodDay(d) ? '#c9566a' : dis ? dis[2] : '';
+    const bg = isPeriodDay(d) ? '#b0604d' : dis ? dis[2] : '';
     cells += `<i class="hm ${d > today() ? 'fut' : ''} ${d === today() ? 'now' : ''} ${mo && mo[2] ? 'mood' : ''} ${mo && mo[0] === 'muggle' ? 'mug' : ''}" style="${bg ? 'background:' + bg + ';' : ''}${mo && mo[2] ? '--mc:' + mo[2] : ''}" data-e="${mo && mo[2] ? mo[1].split(' ')[0] : ''}" title="${d}${ps.includes(d) ? ' · period started' : ''}${dis ? ' · ' + dis[1] : ''}${mo ? ' · ' + mo[1] : ''}"></i>`;
   }
   return `<div class="hmgrid">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => `<b>${x}</b>`).join('')}${cells}</div>
-    <div class="muted small hmkey"><span><i class="hm" style="background:#c9566a"></i> period</span>${MOODS.filter(m => m[2]).map(m => `<span><i class="hm mood" data-e="${m[1].split(' ')[0]}"></i> ${m[1].replace(/^\S+ /, '')}</span>`).join('')}<span>colour = discharge</span></div>`;
+    <div class="muted small hmkey"><span><i class="hm" style="background:#b0604d"></i> period</span>${MOODS.filter(m => m[2]).map(m => `<span><i class="hm mood" data-e="${m[1].split(' ')[0]}"></i> ${m[1].replace(/^\S+ /, '')}</span>`).join('')}<span>colour = discharge</span></div>`;
 }
 const vitDue = (it, d) => !it.every || daysBetween(it.from || d, d) % it.every === 0;
 // habits: each one can be adjusted (limit, note) and paused
@@ -716,7 +716,7 @@ const SKIP_GUILT = ['The dumbbells will remember this.', 'Future you just sighed
 const slotOpt = (d, k) => !!(T().weekOpt || {})[`${dowIdx(d)}|${k}`];
 const skippedOn = (d, x) => ((T().skips || {})[d] || []).includes(x) || ((T().optSkips || {})[d] || []).includes(x);
 function skipWorkout(d, x) {
-  const pic = S.settings.skipPic ? `<img src="${S.settings.skipPic}" alt="" class="skippic">` : `<div class="skipcat">${pxArt(SKIP_CAT, { k: '#111', g: '#8d8d8d', l: '#d6d6d6', w: '#fff' })}<b>go gym</b></div>`;
+  const pic = S.settings.skipPic ? `<img src="${S.settings.skipPic}" alt="" class="skippic">` : `<div class="skipcat">${pxArt(SKIP_CAT, { k: '#2f2a25', g: '#8d877e', l: '#cdc8bf', w: '#fbfaf6' })}<b>go gym</b></div>`;
   const body = dialog(`<div class="center">${pic}<p class="h">${SKIP_GUILT[Math.floor(Math.random() * SKIP_GUILT.length)]}</p><p class="muted small">Skip ${esc(x.toLowerCase())}?</p></div>
     <p class="row gap"><label class="btn mini ghost">🖼 Use my own picture<input type="file" accept="image/*" id="skipPicIn" hidden></label>${S.settings.skipPic ? '<button class="mini ghost" id="skipPicRm">Back to the cat</button>' : ''}</p>`, () => {
     const s = (T().skips ||= {}); (s[d] ||= []).includes(x) || s[d].push(x); toast('Skipped. Tomorrow then 💪'); }, 'Skip anyway');
@@ -1388,13 +1388,6 @@ function mergeGoals(list) { const L = G().list; let n = 0;
 // "Did you feed the cat?": ticking it takes 1 wet food out of the pantry; warns at 3 or fewer.
 const CAT_LOW = 6; // under a week of packets
 const catFood = () => S.foods.find(f => f.key === 'cat-wet');
-const CAT_SVG = `<svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M12 28 L10 8 L25 18 Q32 16 39 18 L54 8 L52 28 Q56 36 52 44 Q44 56 32 56 Q20 56 12 44 Q8 36 12 28 Z" fill="rgba(94,211,195,.08)"/>
-  <path d="M15 13 L22 18 M49 13 L42 18" stroke-width="1.6" opacity=".6"/>
-  <ellipse cx="24" cy="34" rx="3.2" ry="4" fill="currentColor" stroke="none"/><ellipse cx="40" cy="34" rx="3.2" ry="4" fill="currentColor" stroke="none"/>
-  <circle cx="25" cy="32.5" r="1" fill="#06121b" stroke="none"/><circle cx="41" cy="32.5" r="1" fill="#06121b" stroke="none"/>
-  <path d="M30 41 L34 41 L32 43.5 Z" fill="currentColor"/><path d="M32 43.5 Q32 47 28 47 M32 43.5 Q32 47 36 47"/>
-  <path d="M6 38 L20 40 M6 45 L20 43 M58 38 L44 40 M58 45 L44 43" stroke-width="1.4" opacity=".7"/></svg>`;
 function trainToday(d) {
   if (!S.train) return '';
   const t = T(), plans = dayPlans(d), done = t.logs.filter(l => l.date === d), all = [...new Set([...plans, ...done.map(l => l.name)])];
@@ -2733,7 +2726,7 @@ VIEWS.tasks = choresView; BIND.tasks = v => { bindChores(v); bindChoresPage(v); 
 VIEWS.plan = dinnerView; BIND.plan = bindDinner; // meal planning rebuilt 2 Dec 2026 (dinner.js)
 VIEWS.plants = plantsView; BIND.plants = bindPlants;
 VIEWS.laundry = regularsView; BIND.laundry = bindRegulars;
-plan27Slots(); partnerOffV1(); seedChores(); laundryV1(); seedRegs(); bagsV2(); wakeV2(); exercisesV2(); coreV3(); cardPartsV1(); trainWeekV2(); depositV1(); seedPlants(); cardsIntoPantry(); seedBeauty(); skinPlanV1(); oldRoutineOffV1(); if (S.train) { weekV3(); weekOptV1(); } bodyPlanV1(); oralV1(); productsV2(); beautyWeather(); pxTabs(); fixCardsV1(); prepSetupV1(); seedBody(); pantryGenericV1(); tidyV1(); plan27GoalsV1(); plan27VitsV1(); plan27V1();
+plan27Slots(); partnerOffV1(); seedChores(); laundryV1(); seedRegs(); bagsV2(); wakeV2(); exercisesV2(); coreV3(); cardPartsV1(); trainWeekV2(); depositV1(); seedPlants(); cardsIntoPantry(); seedBeauty(); skinPlanV1(); oldRoutineOffV1(); if (S.train) { weekV3(); weekOptV1(); } bodyPlanV1(); oralV1(); productsV2(); beautyWeather(); fixCardsV1(); prepSetupV1(); seedBody(); pantryGenericV1(); tidyV1(); plan27GoalsV1(); plan27VitsV1(); plan27V1();
 // goals made before 'did nothing' existed start counting from today, so their past isn't held against them
 if ((G().list || []).some(g => !g.created)) { G().list.forEach(g => { g.created ||= today(); }); save(); }
 VIEWS.beauty = beautyView; BIND.beauty = bindBeauty;

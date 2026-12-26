@@ -2,7 +2,7 @@
    inputs) and draws the bottom bar. Letters: o = outline (follows day/night ink), the rest fixed colours.
    Loaded before app.js; only data + functions here. */
 'use strict';
-const PX_COL = { k: '#16121f', a: '#5fe0d0', y: '#ffd166', r: '#ff5c7a', p: '#ff9fcb', w: '#ffffff', b: '#5ba8ff', l: '#b9e6ff', g: '#5fcf7a', n: '#a46a3c', s: '#b3b3cc', d: '#3a3550', v: '#9b86f2', z: '#8b78f0' };
+const PX_COL = { k: '#2f2a25', a: '#8fa5a3', y: '#d1a95f', r: '#b0604d', p: '#cfa399', w: '#fbfaf6', b: '#7d96aa', l: '#c3d0d8', g: '#8b9a78', n: '#94704c', s: '#b8afa2', d: '#423b34', v: '#93889b', z: '#857a8d' };
 const PX_ICONS = {
 "💩": "....o.....|...ono....|..onnno...|..oonoo...|.onnnnno..|.ooonnooo.|onnnnnnnno|onwnnnwnno|onnnoonnno|.oooooooo.",
 "🍓": "....g.....|..ggggg...|.orggggro.|orryrryrro|orrrrrrrro|oryrryrro.|.orrrrrro.|.oryrryro.|..orrrro..|...oooo...",
@@ -91,7 +91,6 @@ function pxSvg(art, cls = 'pxi') {
   const svg = `<svg class="${cls}" viewBox="0 0 ${w} ${rows.length}" shape-rendering="crispEdges" aria-hidden="true">${Object.entries(paths).map(([c, d]) => c === 'o' ? `<path class="pxo" d="${d.join('')}"/>` : `<path fill="${PX_COL[c] || '#888'}" d="${d.join('')}"/>`).join('')}</svg>`;
   return (pxCache[key] = svg);
 }
-const PX_RE = new RegExp('(' + Object.keys(PX_ICONS).map(e => e.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\uFE0F?', 'gu');
 // calm look: no emoji in text. Emoji next to words are dropped; an emoji standing alone (an icon button, a goal icon)
 // becomes a one-colour icon so every icon matches. Skips inputs, textareas, selects, svg and anything marked .nopx.
 const EMO_RE = /(?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\uFE0F|\u20E3|[\u{1F3FB}-\u{1F3FF}])*(?:\u200D(?:\p{Extended_Pictographic})(?:\uFE0F)?)*/gu;
@@ -118,6 +117,3 @@ function pxEmoji(root) {
     n.replaceWith(...span.childNodes);
   }
 }
-function pxTabs() { return; /* calm look keeps the line icons in index.html */
-}
-function pxTabsOld() { document.querySelectorAll('.tabs button[data-tab]').forEach(b => { const a = PX_TABS[b.dataset.tab], s = b.querySelector('span'); if (a && s && !s.dataset.px) { s.innerHTML = pxSvg(a, 'pxtab').replace('class="pxo"', 'fill="currentColor"'); s.dataset.px = 1; } }); }

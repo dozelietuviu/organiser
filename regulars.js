@@ -6,7 +6,7 @@ const BIN_SEED = [
   ['Bedroom bin', 'Bedrooms', 'yellow', 7], ['Toilet bin', 'Toilet', 'orange', 5], ['Bathroom bin', 'Bathroom', 'black', 7],
   ['Plastic & cardboard', 'Recycling', 'pink', 4], ['Food scraps', 'Kitchen', 'grey', 2], ['Glass', 'Recycling', 'glass', 14]
 ];
-const BIN_COL = { yellow: ['#ffd23f', '#fff1a8'], orange: ['#ff8c2a', '#ffc08a'], black: ['#2b2b33', '#5d5d6e'], pink: ['#ff7eb6', '#ffc4de'], grey: ['#8f8f9c', '#c9c9d4'], glass: ['#2fa36b', '#8fe0b5'] };
+const BIN_COL = { yellow: ['#d6b368', '#ecd9a8'], orange: ['#c98a58', '#e5bd98'], black: ['#3d3833', '#6e665d'], pink: ['#cb9a96', '#e6c9c4'], grey: ['#a09a91', '#cdc8bf'], glass: ['#7f9880', '#b7c8b4'] };
 function seedRegs() {
   const R = RG(); if (R.seeded) return;
   R.bins = BIN_SEED.map(([name, room, col, gap]) => ({ id: uid(), name, room, col, gap, log: [], at: Date.now() - gap * .5 * 864e5 }));
@@ -17,7 +17,7 @@ function seedRegs() {
 // deposit bag (cans & bottles to return): a spinning gold coin instead of a trash bag, plus a "highest record"
 function depositV1() { const R = RG(); if (R.bins.some(b => b.col === 'coin')) return; R.bins.push({ id: uid(), name: 'Deposit', room: 'Cans & bottles to return', col: 'coin', gap: 14, log: [], at: Date.now() }); save(); }
 const COIN_ART = ['..............', '..............', '..............', '..............', '....kkkkkk....', '..kkyyyyyykk..', '.kyyhyyyyyyyk.', '.kyhyyddddyyk.', 'kyhyydyyyydyyk', 'kyhyydyyyydyyk', 'kyyyydyyyydyyk', 'kyyyydyyyydddk', '.kyyyyddddydk.', '.kyyyyyyyyddk.', '..kkyyyyddkk..', '....kkkkkk....', '..............'];
-const coinSvg = () => `<span class="coinspin">${pxArt(COIN_ART, { k: '#14121f', y: '#ffc42e', h: '#fff3a8', d: '#c98a12' })}</span>`;
+const coinSvg = () => `<span class="coinspin">${pxArt(COIN_ART, { k: '#2f2a25', y: '#d1a95f', h: '#ecd9a8', d: '#a17c3a' })}</span>`;
 // learned gap: average days between the last 6 emptyings (needs 2), else the start guess
 function binGap(b) {
   const ts = (b.log || []).slice(-7); if (ts.length < 3) return b.gap;
@@ -41,7 +41,7 @@ const BAG_ART = { low: ['..............', '..............', '..............', '.
 function bagSvg(col, lvl) {
   if (col === 'coin') return coinSvg();
   const [c, h] = BIN_COL[col] || BIN_COL.black;
-  return pxArt(BAG_ART[lvl >= 1.5 ? 'over' : lvl >= 1 ? 'full' : lvl >= .5 ? 'mid' : 'low'], { b: c, h, k: '#14121f', t: '#ff8c2a', p: '#e2402c', y: '#ffd23f' });
+  return pxArt(BAG_ART[lvl >= 1.5 ? 'over' : lvl >= 1 ? 'full' : lvl >= .5 ? 'mid' : 'low'], { b: c, h, k: '#2f2a25', t: '#c98a58', p: '#a14b38', y: '#d6b368' });
 }
 function binTile(b) {
   const [st, txt] = binState(b);
@@ -94,7 +94,7 @@ const SINK_ART = (n, sparkle) => {
   for (let i = 0; i < n; i++) { const y = 7 - i - 1; for (let x = 3; x <= 10; x++) rows[y][x] = x === 3 || x === 10 ? 'k' : i % 2 ? 'q' : 'w'; rows[y][5 + (i % 3)] = 'f'; }
   if (n >= 5) { for (const [x, y] of [[1, 0], [2, 0], [3, 0], [0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [1, 2], [3, 2]]) rows[y][x] = y === 2 ? 'r' : 'g'; } // a little rain cloud
   if (sparkle && !n) { rows[3][3] = rows[2][4] = rows[3][5] = rows[4][4] = 'y'; rows[1][10] = rows[0][11] = rows[1][12] = rows[2][11] = 'y'; }
-  return pxArt(rows.map(r => r.join('')), { s: '#a9c9ec', w: '#fbfbf8', q: '#f1e4c6', f: '#c99a5e', k: '#14121f', y: '#ffd23f', g: '#7d7f9a', r: '#6fc3ff' });
+  return pxArt(rows.map(r => r.join('')), { s: '#bcc6cb', w: '#fbfaf6', q: '#e6dac4', f: '#b99872', k: '#2f2a25', y: '#d1a95f', g: '#8d877e', r: '#a9bcc9' });
 };
 function dishesRow() {
   const n = sinkPile(), last = dishLast(), fresh = last && Date.now() - last < 45 * 6e4;

@@ -8,4 +8,5 @@ All personal data stays on the phone (localStorage), with a backup under Setting
 Phases 2 (Train, Body: weight, cycle, vitamins, habits) and 3 (Goals, wins, calendar, Samsung Health import) come next.
 
 - `data/foods.json`: the starter food list and meal cards (no prices or personal names; those are pasted in privately via Settings > Paste data). The app merges it in on start.
+- `CLAUDE.md`: how the app is put together and the rules for changing it. `tools/check.py`: run before every push.
 - No build step: plain HTML, CSS and JavaScript, hosted on GitHub Pages.
