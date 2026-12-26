@@ -148,7 +148,7 @@ const dueNow = () => live().filter(c => c.due <= today()).sort((a, b) => a.due.l
 function choreRow(c, withBtns = true) {
   const late = lateTxt(c), po = c.putOff || 0;
   return `<li class="chore ${po ? 'putoff' : ''}"><div class="row"><div class="grow" data-ch="${c.id}">${esc(c.name)}<div class="muted small">${esc(c.area)}${po ? ` · <span class="warnc">put off ${po === 1 ? 'once' : po + '×'}</span>` : late ? ` · <span class="warnc">${late}</span>` : ''}</div></div><span data-ch="${c.id}" class="muted">›</span></div>
-    ${withBtns ? `<div class="chips">${choreBtns(c).map(([k, l]) => `<button class="chip sm ${k === 'done' ? 'on' : k === 'life' ? 'life' : ''}" data-ctap="${c.id}|${k}">${esc(l)}</button>`).join('')}</div>` : ''}</li>`;
+    ${withBtns ? `<div class="chips">${choreBtns(c).filter(([k]) => k !== 'life').map(([k, l]) => `<button class="chip sm ${k === 'done' ? 'on' : k === 'life' ? 'life' : ''}" data-ctap="${c.id}|${k}">${esc(l)}</button>`).join('')}</div>` : ''}</li>`;
 }
 // make-ahead prep: a planned card with a prep job (e.g. marinated eggs for the savoury breakfast) makes its own
 // one-off chore on its prep day (Sunday by default) before the first planned day of that week. Done taps are

@@ -1131,7 +1131,7 @@ function goalCard(g) {
     ${fl.length ? `<div class="muted small">⚑ ${hit} of ${fl.length} flags${next ? ` · next: ${esc(next.label)}` : ''}${st > 1 ? ` · <span class="fire">🔥</span> ${st} weeks in a row` : ''}</div>` : st > 1 ? `<div class="muted small"><span class="fire">🔥</span> ${st} weeks in a row</div>` : ''}
     ${g.track === 'check' && !g.done ? `<div class="muted small" style="margin-top:8px">Log ${new Date().toLocaleDateString('en-GB', { month: 'long' })}: tap what's done (starts fresh each month)</div><div class="row wrap gap">${(g.checks || []).map((c, i) => `<button class="chip ${ticks.includes(i) ? 'on' : ''}" data-gtick="${g.id}|${i}">${ticks.includes(i) ? '✓ ' : ''}${esc(c)}</button>`).join('')}</div>` : ''}
     ${smart.length ? `<details><summary class="muted small">SMART</summary>${smart.map(([k, t]) => `<div class="small"><b>${k}:</b> ${esc(t)}</div>`).join('')}</details>` : ''}
-    ${g.done ? '' : `<div class="row gap">${['manual', 'habit'].includes(g.track) ? `<button class="mini primary" data-glog="${g.id}">＋ Log ${esc(g.unit || 'progress')}</button>` : g.track === 'weight' ? '<button class="mini primary" data-gweigh="1">＋ Weigh in</button>' : ''}<div class="grow"></div><button class="mini ghost" data-glater="${g.id}">💤 Not now</button><button class="mini" data-gwin="${g.id}">🏆 Achieved</button></div><div class="row gap">${nothingBtn(g)}</div>`}
+    ${g.done ? '' : `<div class="row gap">${['manual', 'habit'].includes(g.track) ? `<button class="mini primary" data-glog="${g.id}">＋ Log ${esc(g.unit || 'progress')}</button>` : g.track === 'weight' ? '<button class="mini primary" data-gweigh="1">＋ Weigh in</button>' : ''}${nothingBtn(g)}</div><div class="row gap goalmeta"><div class="grow"></div><button class="mini ghost" data-glater="${g.id}">💤 Not now</button><button class="mini ghost" data-gwin="${g.id}">🏆 Achieved</button></div>`}
   </div>`;
 }
 function farCard() {
@@ -1511,7 +1511,7 @@ VIEWS.log = () => {
     <div class="grow right"><div class="muted small">Comfortable meal</div><div>${pl.g} g${pl.learned ? ' <span class="muted small">learned</span>' : ''}</div></div></div></div>`; })() : ''}
   <div class="card"><div class="row"><input id="q" class="grow" placeholder="Search foods and cards" value="${esc(UI.search)}" autocomplete="off"><button class="mini" id="gdOpen" title="Several foods at once">🧀 Plate</button></div>
     <div class="row wrap gap"><button id="scan">📷 Scan</button><button id="newFood">+ New food</button></div>
-    ${recent.length ? `<div class="chips">${recent.map(f => `<button class="chip" data-food="${f.id}">${esc(f.name)}</button>`).join('')}</div>` : ''}
+    ${recent.length ? `<div class="chips recents">${recent.map(f => `<button class="chip sm" data-food="${f.id}">${esc(f.name)}</button>`).join('')}</div>` : ''}
     <div id="results"></div><div id="shopRes"></div></div>
   ${SLOTS.map(s => {
     const pkd = ((((S.plan[d] || {}).packed) || {})[s.id]) || {};
@@ -1522,10 +1522,10 @@ VIEWS.log = () => {
     // planned cards still to eat; once you've logged something that isn't on the plan, the plan for this slot is done
     const offPlan = list.some(e => !e.card || !pcs.some(pc => pc.id === e.card)), rest = list.length && !offPlan ? pcs.filter(pc => !list.some(e => e.card === pc.id)) : [];
     const over = g > pl.g, lowP = s.main && list.length && t.p < S.settings.minP;
-    return `<div class="card slotcard"><div class="row"><div class="grow"><span class="slot">${s.id}</span> <span class="muted small">${list.length ? 'ate ' + hm(Math.min(...list.map(e => e.at))) : s.time}</span></div><span class="muted small">${t.kcal ? r0(t.kcal) + ' kcal · P ' + r0(t.p) : ''}</span><button class="mini" data-add="${s.id}">+</button></div>
+    return `<div class="card slotcard"><div class="row"><div class="grow"><span class="slot">${s.id}</span> <span class="muted small">${list.length ? 'ate ' + hm(Math.min(...list.map(e => e.at))) : s.time}</span></div><span class="muted small">${t.kcal ? r0(t.kcal) + ' kcal · P ' + r0(t.p) : ''}</span>${!list.length && !skipOf(d, s.id) ? `<button class="mini ghost" data-skip="${s.id}">Skip</button>` : ''}<button class="mini" data-add="${s.id}">+</button></div>
       ${list.length ? `<ul class="list">${list.map(e => `<li><div class="grow">${esc(e.name)}<div class="muted small"><button class="linkish" data-at="${e.id}">${hm(e.at)}</button> · ${e.g ? r0(e.g) + ' g · ' : ''}${r0(e.kcal)} kcal · P ${r1(e.p)} · C ${r1(e.c)} · F ${r1(e.f)} · Fib ${r1(e.fib)}</div></div><button class="mini del" data-del="${e.id}">✕</button></li>`).join('')}</ul>${rest.map(planBtn).join('')}${plateBtns}`
         : skipOf(d, s.id) ? `<div class="row gap"><span class="muted grow">Skipped · ${SKIP.find(x => x[0] === skipOf(d, s.id))[1]}</span><button class="mini ghost" data-unskip="${s.id}">Undo</button></div>`
-        : pcs.map(planBtn).join('') + plateBtns + `<div class="right"><button class="mini ghost" data-skip="${s.id}">Skipped</button></div>`}
+        : pcs.map(planBtn).join('') + plateBtns}
       ${over && !(dd.full || {})[s.id] ? `<p class="muted small">${r0(g)} g, more than your usual ${pl.g} g. How did it feel? Your taps teach the app your real comfortable size.</p>`
         : over && (dd.full || {})[s.id] === 'toofull' ? `<div class="note info sm">Too full at ${r0(g)} g. Noted: meals around this size will get flagged before you eat them.</div>` : ''}
       ${lowP ? `<div class="note warn sm">Only ${r0(t.p)} g protein in this meal (aim for ${S.settings.minP} g+).</div>` : ''}
