@@ -195,14 +195,32 @@ function vitsMissed(d = today()) {
 function pixelStatus(d) {
   if (d !== today()) return '';
   const bars = statusBars(d), [mood, say, poops, leaf] = petMood(bars), seg = v => Array.from({ length: 10 }, (_, i) => `<i class="${v != null && i < Math.round(v * 10) ? 'on' : ''}"></i>`).join('');
-  return `<div class="card pxstatus mood-${mood}"><div class="pxcatbox">${petEgg(mood, poops, leaf)}<button class="pxsay nopx" id="pxSay">${esc(say)}</button></div>
+  return `<div class="card pxstatus wide mood-${mood}"><div class="catlcd"><svg class="catstage" id="catStage" viewBox="0 0 64 24" shape-rendering="crispEdges" aria-label="Your cat: ${esc(mood)}"></svg></div>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="lcdgrid" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M1 0V1H0" fill="none" stroke="#000" stroke-opacity=".10" stroke-width=".08"/></pattern></defs></svg>
+    <button class="pxsay nopx" id="pxSay">${esc(say)}</button>
     <div class="pxbars">${bars.map(([k, l, v, go_, note]) => `<button class="pxbar ${v != null && v < .34 ? 'lowb' : ''}" data-pxgo="${go_}" title="${esc(note)}"><b>${l}</b><span class="seg">${seg(v)}</span></button>`).join('')}</div>
     <div class="pxwhy" id="pxWhy" hidden></div><p class="muted small pxnote" id="pxNote">Tap a bar for details.</p></div>`;
+}
+// the black cat on the wide screen: app moods -> cat moods, bars -> the room (bowls, mess, night, snow)
+let CAT = null;
+function catCtx(bars, mood, poops) {
+  const v = k => (bars.find(b => b[0] === k) || [])[2], h = new Date().getHours(), d = today();
+  const home = Math.min(v('home') ?? 1, [1, .55, .35, .15][Math.min(3, poops || 0)]);
+  const fed = v('hungry'), health = v('health');
+  const skeleton = !['dead', 'asleep', 'holiday', 'sleepy'].includes(mood) && ((health != null && health < .25) || (fed != null && fed < .15 && h >= 17));
+  return { fed: fed ?? 1, thirsty: v('thirsty') ?? 1, home, skeleton, night: mood === 'asleep' || h >= 21 || h < 6,
+    weather: SNOW_MONTHS.includes(new Date().getMonth()) ? 'snow' : null, nodrink: mood !== 'asleep' && mood !== 'dead' && drinkPause(d) };
+}
+function catStart(svg, bars) {
+  if (CAT) CAT.stop();
+  const [mood, , poops] = petMood(bars), m = { angry: 'stormy' }[mood] || mood;
+  CAT = createCatPet(svg, { reduced: matchMedia('(prefers-reduced-motion: reduce)').matches });
+  CAT.setMood(m, catCtx(bars, mood, poops)); CAT.start();
 }
 function bindPixelStatus(v) {
   const bars = statusBars(), note = $('#pxNote', v), why = $('#pxWhy', v), sb = $('#pxSay', v);
   const showWhy = () => { if (!why) return; if (!why.hidden) { why.hidden = true; return; } why.textContent = petMood(bars)[4] || ''; why.hidden = false; };
-  if (sb) sb.onclick = showWhy; const egg = $('.pxcatbox svg', v); if (egg) egg.onclick = showWhy;
+  const stage = $('#catStage', v); if (sb) sb.onclick = showWhy; if (stage) { stage.onclick = showWhy; catStart(stage, bars); }
   $$('[data-pxgo]', v).forEach((b, i) => b.onclick = () => {
     if (note && note.dataset.k !== String(i)) { note.dataset.k = i; note.textContent = `${bars[i][1]}: ${bars[i][4]} · tap again to open`; return; }
     const g = b.dataset.pxgo; if (g === 'today') { const w = $('.drops', v); if (w) w.scrollIntoView({ behavior: 'smooth', block: 'center' }); } else go(g);

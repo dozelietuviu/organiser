@@ -219,3 +219,10 @@ button.pxsay { color: inherit; cursor: pointer; }
 .petlcd .flake { animation: flake 4s linear infinite; }
 @keyframes flake { 0% { transform: translate(0, 0); } 50% { transform: translate(1px, 10px); } 100% { transform: translate(0, 20px); } }
 @media (prefers-reduced-motion: reduce) { .petlcd .flake { animation: none; opacity: .7; } }
+
+/* black cat on the wide LCD (replaces the egg) */
+.pxstatus.wide { display: block; }
+.catlcd { background: #9aa27e; border: 3px solid var(--line); border-radius: 10px; padding: 6px; box-shadow: inset 0 0 0 3px #b9bf98; cursor: pointer; }
+svg.catstage { display: block; width: 100%; height: auto; image-rendering: pixelated; border-radius: 3px; }
+.pxstatus.wide .pxsay { display: block; width: 100%; max-width: none; margin: 8px 0 10px; font-size: 12px !important; text-align: left; }
+.pxstatus.wide .pxbars { margin-top: 0; }
