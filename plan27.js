@@ -55,8 +55,8 @@ function plan27V1() {
   // 3. meal cards
   const card = (name, slot, items, extra = {}) => { let c = S.cards.find(x => x.name === name); if (!c) { c = { id: uid(), name, slot, items: items.filter(i => i.foodId), stars: 4, prep: 0, long: false, method: '', note: '', partner: false, partnerKcal: 0, plan27: 1, ...extra }; S.cards.push(c); } return c; };
   const bfast = card('Protein shake + berries', 'Breakfast', [{ foodId: powder, g: 30 }, { foodId: berries, g: 150 }], { note: '1 scoop + water, berries blended in or on the side. About 200 kcal, 25 g protein.' });
-  card('Chicken, veg & kimchi', 'Meal', [{ foodId: chicken, g: 100 }, { foodId: veg, g: 250 }, { foodId: oil, g: 15 }, { foodId: kimchi, g: 50 }], { note: 'Lunch: 100 g cooked chicken (Sunday prep), veg with olive oil, kimchi.' });
-  card('Eggs, chicken & kimchi', 'Meal', [{ foodId: eggs, g: 100 }, { foodId: chicken, g: 50 }, { foodId: veg, g: 200 }, { foodId: oil, g: 10 }, { foodId: kimchi, g: 50 }], { note: 'Lunch: 2 eggs + 50 g chicken, veg with olive oil, kimchi.' });
+  card('Chicken, veg & kimchi', 'Meal', [{ foodId: chicken, g: 100 }, { foodId: veg, g: 250 }, { foodId: oil, g: 15 }, { foodId: kimchi, g: 50 }], { note: 'Lunch: 100 g cooked chicken (Sunday prep), veg with olive oil, kimchi.', lunch: true });
+  card('Eggs, chicken & kimchi', 'Meal', [{ foodId: eggs, g: 100 }, { foodId: chicken, g: 50 }, { foodId: veg, g: 200 }, { foodId: oil, g: 10 }, { foodId: kimchi, g: 50 }], { note: 'Lunch: 2 eggs + 50 g chicken, veg with olive oil, kimchi.', lunch: true });
   const dinners = [
     card('Beef, veg & buckwheat', 'Meal', [{ foodId: beef, g: 110 }, { foodId: veg, g: 200 }, { foodId: bw, g: 80 }, { foodId: oil, g: 5 }], { home: true, note: '100-120 g cooked beef, veg, 80 g cooked buckwheat.' }),
     card('Fish, veg & buckwheat', 'Meal', [{ foodId: fish, g: 120 }, { foodId: veg, g: 200 }, { foodId: bw, g: 80 }, { foodId: oil, g: 10 }], { home: true, note: '100-120 g cooked fish, veg, 80 g cooked buckwheat.' }),
@@ -84,7 +84,14 @@ function plan27V1() {
   set('lunch', 'Lunch', '12:30', [{ id: 'bmulti', name: 'Bariatric multivitamin' }, { id: 'b12', name: 'B12', hint: '350-1,000 mcg' }, { id: 'd3', name: 'D3', hint: '3,000 IU' }, { id: 'folate', name: 'Folate', hint: '400-800 mcg' }]);
   set('eve', 'Dinner', '18:00', [{ id: 'calc', name: 'Calcium citrate', hint: 'Max 500 mg, only if food was short of 1,200-1,500 mg', opt: true }]);
   set('bed', 'Before bed', '22:30', []);
-  // 5. weight goals
+  // 6. new start point for "kg down since"
+  b.start = { ...(b.start || {}), weight: P27.start, date: P27.startDate };
+  S.plan27 = 1; save();
+}
+
+// the goals change straight away (the plan itself starts 1 Jan)
+function plan27GoalsV1() {
+  if (S.plan27Goals || !S.goals) return;
   const G = (S.goals ||= {}).list ||= [], w = G.find(g => g.id === 'weight');
   if (w) Object.assign(w, { icon: '⚔️', title: '82 kg by 18 June (stretch 80)', track: 'weight', target: P27.goal, unit: 'kg', due: P27.goalDate,
     s: 'From 96 kg on 1 Jan to 82 kg by 18 Jun 2027 (stretch 80), then hold it for 4 weeks.',
@@ -94,11 +101,8 @@ function plan27V1() {
     todos: [...(w.todos || []), ...['Book blood test', 'Check multivitamin label', 'Ask the bariatric team or a dietitian to review this plan'].filter(t => !(w.todos || []).some(o => o.t === t)).map(t => ({ t }))] });
   if (!G.some(g => g.id === 'weight28')) G.push({ id: 'weight28', icon: '🏔️', title: '65 kg by spring 2028', track: 'weight', target: 65, unit: 'kg', due: '2028-05-31', log: [], checks: [], todos: [],
     s: 'After the 4-week hold, keep going to 65 kg between March and May 2028.', m: '7-day average on Body.', a: 'Same plan; adjust with the team.', r: 'Long-term health.', created: today(), later: today(), laterUntil: '2027-07-16' });
-  // 6. new start point for "kg down since"
-  b.start = { ...(b.start || {}), weight: P27.start, date: P27.startDate };
-  S.plan27 = 1; save();
+  S.plan27Goals = 1; save();
 }
-
 // Today warnings (added to the day's notes in app.js)
 function plan27Warns(day, tot, h) {
   if (!plan27On() || day !== today() || onHoliday(day)) return [];
@@ -139,4 +143,19 @@ function flowRow(d, ci) {
 }
 function bindFlow(v, d) {
   $$('[data-flow]', v).forEach(b => b.onclick = () => { const s = (B().sym[d] ||= {}); s.flow = s.flow === b.dataset.flow ? undefined : b.dataset.flow; save(); render(); });
+}
+
+// Goals › Main goal: this week (Mon-today) against the plan: calories in range, protein, weigh-ins, training
+function weekCheck(d = today()) {
+  const mon = addDays(d, -dowIdx(d)), days = Array.from({ length: dowIdx(d) + 1 }, (_, i) => addDays(mon, i)).filter(x => !onHoliday(x));
+  const kc = S.settings.kcal || P27.kcal, tots = days.map(x => ({ d: x, t: sumM(S.log[x] || []) })).filter(x => x.t.kcal > 0 || x.d < d);
+  const inRange = tots.filter(x => x.t.kcal >= P27.floor && x.t.kcal <= kc + 100).length, prot = tots.filter(x => x.t.p >= P27.pMin).length;
+  const weighed = days.filter(x => B().weights[x]).length, trained = ((S.train || {}).logs || []).filter(l => l.date >= mon && l.date <= d).length;
+  const row = (l, n, of, ok) => `<div class="row"><span class="grow small">${l}</span><b class="${n >= ok ? 'good' : ''}">${n}/${of}</b></div>`;
+  return `<div class="card compact weekcheck"><div class="muted small">This week so far</div>
+    ${row(`Calories ${P27.floor.toLocaleString('en')}-${(kc + 100).toLocaleString('en')}`, inRange, days.length, days.length)}
+    ${row(`Protein ${P27.pMin} g+`, prot, days.length, days.length)}
+    ${row('Weighed in', weighed, days.length, Math.min(days.length, 5))}
+    ${row('Training sessions', trained, 4, 4)}
+    ${plan27On() && plan27Adjust(d) ? `<div class="note warn sm">${esc(plan27Adjust(d))}</div>` : ''}</div>`;
 }

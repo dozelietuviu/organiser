@@ -1180,7 +1180,9 @@ VIEWS.goals = () => {
   const L = G().list, arch = L.filter(g => g.arch), later = L.filter(g => g.later && !g.done && !g.arch), open = L.filter(g => !g.done && !g.arch && !g.later).sort((a, b) => (a.due || '9').localeCompare(b.due || '9')), won = L.filter(g => g.done && !g.arch);
   return `${farCard()}
     <div class="row" style="margin:-4px 0 12px"><button class="mini ${dowIdx(today()) <= 1 ? 'primary' : ''}" id="gRep">📈 Weekly report${dowIdx(today()) <= 1 ? ' · last week is ready' : ''}</button></div>
-    ${open.map(goalCard).join('') || '<div class="card muted">No goals yet. Tap ＋ Goal, or paste the goals Claude sent you in Settings → 📋 Paste data.</div>'}
+    ${(() => { const main = open.find(g => g.id === 'weight'), rest = open.filter(g => g !== main);
+      return (main ? `<h2 class="gsec">Main goal</h2>${goalCard(main)}${weekCheck()}` : '') + (rest.length ? `<h2 class="gsec">${main ? 'Also on the go' : 'Goals'}</h2>${rest.map(goalCard).join('')}` : '')
+        || '<div class="card muted">No goals yet. Tap ＋ Goal, or paste the goals Claude sent you in Settings → 📋 Paste data.</div>'; })()}
     <div class="row"><button class="mini" id="gAdd">＋ Goal</button></div>
     ${later.length ? `<details class="card"><summary>💤 Not right now (${later.length})</summary>${later.map(goalCard).join('')}</details>` : ''}
     ${won.length ? `<details class="card"><summary>🏆 Achieved (${won.length})</summary>${won.map(goalCard).join('')}</details>` : ''}
@@ -2000,7 +2002,7 @@ function upcomingCard() {
       : '<p class="muted small">Nothing planned for the next 7 days. Plan or shuffle the week, and the recipes show here.</p>'}</div>`;
 }
 VIEWS.cards = () => {
-  const groups = CARD_TYPES.map(t => [t, S.cards.filter(c => c.slot === t).sort((a, b) => (b.stars || 0) - (a.stars || 0) || a.name.localeCompare(b.name))]);
+  const groups = CARD_TYPES.filter(t => partnerOn() || !JONAS_ONLY.includes(t)).map(t => [t, S.cards.filter(c => c.slot === t).sort((a, b) => (b.stars || 0) - (a.stars || 0) || a.name.localeCompare(b.name))]);
   const recipes = S.foods.filter(f => f.kind === 'recipe' || isPrepped(f)).sort((a, b) => !!b.prep - !!a.prep || a.name.localeCompare(b.name));
   return `${upcomingCard()}
   ${reviewCard()}
@@ -2053,7 +2055,7 @@ function cardDialog(c) {
     <p class="muted" id="sum"></p>
     <div id="jbox"><label class="row tick"><input type="checkbox" name="partner" ${c.partner ? 'checked' : ''}> Also cook a ${PN()} portion</label>
       <div id="jkbox"><label>${PN()} portion kcal (empty = ${S.settings.partnerDinner} at dinner, ${S.settings.partnerLunch} at lunch)</label><input name="jk" inputmode="numeric" value="${c.partnerKcal || ''}"><p class="muted small" id="jsum"></p></div><div id="jcook"></div></div>
-    <div id="rolebox"><label>Meal role</label><select name="role"><option value="">Dinner for ${PN()} (and lunch for both)</option><option value="home" ${c.home ? 'selected' : ''}>🏠 My home plate (my dinner)</option><option value="backup" ${c.backup ? 'selected' : ''}>🧊 Freezer backup (late nights)</option></select></div>
+    <div id="rolebox"><label>Meal role</label><select name="role"><option value="">${partnerOn() ? `Dinner for ${PN()} (and lunch for both)` : 'Just a meal card'}</option><option value="lunch" ${c.lunch ? 'selected' : ''}>🥗 My lunch</option><option value="home" ${c.home ? 'selected' : ''}>🏠 My home plate (my dinner)</option><option value="backup" ${c.backup ? 'selected' : ''}>🧊 Freezer backup (late nights)</option></select></div>
     <label class="row tick" id="fixbox"><input type="checkbox" name="fixed" ${S.settings.fixed[c.slot] === c.id && c.id ? 'checked' : ''}> Use as the set ${esc(c.slot || '')} every day</label>
     <h3>Make ahead</h3><div id="prepd"></div>
     <div class="row"><div class="grow"><label>Other prep step <span class="muted small">(optional)</span></label><input name="ahead" value="${esc(c.ahead || '')}" placeholder="e.g. Make 4 yoghurt jars"></div>
@@ -2071,7 +2073,7 @@ function cardDialog(c) {
     if (b.kind.value === 'batch' && !bt) { toast('How many servings does it make?'); return false; }
     o.batch = bt ? { serv: num(b.serv.value), cookedG: num(b.ckg.value) || 0, left: num(b.left.value) || 0 } : undefined;
     Object.assign(o, { ahead: b.ahead.value.trim(), aheadDay: +b.aheadDay.value, name: b.name.value.trim(), slot: b.slot.value, stars: +b.stars.value, items, partner: b.partner.checked && b.slot.value === 'Meal', partnerKcal: num(b.jk.value) || 0, prep: num(b.prep.value) || 0, long: b.long.checked || num(b.prep.value) >= 60, method: b.method.value.trim(), note: b.note.value.trim() });
-    const role = b.slot.value === 'Meal' ? b.role.value : ''; o.home = role === 'home' || undefined; o.backup = role === 'backup' || undefined;
+    const role = b.slot.value === 'Meal' ? b.role.value : ''; o.home = role === 'home' || undefined; o.lunch = role === 'lunch' || undefined; o.backup = role === 'backup' || undefined;
     if (isNew) S.cards.push(o);
     for (const k in S.settings.fixed) if (S.settings.fixed[k] === o.id) delete S.settings.fixed[k];
     if (b.fixed.checked && o.slot !== 'Meal') S.settings.fixed[o.slot] = o.id;
@@ -2231,7 +2233,7 @@ const mealCards = (d, slot) => (((S.plan[d] || {}).meals || {})[slot] || []).map
 const whoOf = (d, slot) => ((S.plan[d] || {}).who || {})[slot] || WHO_DEFAULT[slot];
 const isCooked = (d, slot) => !!((S.plan[d] || {}).cooked || {})[slot];
 // what I eat from a slot (my Today / my day totals)
-const myCards = (d, slot) => slot === 'Breakfast' ? myBreakfast(d) : slot === 'Dinner' ? myDinner(d) : PLAN_SLOTS.includes(slot) ? (whoOf(d, slot).includes('me') ? mealCards(d, slot) : []) : [cardById(S.settings.fixed[slot])].filter(Boolean);
+const myCards = (d, slot) => !partnerOn() ? (slot === 'Breakfast' ? myBreakfast(d) : slot === 'Lunch' ? myLunch(d) : slot === 'Dinner' ? myDinner(d) : slot === 'Snack' ? mySnack(d) : [cardById(S.settings.fixed[slot])].filter(Boolean)) : slot === 'Breakfast' ? myBreakfast(d) : slot === 'Dinner' ? myDinner(d) : PLAN_SLOTS.includes(slot) ? (whoOf(d, slot).includes('me') ? mealCards(d, slot) : []) : [cardById(S.settings.fixed[slot])].filter(Boolean);
 // portions to cook for one card in a slot: my portion = the card, your partner's = scaled to his kcal
 const partnerPortion = (c, slot) => { const t = isSplit(c) ? itemsTotals(c.items).kcal : cardTotals(c).kcal; if (!t) return 0; const k = (c.partnerKcal || (slot === 'Lunch' ? S.settings.partnerLunch : S.settings.partnerDinner)) / t; return isBatch(c) ? Math.max(.5, Math.round(k * 2) / 2) : k; };
 const portionPair = (d, slot, c) => { const w = whoOf(d, slot); return [w.includes('me') ? 1 : 0, w.includes('j') ? partnerPortion(c, slot) : 0]; };
@@ -2404,6 +2406,7 @@ function planNeed(days, emergency = false) {
     for (const i of c.items) need[i.foodId] = (need[i.foodId] || 0) + i.g * mult; };
   for (const d of days.filter(x => !onHoliday(x))) { // away: nothing planned is eaten at home
     const p = S.plan[d] || {};
+    if (!partnerOn()) { for (const sl of SLOT_IDS) for (const c of myCards(d, sl)) add(c, 1); continue; }
     for (const slot of PLAN_SLOTS) {
       if (isCooked(d, slot) || (emergency && slot === 'Lunch' && (p.left || {}).Lunch)) continue;
       for (const c of mealCards(d, slot)) add(c, portions(d, slot, c), portionPair(d, slot, c));
@@ -2476,7 +2479,7 @@ VIEWS.shop = () => {
   const total = items.reduce((a, x) => a + (x.cost || 0), 0) + xTotal, missing = items.filter(x => !x.cost).length;
   const ticked = S.bought[UI.week] || {};
   return `<div class="row daybar"><button class="mini" data-wk="-7">‹</button><div class="grow center">Week of ${fmtDay(UI.week)}</div><button class="mini" data-wk="7">›</button></div>
-  <p class="muted small">${UI.week === monday(today()) ? 'The next 7 days' : 'This week'} of planned meals (your portions + ${PN()}'s), minus what's in the pantry.</p>
+  <p class="muted small">${UI.week === monday(today()) ? 'The next 7 days' : 'This week'} of planned meals ${partnerOn() ? `(your portions + ${PN()}'s)` : '(your own meals)'}, minus what's in the pantry.</p>
   <div class="row gap"><span class="muted small grow">🚨 Emergency shop</span><button class="mini" data-emg="0">Today</button><button class="mini" data-emg="1">Tomorrow</button></div>
   ${byShop.length ? byShop.map(([s, l]) => { const st = l.reduce((a, x) => a + (x.cost || 0), 0);
     return `<div class="card"><div class="row"><h2 class="grow">${s}</h2><span class="muted">${st ? '≈ ' + eur(st) : ''}</span></div><ul class="list">${l.map(x => `<li class="${ticked[x.f.id] ? 'done' : ''}"><input type="checkbox" data-buy="${x.f.id}" ${ticked[x.f.id] ? 'checked' : ''}><div class="grow">${esc(sn(x.f))}<div class="muted small">${x.packs ? `${x.packs} × ${x.f.packG} g` : amountText(x.f, x.g)}${x.cost ? ' · ≈ ' + eur(x.cost) : ''}</div></div></li>`).join('')}</ul></div>`; }).join('')
@@ -2676,7 +2679,8 @@ function openSettings() {
     <label>Starting comfortable meal size, g (the app learns from your taps)</label><input name="portionStart" inputmode="numeric" value="${s.portionStart}">
     <details><summary class="muted small">Comfortable size now: ${portionLimit().g} g · what it's learned from</summary><p class="muted small">Only the "over your comfortable size" note uses this. Main meals from the last 3 weeks count. PMS and period days are skipped. Too full only lowers it after 2 meals.</p>
       <ul class="list">${portionTaps().map(x => `<li><div class="grow small">${fmtDay(x.d)} · ${x.slot} · ${r0(x.g)} g</div><span class="muted small">${x.v === 'toofull' ? 'Too full' : 'Finished'}${x.skip ? ' · skipped (cycle)' : ''}</span></li>`).join('') || '<li class="muted small">No taps yet.</li>'}</ul></details>
-    <h3>${PN()} portions</h3>
+    <h3>${PN()}</h3>
+    <label class="row tick"><input type="checkbox" name="partnerMeals" ${s.partnerMeals !== false ? 'checked' : ''}> Plan and cook dinners for ${PN()} too (Tonight's dinner, leftover lunches, portions)</label>
     <div class="row"><div class="grow"><label>Dinner kcal</label><input name="partnerDinner" inputmode="numeric" value="${s.partnerDinner}"></div><div class="grow"><label>Lunch kcal</label><input name="partnerLunch" inputmode="numeric" value="${s.partnerLunch}"></div></div>
     <h3>Trainer's Sheet</h3>
     <label>Link (shared "anyone with the link"). You get a note when he changes it.</label><input name="sheetUrl" value="${esc(s.sheetUrl)}" placeholder="https://docs.google.com/spreadsheets/d/…">
@@ -2686,6 +2690,7 @@ function openSettings() {
     <div class="row wrap gap"><button class="mini" id="exp">⬇ Download backup</button><label class="btn mini">⬆ Restore<input type="file" id="imp" accept=".json,application/json" hidden></label><button class="mini" id="paste">📋 Paste data</button></div>
     <p class="muted small">Food list updated ${esc(S.dataUpdated || '—')}. Phone storage used: ${Math.round(storeSize() / 2.5e4)}% ${storeSize() > 2e6 ? '⚠️ nearly full, archive or remove some photos' : ''}</p>`, b => {
     for (const k of ['kcal', 'p', 'c', 'f', 'fib', 'minP', 'gapH', 'portionStart', 'partnerDinner', 'partnerLunch']) s[k] = num(b[k].value) || s[k];
+    if (s.partnerMeals !== false !== b.partnerMeals.checked) s.partnerMeals = b.partnerMeals.checked;
     saveModes(b, s); const dh = parseInt(b.dayStartH.value); if (dh >= 4 && dh <= 14) s.dayStartH = dh; const chh = parseInt(b.choreH.value); if (chh >= 5 && chh <= 23) s.choreH = chh;
     s.waterMl = Math.round(num(b.waterL.value) * 1000) || s.waterMl; s.glassMl = Math.round(num(b.glassL.value) * 1000) || s.glassMl || 250;
     s.water = Math.max(1, Math.ceil(s.waterMl / s.glassMl)); // taps (glasses) to reach the ml goal
@@ -2721,7 +2726,7 @@ VIEWS.tasks = choresView; BIND.tasks = v => { bindChores(v); bindChoresPage(v); 
 VIEWS.plan = dinnerView; BIND.plan = bindDinner; // meal planning rebuilt 2 Dec 2026 (dinner.js)
 VIEWS.plants = plantsView; BIND.plants = bindPlants;
 VIEWS.laundry = regularsView; BIND.laundry = bindRegulars;
-plan27Slots(); seedChores(); laundryV1(); seedRegs(); bagsV2(); wakeV2(); exercisesV2(); coreV3(); cardPartsV1(); trainWeekV2(); depositV1(); seedPlants(); cardsIntoPantry(); seedBeauty(); skinPlanV1(); oldRoutineOffV1(); if (S.train) { weekV3(); weekOptV1(); } bodyPlanV1(); oralV1(); productsV2(); beautyWeather(); pxTabs(); fixCardsV1(); prepSetupV1(); seedBody(); pantryGenericV1(); tidyV1(); plan27V1();
+plan27Slots(); partnerOffV1(); seedChores(); laundryV1(); seedRegs(); bagsV2(); wakeV2(); exercisesV2(); coreV3(); cardPartsV1(); trainWeekV2(); depositV1(); seedPlants(); cardsIntoPantry(); seedBeauty(); skinPlanV1(); oldRoutineOffV1(); if (S.train) { weekV3(); weekOptV1(); } bodyPlanV1(); oralV1(); productsV2(); beautyWeather(); pxTabs(); fixCardsV1(); prepSetupV1(); seedBody(); pantryGenericV1(); tidyV1(); plan27GoalsV1(); plan27V1();
 // goals made before 'did nothing' existed start counting from today, so their past isn't held against them
 if ((G().list || []).some(g => !g.created)) { G().list.forEach(g => { g.created ||= today(); }); save(); }
 VIEWS.beauty = beautyView; BIND.beauty = bindBeauty;

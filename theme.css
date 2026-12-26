@@ -226,3 +226,6 @@ button.pxsay { color: inherit; cursor: pointer; }
 svg.catstage { display: block; width: 100%; height: auto; image-rendering: pixelated; border-radius: 3px; }
 .pxstatus.wide .pxsay { display: block; width: 100%; max-width: none; margin: 8px 0 10px; font-size: 12px !important; text-align: left; }
 .pxstatus.wide .pxbars { margin-top: 0; }
+
+.gsec { margin: 14px 2px 8px; font-size: 15px; }
+.weekcheck .row { padding: 2px 0; }
