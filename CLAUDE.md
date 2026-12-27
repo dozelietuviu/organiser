@@ -34,6 +34,7 @@ The app is in daily use on a phone and its data exists only there (localStorage 
 - Ideas are for one of four meals, about 350 / 450 / 200 / 200 kcal, protein first. Oil is counted, never drawn. Breakfast ideas marked `home` don't travel to work.
 - Food outside a plate is logged with the search (own foods, then Open Food Facts) or the scanner.
 - Stock is Have / Low / Out. Only `counted()` foods have an amount (`qty`); for all others `qty` is null. Never invent an amount.
+- The pantry page: ingredients by level, then You make these, Other food, Drinks, Household. In each part: at home first, then Out (on the list / not on the list). Out is drawn as an empty outline, never as a dimmed picture.
 - There is one shopping list (`shopItems()`), built fresh each time from planned plates, Low / Out marks and `S.extras`. Never store a second list.
 - Ticking = bought = in the pantry at once. Unticking restores the saved copy.
 - Anything that deletes or removes gets Undo: `const s = snap()` before, `toast('…', s)` after. No "are you sure" windows for things Undo can fix.

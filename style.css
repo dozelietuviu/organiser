@@ -336,14 +336,16 @@ h2:focus { outline: none; }
 .shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .sh { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; min-height: 92px; padding: 8px 4px 6px; font-size: 12px; font-weight: 400; line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
 .sh small { min-height: 15px; font-size: 12px; color: var(--muted); }
+.sh.low { border-color: color-mix(in srgb, var(--low) 55%, transparent); }
 .sh.low small { color: var(--low); }
 .sh.out, .sh.no { background: none; border-style: dashed; }
-.sh.out canvas, .sh.no canvas { opacity: .38; filter: grayscale(.7); }
-.sh.out span, .sh.no span { color: var(--muted); }
+.sh.out { color: var(--muted); }
+.sh.no canvas { opacity: .4; }
+.sh .tagout { padding: 0 9px; line-height: 18px; color: var(--text); background: var(--wash); border-radius: 9px; }
+.outhead { margin: 18px 0 10px; }
 .sh.on { background: var(--tint); border-color: var(--plum); }
 .row + .shelf, summary + .shelf { margin-top: 12px; }
 .dishes { margin: 6px 0 4px; }
-.apart { margin-top: 26px; }
 #plGrp { margin-bottom: 10px; }
 #plKind { margin: 10px 0 12px; }
 .plgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

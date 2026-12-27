@@ -16,8 +16,8 @@ function levelOf(f0) {
 }
 const setLevel = (f, lv) => { for (const x of lineFoods(f)) if (S.levels) delete S.levels[foodKey(x)]; (S.levels ||= {})[foodKey(f)] = lv; if (S.always) delete S.always[foodKey(f)]; const p = S.pantry[f.id]; if (p) delete p.wait; };
 const isAlways = f => levelOf(f) === 'ess';
-// a food you put on plates (not a drink, not a household thing)
-const onShelf = f => !!f && !f.hidden && f.kind !== 'item' && f.kcal != null && f.cat !== FOR_TWO && foodLook(f).grp !== 'drink';
+// a food you put on plates: not a drink, salt, shampoo or cat food
+const onShelf = f => !!f && !f.hidden && f.kind !== 'item' && f.kcal > 5 && (!f.cat || f.cat === 'Food' || f.cat === 'Snacks') && !/^cat\b|\bcat (dry|wet|food|litter)|shampoo|soap|toothpaste/i.test(sn(f)) && foodLook(f).grp !== 'drink';
 // every ingredient with a level gets a pantry line once. New ones start as out and wait: they stay off the list until you've gone through it
 function levelsSync() {
   S.lvlSeen ||= {};
@@ -34,10 +34,13 @@ function levelsCheck() {
     ${LEVELS.slice(0, 3).map(([k, l]) => { const x = list.filter(f => levelOf(f) === k); return x.length ? `<h3>${l}</h3><div class="shelf">${x.map(f => shelfTile(f, `data-lc="${f.id}"`)).join('')}</div>` : ''; }).join('')}`, () => {
     for (const f of list) { const p = S.pantry[f.id]; delete p.wait; if (hard.has(f.id)) setLevel(f, 'hard'); else if (have.has(f.id)) setStock(f, 'ok'); else if (isAlways(f)) setStock(f, 'out'); }
     toast('Pantry is set ✓'); }, 'Done');
-  $$('[data-lc]', body).forEach(b => b.onclick = () => { const id = b.dataset.lc; if (have.has(id)) { have.delete(id); hard.add(id); } else if (hard.has(id)) hard.delete(id); else have.add(id); b.className = `sh ${have.has(id) ? 'on' : hard.has(id) ? 'no' : 'out'}`; $('small', b).textContent = have.has(id) ? 'at home' : hard.has(id) ? 'hard to get' : ''; });
+  $$('[data-lc]', body).forEach(b => b.onclick = () => { const id = b.dataset.lc; if (have.has(id)) { have.delete(id); hard.add(id); } else if (hard.has(id)) hard.delete(id); else have.add(id); b.className = `sh ${have.has(id) ? 'on' : hard.has(id) ? 'no' : 'ask'}`; $('small', b).textContent = have.has(id) ? 'at home' : hard.has(id) ? 'hard to get' : ''; });
 }
-// one ingredient as a small picture with its name and stock
-function shelfTile(f, attr, line = '') { const lv = stockLevel(foodById(pid((rawOf(f) || f).id)) || f); return `<button type="button" class="sh ${attr.startsWith('data-lc') ? 'out' : lv}" ${attr} data-n="${esc(fold(plainFood(f)))}">${foodIco(f)}<span>${esc(plainFood(f))}</span><small>${line || (attr.startsWith('data-lc') ? '' : lv)}</small></button>`; }
+// one ingredient as a small picture with its name and stock. Out = an empty outline and a dashed edge: the place is there, the food isn't
+function shelfTile(f, attr, line = '') {
+  const check = attr.startsWith('data-lc'), lv = check ? 'ask' : stockLevel(foodById(pid((rawOf(f) || f).id)) || f), out = lv === 'out';
+  return `<button type="button" class="sh ${lv}" ${attr} data-n="${esc(fold(plainFood(f)))}" aria-label="${esc(plainFood(f))}, ${check ? 'tap if at home' : lv || 'at home'}">${foodIco(f, out)}<span>${esc(plainFood(f))}</span>${out ? '<small class="tagout">Out</small>' : `<small>${line || (lv === 'low' ? 'low' : '')}</small>`}</button>`;
+}
 
 // ---------- shops ----------
 const shopOf = f => (S.shops || {})[foodKey(f)] || f.shop || 'Lidl';

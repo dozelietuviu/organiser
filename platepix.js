@@ -226,9 +226,14 @@ function drawFood(cv, f) {
   const at = one ? [[0, 0, -.4]] : long ? [-1, 0, 1].map(q => [q * w * .55, q * w * .75, -.7]) : kind === 'egg' ? [[-4, -3, .5], [5, 4, -.4]] : kind === 'crumb' ? [[-7, 2, .4], [0, -5, 1], [6, 1, 2], [-1, 5, .2], [7, 7, 1.2], [-7, 8, 2]] : [[-5, -4, .3], [6, -1, 1.2], [-2, 6, 2.2]];
   at.forEach(([a, b, rot], q) => drawPiece(x, m + a, m + b, rot, l, w, kind, col.a2 && q === 1 ? { a: col.a2, b: col.b2 } : col, no));
 }
-const foodIco = f => `<canvas class="ico" width="30" height="30" data-food="${f.id}" aria-hidden="true"></canvas>`;
+const foodIco = (f, out) => `<canvas class="ico" width="30" height="30" data-food="${f.id}" ${out ? 'data-out' : ''} aria-hidden="true"></canvas>`;
+// not at home: only the outline stays, in the text colour of its tile
+function outlineOnly(cv) {
+  const x = cv.getContext('2d'), N = cv.width, src = x.getImageData(0, 0, N, N).data, on = (i, j) => i >= 0 && j >= 0 && i < N && j < N && src[(j * N + i) * 4 + 3] > 200; x.clearRect(0, 0, N, N); x.fillStyle = getComputedStyle(cv).color;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (on(i, j) && !(on(i - 1, j) && on(i + 1, j) && on(i, j - 1) && on(i, j + 1))) x.fillRect(i, j, 1, 1);
+}
 const plateCanvas = (items, cls = '', empty, dish) => `<canvas class="plate ${cls}" width="92" height="92" data-plate="${items.map(i => `${i.foodId}:${r1(i.g)}`).join(',')}" data-dish="${dish || ''}" ${empty ? 'data-empty' : ''} aria-hidden="true"></canvas>`;
 function drawPlates(v) {
   $$('canvas[data-plate]', v).forEach(c => drawPlate(c, c.dataset.plate.split(',').filter(Boolean).map(x => { const [id, g] = x.split(':'); return { f: foodById(id), g: +g }; }), 'empty' in c.dataset, c.dataset.dish));
-  $$('canvas[data-food]', v).forEach(c => drawFood(c, foodById(c.dataset.food)));
+  $$('canvas[data-food]', v).forEach(c => { drawFood(c, foodById(c.dataset.food)); if ('out' in c.dataset) outlineOnly(c); });
 }

@@ -66,7 +66,8 @@ function genericName(f) {
 }
 const genKey = f => genericName(f).toLowerCase().replace(/s\b/g, '');
 const canGroup = f => !!f && f.kind !== 'item' && f.kind !== 'recipe' && !f.prep && !f.buyAs;
-const pid = id => { const f = foodById(id); return f && f.stockAs && foodById(f.stockAs) ? f.stockAs : id; };
+// the pantry line a food counts on: its group's line, or its own when the group's line is gone
+const pid = id => { const f = foodById(id); return f && f.stockAs && foodById(f.stockAs) && (S.pantry[f.stockAs] || !S.pantry[id]) ? f.stockAs : id; };
 // join a food to an existing pantry line of the same kind (returns true if it did)
 function joinGroup(f) {
   if (!canGroup(f) || f.stockAs || f.ownLine) return false; const k = genKey(f);

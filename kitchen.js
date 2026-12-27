@@ -160,24 +160,36 @@ function bindShop(v) {
 
 // ---------- pantry ----------
 const NEXT_LV = { '': 'low', low: 'out', out: 'ok' };
+// ingredients and things you make are pictures, the rest are names
+const youMake = f => onShelf(f) && !levelOf(f) && (f.kind === 'recipe' || isPrepped(f));
+const onTile = f => onShelf(f) && (!!levelOf(f) || youMake(f));
+// the parts of the pantry under the ingredient levels
+const REST = ['Other food', 'Drinks', 'Household'];
+const restOf = f => f.cat === 'Drinks' || (f.kind !== 'item' && foodLook(f).grp === 'drink') ? 'Drinks' : f.kind === 'item' || (f.cat && !['Food', 'Snacks'].includes(f.cat)) || /^cat\b|\bcat (dry|wet|food|litter)|shampoo|soap|toothpaste/i.test(sn(f)) || /bath|clean/i.test((S.pantry[f.id] || {}).place || '') ? 'Household' : 'Other food';
+const onList = f => { const p = S.pantry[f.id]; return !p.wait && (isAlways(f) || !!p.mark); };
+// one part of the pantry: what's at home first, then what's out, split by whether it's on the shopping list
+function stockCard(title, l, order) {
+  if (!l.length) return ''; const x = [...l].sort(order), at = x.filter(f => stockLevel(f) !== 'out'), off = x.filter(f => stockLevel(f) === 'out'), box = y => `<div class="${onTile(y[0]) ? 'shelf' : 'chips'}">${y.map(stockChip).join('')}</div>`, part = (h, y) => y.length ? `<h3 class="outhead">${h}</h3>${box(y)}` : '', make = youMake(l[0]);
+  return `<div class="card" data-grp><div class="row"><h2 class="grow">${title}</h2><span class="muted small">${at.length} of ${x.length} at home</span></div>${at.length ? box(at) : ''}${make ? part('Out, make more', off) : part('Out, on the shopping list', off.filter(onList)) + part('Out, not on the list', off.filter(f => !onList(f)))}</div>`;
+}
 function stockChip(f) {
   const lv = stockLevel(f), p = S.pantry[f.id], stale = isPrepped(f) && prepStale(f), c = counted(f) && lv !== 'out' ? stockText(f, p.qty) : '';
-  if (onShelf(f) && levelOf(f)) return shelfTile(f, `data-st="${f.id}"`, stale ? 'past its date' : [c, lv].filter(Boolean).join(' · '));
+  if (onTile(f)) return shelfTile(f, `data-st="${f.id}"`, stale ? 'past its date' : [c, lv].filter(Boolean).join(' · '));
   return `<button class="chip stock ${lv ? 'st-' + lv : ''}" data-st="${f.id}" data-n="${esc(fold(sn(f)))}">${esc(sn(f))}${stale ? '<small>past its date</small>' : c || lv ? `<small>${[c, lv].filter(Boolean).join(' · ')}</small>` : ''}</button>`;
 }
 function pantryView() {
   cardsIntoPantry(); tidyStock();
   const all = Object.keys(S.pantry).map(foodById).filter(f => f && !f.hidden && f.cat !== FOR_TWO), by = (a, b) => sn(a).localeCompare(sn(b)), buy = shopItems().length, wait = waiting().length;
-  const shelf = all.filter(f => onShelf(f) && levelOf(f)), rest = all.filter(f => !shelf.includes(f)), home = f => stockLevel(f) !== 'out' || isAlways(f) || S.pantry[f.id].mark, gone = rest.filter(f => !home(f)).sort(by);
+  const shelf = all.filter(f => onShelf(f) && levelOf(f)), made = all.filter(youMake), rest = all.filter(f => !onTile(f));
   const at = Object.fromEntries(PLATE_GROUPS.map(([g], i) => [g, i])), byGrp = (a, b) => at[foodLook(a).grp] - at[foodLook(b).grp] || by(a, b);
-  const lvCard = ([lv, l]) => { const x = shelf.filter(f => levelOf(f) === lv).sort(byGrp), h = x.filter(f => stockLevel(f) !== 'out').length; return !x.length ? '' : lv === 'hard' ? `<details class="card fold" data-grp id="hardBox"><summary><span class="row"><b class="grow">${l}</b><span class="muted small">${x.length}, not in ideas</span></span></summary><div class="shelf">${x.map(stockChip).join('')}</div></details>` : `<div class="card" data-grp><div class="row"><h2 class="grow">${l}</h2><span class="muted small">${h} of ${x.length} at home</span></div><div class="shelf">${x.map(stockChip).join('')}</div></div>`; };
+  const hard = shelf.filter(f => levelOf(f) === 'hard').sort(byGrp);
   return `<div class="searchbar"><input id="pq" placeholder="Find in the pantry" autocomplete="off" aria-label="Find in the pantry"><button id="addP">Add</button><button id="pEdit" class="${UI.pantryEdit ? 'primary' : ''}">${UI.pantryEdit ? 'Done' : 'Edit'}</button></div>
   ${wait && !UI.pantryEdit ? `<div class="card"><div class="row"><div class="grow"><div class="h">Go through your ingredients</div><div class="muted small">${wait} are new. They stay off the shopping list until you've done this once.</div></div><button class="primary" id="lvChk">Start</button></div></div>` : ''}
   <p class="muted small hint">${UI.pantryEdit ? 'Tap a food to change its level, shop or place, or to remove it.' : 'Tap to change: at home, then low, then out. Essentials that are low or out go on the list.'}</p>
-  ${LEVELS.map(lvCard).join('')}
-  ${rest.some(home) ? '<h3 class="apart">Everything else</h3>' : ''}
-  ${PLACES.map(pl => { const l = rest.filter(f => home(f) && (S.pantry[f.id].place || f.place) === pl).sort(by); return l.length ? `<div class="card" data-grp><div class="row"><h2 class="grow">${pl}</h2><span class="muted small">${l.length}</span></div><div class="chips">${l.map(stockChip).join('')}</div></div>` : ''; }).join('')}
-  ${gone.length ? `<details class="card fold" data-grp id="goneBox"><summary><span class="row"><b class="grow">Not at home</b><span class="muted small">${gone.length}</span></span></summary><div class="chips">${gone.map(stockChip).join('')}</div></details>` : ''}
+  ${LEVELS.slice(0, 3).map(([lv, l]) => stockCard(l, shelf.filter(f => levelOf(f) === lv), byGrp)).join('')}
+  ${stockCard('You make these', made, by)}
+  ${REST.map(g => stockCard(g, rest.filter(f => restOf(f) === g), by)).join('')}
+  ${hard.length ? `<details class="card fold" data-grp id="goneBox"><summary><span class="row"><b class="grow">Hard to get</b><span class="muted small">${hard.length}, not in ideas</span></span></summary><div class="shelf">${hard.map(stockChip).join('')}</div></details>` : ''}
   <div class="card lines">${lineLink('id="toList"', 'Shopping list', `${buy} to buy`)}</div>`;
 }
 function countDialog(f) {
