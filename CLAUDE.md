@@ -19,6 +19,7 @@ The app is in daily use on a phone and its data exists only there (localStorage 
 - `kitchen.js`: shopping list and pantry. `levels.js`: ingredient levels, shops and the shelf tiles. `plates.js`: plates (plan, pack, eat, ideas). `platepix.js`: draws food to scale on five dishes (side plate 20 cm, bowl, toast, yoghurt, box; food sizes in cm in `FOOD_SHAPES`), the small ingredient pictures, and knows each food's group and first weight.
 - `beauty.js`: the Appearance pages, with `skinplan.js`, `bodyplan.js`, `laser.js`.
 - One file per feature for the rest (`tasks.js`, `laundry.js`, `plants.js`, ...). They load before `app.js`, so they hold only functions and constants. New features get their own file.
+- `holiday.js`: holiday mode. Anything that fills or falls due with time must use `homeMs()` (skips holiday days) or check `onHoliday()`.
 - `today.js`: the short Today. Urgent things get a card, everything else is one line in the "lines" card. New Today content goes in as a line.
 - `theme.js`: light/dark switch, status bars, the cat's mood. `catpet.js`: draws the cat.
 - `pixicons.js`: removes emoji from text and turns lone emoji into one-colour icons.

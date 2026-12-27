@@ -2053,7 +2053,7 @@ function openSettings() {
 VIEWS.tasks = choresView; BIND.tasks = v => { bindChores(v); bindChoresPage(v); };
 VIEWS.shop = shopView; BIND.shop = bindShop; VIEWS.pantry = pantryView; BIND.pantry = bindPantry; // kitchen.js
 VIEWS.plates = platesView; BIND.plates = bindPlatesPage; // plates.js
-VIEWS.laundry = () => regularsView() + plantsView(); BIND.laundry = v => { bindRegulars(v); bindPlants(v); };
+VIEWS.laundry = upkeepView; BIND.laundry = v => { bindRegulars(v); bindPlants(v); };
 VIEWS.skin = skinView; BIND.skin = bindSkin; VIEWS.care = bodyCareCard; BIND.care = v => { bindChores(v); bindSteps(v); bindBodyCare(v); };
 VIEWS.hair = hairView; BIND.hair = bindHair; VIEWS.products = productsView; BIND.products = bindProducts; // beauty.js
 mealTimesV1(); seedChores(); laundryV1(); seedRegs(); bagsV2(); wakeV2(); exercisesV2(); coreV3(); trainWeekV2(); depositV1(); seedPlants(); cardsIntoPantry(); seedBeauty(); skinPlanV1(); oldRoutineOffV1(); if (S.train) { weekV3(); weekOptV1(); } bodyPlanV1(); oralV1(); productsV2(); beautyWeather(); prepSetupV1(); seedBody(); pantryGenericV1(); tidyV1(); freshCardsV1(); platesV1(); plan27GoalsV1(); plan27VitsV1(); plan27V1();

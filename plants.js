@@ -87,7 +87,7 @@ function bindPlantTaps(v) {
 function plantsView() {
   const L = PL().list.filter(p => !p.off), due = plantsDue();
   const shelf = (l, i) => { const ps = L.filter(p => p.light === i); return `<div class="plshelf"><div class="muted small">${l[0]} <b>${l[1]}</b> · ${l[2]}</div>
-    <div class="plrow">${ps.map(p => `<button class="plant ${due.includes(p) ? 'due' : ''}" data-plant="${p.id}">${plantSvg(p.art)}<span class="small">${esc(p.name)}</span><span class="muted xs">${due.includes(p) ? (p.ask === today() ? '💧 water?' : 'check') : dueTxt2(p.due)}</span></button>`).join('') || '<span class="muted small">Nothing here</span>'}</div></div>`; };
+    <div class="plrow">${ps.map(p => `<button class="plant ${due.includes(p) ? 'due' : ''}" data-plant="${p.id}">${plantSvg(p.art)}<span class="small">${esc(p.name)}</span><span class="muted xs">${due.includes(p) ? (p.ask === today() ? '💧 water?' : 'check') : onHoliday() ? 'paused' : dueTxt2(p.due)}</span></button>`).join('') || '<span class="muted small">Nothing here</span>'}</div></div>`; };
   const off = PL().list.filter(p => p.off);
   return `${due.length ? `<div class="card"><h2>Check today</h2><ul class="list">${due.map(plantRow).join('')}</ul></div>` : ''}
     <div class="card"><div class="row"><h2 class="grow">My plants</h2><button class="mini" id="plAdd">+ Plant</button></div>

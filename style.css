@@ -343,6 +343,7 @@ h2:focus { outline: none; }
 .sh.no canvas { opacity: .4; }
 .sh .tagout { padding: 0 9px; line-height: 18px; color: var(--text); background: var(--wash); border-radius: 9px; }
 .outhead { margin: 18px 0 10px; }
+.awayfold > summary { list-style: none; cursor: pointer; }
 .sh.on { background: var(--tint); border-color: var(--plum); }
 .row + .shelf, summary + .shelf { margin-top: 12px; }
 .dishes { margin: 6px 0 4px; }

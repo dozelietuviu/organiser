@@ -20,7 +20,7 @@ const amTicks = d => ((BG().packed[d] ||= {}).am ||= []);
 const amList = d => bagOn('work', d) ? BG().lists.work.filter(i => AM_ITEMS.includes(i)) : [];
 const amLeft = d => amList(d).filter(i => !((BG().packed[d] || {}).am || []).includes(i));
 const bagLeft = (k, d) => nightList(k).filter(i => !bagTicks(k, d).includes(i)).length;
-const gymCheckDue = () => { const c = BG().check; return Date.now() - (c.at || 0) >= c.every * 864e5; };
+const gymCheckDue = () => { if (onHoliday()) return false; const c = BG().check; return Date.now() - (c.at || 0) >= c.every * 864e5; };
 // 2 Dec 2026: WFH moved from Tuesday to Wednesday: work bag Mon/Tue/Thu/Fri, gym bag Mon-Fri (PT on Wednesday)
 function bagsV2() { if (S.bagsV2 > 1) return; const g = BG(); if (String(g.days.work) === '0,2,3,4') g.days.work = [0, 1, 3, 4]; if (['0,2,3,4', '0,1,3,4'].includes(String(g.days.gym))) g.days.gym = [0, 1, 2, 3, 4]; S.bagsV2 = 2; save(); }
 function bagsTidy() { const g = BG(), keep = addDays(calToday(), -3); for (const o of [g.skip, g.packed]) for (const d of Object.keys(o)) if (d < keep) delete o[d]; }

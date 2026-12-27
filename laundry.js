@@ -8,16 +8,16 @@ const LOTHER = { dark: 'light', light: 'dark' };
 const DAY_MS = 864e5;
 
 // how full a basket is, in loads (1 = a full machine)
-const pileLevel = c => { const p = LA().piles[c]; return Math.max(0, p.base + (Date.now() - p.at) / (laRate(c) * DAY_MS)); };
+const pileLevel = c => { const p = LA().piles[c]; return Math.max(0, p.base + homeMs(p.at) / (laRate(c) * DAY_MS)); };
 const pileState = c => { const l = pileLevel(c); return l >= 1.5 ? ['over', 'Overflowing!'] : l >= 1 ? ['full', 'Full load ready'] : l >= .5 ? ['mid', 'Getting full'] : ['low', 'Fine for now']; };
 // learned: days it takes to make one full load = days covered / loads done (last 60 days, from 3 loads)
 function laRate(c) {
   const L = LA(), ls = L.loads.filter(l => l.c === c && l.start > Date.now() - 60 * DAY_MS).sort((a, b) => a.start - b.start);
   if (ls.length < 3) return L.rate[c] || 4;
-  const days = (Date.now() - ls[0].start) / DAY_MS, size = ls.slice(1).reduce((a, l) => a + l.size, 0) + pileLevelRaw(c);
+  const days = homeMs(ls[0].start) / DAY_MS, size = ls.slice(1).reduce((a, l) => a + l.size, 0) + pileLevelRaw(c);
   return Math.min(14, Math.max(2, r1(days / Math.max(.5, size))));
 }
-const pileLevelRaw = c => { const p = LA().piles[c]; return Math.max(0, p.base + (Date.now() - p.at) / ((LA().rate[c] || 4) * DAY_MS)); };
+const pileLevelRaw = c => { const p = LA().piles[c]; return Math.max(0, p.base + homeMs(p.at) / ((LA().rate[c] || 4) * DAY_MS)); };
 const laOverflow = () => LKINDS.some(c => pileLevel(c) >= 1.5) ? 1 : 0; // a pet poop
 const activeLoads = () => LA().loads.filter(l => !l.fold);
 const startedToday = c => LA().loads.some(l => l.c === c && iso(new Date(l.start)) === calToday());
@@ -81,7 +81,7 @@ function loadCard(l) {
     <button class="mini primary" data-lstep="${l.id}">${l.hung ? 'Taken off ✓' : 'Hung it'}</button><button class="mini ghost" data-lundo="${l.id}" title="Undo">↶</button></div>`;
 }
 function basketCol(c, compact) {
-  const [st, txt] = pileState(c), lvl = pileLevel(c), other = LOTHER[c] && startedToday(LOTHER[c]), ign = ignoredToday(c), busy = activeLoads().some(l => l.c === c && !l.hung);
+  const [st, t0] = pileState(c), txt = onHoliday() ? 'paused' : t0, lvl = pileLevel(c), other = LOTHER[c] && startedToday(LOTHER[c]), ign = ignoredToday(c), busy = activeLoads().some(l => l.c === c && !l.hung);
   const btns = ign ? `<span class="muted xs">Ignored today</span> <button class="mini ghost" data-lign="${c}|0">↶</button>`
     : `${other && !busy ? `<div class="muted xs" style="width:100%">${LOTHER[c] === 'dark' ? 'Darks' : 'Lights'} went in today, ${LCOL[c][0].toLowerCase()} tomorrow is nicer 🙂</div>` : ''}<button class="mini primary" data-lload="${c}|1">Full load</button><button class="mini" data-lload="${c}|0.5">Half load</button>${st === 'low' ? '' : `<button class="mini ghost" data-lign="${c}|1">I'm ignoring it</button>`}`;
   return `<div class="labasket ${st}"><button class="labtn" data-lset="${c}" title="How full is it really?">${basketSvg(c)}</button><div class="grow"><b>${LCOL[c][0]}</b> <span class="small ${st === 'over' ? 'warn' : 'muted'}">${txt}</span>
@@ -131,6 +131,7 @@ function laundryV1() {
 // phone alert: the evening after a load was hung, if it isn't folded yet
 function laundryAlerts(out) {
   for (const l of activeLoads().filter(l => l.hung)) { const d = iso(new Date(dryAt(l) + 6 * 36e5)); // the evening it should be dry
+    if (onHoliday(d)) continue;
     out[`fold-${l.id}`] = { at: atTime(d, '20:00'), title: 'Laundry', tag: 'basket', msg: 'The washing on the rack is dry by now. Fold it?' }; }
 }
 
@@ -149,7 +150,7 @@ function laundryBoard(compact) {
 // Today only shows a warning when laundry has been left too long: a basket overflowing,
 // a load still in the machine after 3 h, or hanging for more than a day
 function laundryWarn() {
-  const out = [], act = activeLoads();
+  if (onHoliday()) return ''; const out = [], act = activeLoads();
   for (const c of LKINDS) if (pileLevel(c) >= 1.5) out.push(`${LCOL[c][0].toLowerCase()} basket overflowing`);
   if (act.some(l => !l.hung && Date.now() - l.start > 3 * 36e5)) out.push('a load is waiting in the machine');
   if (act.some(l => l.hung && Date.now() > dryAt(l) + 864e5)) out.push('washing dry for a day, take it off');

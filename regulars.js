@@ -21,18 +21,18 @@ const coinSvg = () => `<span class="coinspin">${pxArt(COIN_ART, { k: '#2f2a25', 
 // learned gap: average days between the last 6 emptyings (needs 2), else the start guess
 function binGap(b) {
   const ts = (b.log || []).slice(-7); if (ts.length < 3) return b.gap;
-  const g = ts.slice(1).map((t, i) => (t - ts[i]) / 864e5); return Math.max(.5, r1(g.reduce((a, x) => a + x, 0) / g.length));
+  const g = ts.slice(1).map((t, i) => homeMs(ts[i], t) / 864e5); return Math.max(.5, r1(g.reduce((a, x) => a + x, 0) / g.length));
 }
-const binLevel = b => b.full ? Math.max(1, (Date.now() - b.at) / 864e5 / binGap(b)) : Math.min(1.4, (Date.now() - b.at) / 864e5 / (binGap(b) + (b.ext || 0)));
-const binState = b => b.full ? (binLevel(b) >= 1.5 || Date.now() - b.full > 864e5 ? ['over', 'Overflowing!'] : ['full', 'Full, take it out']) : binLevel(b) >= 1 ? ['due', 'Probably full'] : binLevel(b) >= .6 ? ['mid', 'Filling up'] : ['low', `in ~${Math.max(1, Math.round(binGap(b) + (b.ext || 0) - (Date.now() - b.at) / 864e5))} days`];
+const binLevel = b => b.full ? Math.max(1, homeMs(b.at) / 864e5 / binGap(b)) : Math.min(1.4, homeMs(b.at) / 864e5 / (binGap(b) + (b.ext || 0)));
+const binState = b => b.full ? (binLevel(b) >= 1.5 || homeMs(b.full) > 864e5 ? ['over', 'Overflowing!'] : ['full', 'Full, take it out']) : binLevel(b) >= 1 ? ['due', 'Probably full'] : binLevel(b) >= .6 ? ['mid', 'Filling up'] : ['low', `in ~${Math.max(1, Math.round(binGap(b) + (b.ext || 0) - homeMs(b.at) / 864e5))} days`];
 const binsDue = () => RG().bins.filter(b => !b.off && ['due', 'full', 'over'].includes(binState(b)[0]));
 const binsOverflow = () => RG().bins.filter(b => !b.off && binState(b)[0] === 'over').length ? 1 : 0; // a pet poop
 function binAct(id, k) {
   const b = RG().bins.find(x => x.id === id); if (!b) return;
   if (k === 'out') { bagUse(b, 1); b.undo = { at: b.at, full: b.full, ext: b.ext }; if (!(b.log || []).length) b.log = [b.at]; b.log.push(Date.now()); b.log = b.log.slice(-12); b.at = Date.now(); b.full = null; b.ext = 0; toast(`${b.name} out ✓`); }
   if (k === 'full') { b.full = Date.now(); toast('Noted: full 🗑️'); }
-  if (k === 'notyet') { b.ext = r1(Math.max(b.ext || 0, (Date.now() - b.at) / 864e5 - binGap(b)) + 1); toast('Ok, pushed back a day'); }
-  if (k === 'half') { b.full = null; b.ext = 0; b.at = Date.now() - binGap(b) * .5 * 864e5; toast('Half full, noted'); }
+  if (k === 'notyet') { b.ext = r1(Math.max(b.ext || 0, homeMs(b.at) / 864e5 - binGap(b)) + 1); toast('Ok, pushed back a day'); }
+  if (k === 'half') { b.full = null; b.ext = 0; b.at = homeAgo(binGap(b) * .5 * 864e5); toast('Half full, noted'); }
   if (k === 'undo' && b.undo) { bagUse(b, -1); if (b.log.length && b.log[b.log.length - 1] === b.at) b.log.pop(); Object.assign(b, b.undo); b.undo = null; }
   save(); render();
 }
@@ -44,7 +44,7 @@ function bagSvg(col, lvl) {
   return pxArt(BAG_ART[lvl >= 1.5 ? 'over' : lvl >= 1 ? 'full' : lvl >= .5 ? 'mid' : 'low'], { b: c, h, k: '#2f2a25', t: '#c98a58', p: '#a14b38', y: '#d6b368' });
 }
 function binTile(b) {
-  const [st, txt] = binState(b);
+  const [st, t0] = binState(b), txt = onHoliday() ? 'paused' : t0;
   const rec = b.col === 'coin' && RG().depBest ? `<span class="xs muted">best ${esc(String(RG().depBest))}</span>` : '';
   return `<button class="bintile ${st}" data-bin="${b.id}">${bagSvg(b.col, binLevel(b) + (st === 'over' ? .6 : 0))}<span class="small">${esc(b.name)}</span><span class="xs ${['full', 'over'].includes(st) ? 'warn' : 'muted'}">${txt}</span>${rec}</button>`;
 }
@@ -75,7 +75,7 @@ const officeDay = d => typeof bagOn === 'function' && bagOn('work', d);
 const awayWin = () => officeDay(calToday()) ? [atTime(calToday(), '08:30'), atTime(calToday(), '21:00')] : null;
 const isAway = t => { const w = awayWin(); return !!w && t >= w[0] && t < w[1]; };
 function sinkPile() {
-  if (!dayStarted()) return 0;
+  if (!dayStarted() || onHoliday()) return 0;
   const last = dishLast(), wake = atTime(today(), (B().wake || {})[calToday()] || (B().wake || {})[today()] || '08:00'), from = Math.max(last, wake), now = Date.now(), w = awayWin();
   const home = Math.max(0, now - from - (w ? Math.max(0, Math.min(now, w[1]) - Math.max(from, w[0])) : 0));
   const meals = (S.log[today()] || []).filter(e => e.at && e.at > from && !isAway(e.at)).length;
@@ -98,13 +98,20 @@ const SINK_ART = (n, sparkle) => {
 };
 function dishesRow() {
   const n = sinkPile(), last = dishLast(), fresh = last && Date.now() - last < 45 * 6e4;
-  const msg = fresh ? '✨ You\'re done! Enjoy the clean kitchen.' : n === 0 ? (last && iso(new Date(last)) < calToday() ? '✨ You woke up to an empty sink. Last-night you is a hero.' : '✨ Empty sink. Lovely.')
+  const msg = onHoliday() ? 'Resting while you\'re away.' : fresh ? '✨ You\'re done! Enjoy the clean kitchen.' : n === 0 ? (last && iso(new Date(last)) < calToday() ? '✨ You woke up to an empty sink. Last-night you is a hero.' : '✨ Empty sink. Lovely.')
     : n <= 2 ? 'A few dishes waiting.' : n <= 4 ? 'The sink is filling up.' : 'The kitchen looks a bit sad 😔 A quick wash and it\'s happy again.';
-  const nx = nextDishCheck(), away = isAway(Date.now());
+  const nx = onHoliday() ? null : nextDishCheck(), away = isAway(Date.now());
   return `<div class="dishrow ${n >= 5 ? 'gloom' : ''}"><span class="sink">${SINK_ART(n, !n)}</span><div class="grow"><b>Dishes</b><div class="small ${n >= 5 ? 'warn' : 'muted'}">${msg}</div>${away ? '<div class="muted xs">🏢 You\'re out. Nothing to do until you\'re home</div>' : ''}<div class="muted xs">${[last && `last washed ${hm(last)}`, nx && `next check ${nx[0]}`].filter(Boolean).join(' · ')}</div></div>
     ${n ? '<button class="mini primary" data-dish="1">Sink is empty ✨</button>' : ''}${fresh ? '<button class="mini ghost" data-dish="0" title="Undo">↶</button>' : ''}</div>`;
 }
 
+// Household > Upkeep: laundry, dishes, bags, bins and plants. Away: one calm card, the rest folded and standing still
+function upkeepView() {
+  if (!onHoliday()) return regularsView() + plantsView();
+  const h = S.holiday, act = activeLoads().length;
+  return `<div class="card"><h2>Upkeep is on holiday</h2><p class="small">Bins, baskets, dishes, bags and plant checks are paused${h && h.to ? ` until ${fmtDay(addDays(h.to, 1))}` : ''}. Everything carries on from where you left it. Only plants keep their real dates, because they still dry out.</p>${act ? `<p class="muted small">${act} laundry load${act > 1 ? 's are' : ' is'} still open below.</p>` : ''}</div>
+    <details class="awayfold"><summary class="card"><b>See everything</b></summary>${regularsView()}${plantsView()}</details>`;
+}
 function regularsView() {
   const R = RG();
   return `<div class="card">${laundryBoard()}</div>
