@@ -30,7 +30,7 @@ function quickLog(t, extra = {}) {
 function quickUnpl() {
   const { mine, common } = quickTiles();
   const tile = (t, i, set) => `<button class="qtile" data-qt="${set}|${i}"><span>${esc(t.name)}</span><span class="muted small">≈ ${r0(t.kcal)}</span></button>`;
-  const body = dialog(`<h2>🍓 Ate something</h2><p class="muted small">Tap it. That's it. A typical amount is logged; change size or add why later in Log.</p>
+  const body = dialog(`<h2>🍓 Ate something</h2><p class="muted small">Tap it. That's it. A typical amount is logged; change size or add why later under Food.</p>
     ${mine.length ? `<h3>Yours lately</h3><div class="qgrid">${mine.map((t, i) => tile(t, i, 'm')).join('')}</div>` : ''}
     <h3>Grab and go</h3><div class="qgrid">${common.map((t, i) => tile(t, i, 'c')).join('')}</div>
     <h3>Something else</h3><input name="qn" placeholder="What was it? (optional)" autocomplete="off" enterkeyhint="done">
@@ -54,76 +54,3 @@ function bindSizeChips(v) {
     const m = QUICK_SIZES.find(z => z[0] === k)[2]; e.size = k; for (const x of ['kcal', 'p', 'c', 'f', 'fib']) e[x] = r1((e.base[x] || 0) * m); save(); render(); });
 }
 
-// ---------- 2) whole recipe saved as a plate ----------
-// a meal is 380-480 kcal and under 400 g, so a "plate" over 900 kcal or 700 g is almost surely the whole pot
-const looksWhole = c => !!c && !isBatch(c) && !c.wholeOk && !JONAS_ONLY.includes(c.slot) && (cardTotals(c).kcal > 900 || cardGrams(c) > 700);
-function wholeAsk(c, then) {
-  const t = cardTotals(c);
-  const body = dialog(`<h2>🍲 ${esc(c.name)}</h2>
-    <div class="note warn sm">This card adds up to ${r0(t.kcal)} kcal and ${r0(cardGrams(c))} g. That looks like the whole recipe, not one plate.</div>
-    <label>How many servings does the recipe make?</label><input name="sv" inputmode="numeric" placeholder="e.g. 6">
-    <label>Cooked weight of the whole dish, g (optional)</label><input name="ck" inputmode="decimal" placeholder="weigh the pot or dish once">
-    <p class="muted small">From then on you log servings (or the weight on your plate), and leftovers count as stock.</p>
-    <p><button class="mini ghost" id="wNo">No, it really is one plate</button></p>`, f => {
-    const sv = Math.round(num(f.sv.value)); if (!(sv > 1)) { toast('Add the number of servings'); return false; }
-    c.batch = { serv: sv, cookedG: num(f.ck.value) || 0, left: 0 };
-    toast(`${c.name}: ${sv} servings ✓`); if (then) setTimeout(then, 50);
-  }, 'Make it a batch');
-  noEnterSubmit(body.sv); noEnterSubmit(body.ck);
-  $('#wNo', body).onclick = e => { e.preventDefault(); c.wholeOk = true; save(); closeDlg(); if (then) then(); };
-}
-
-// ---------- 3) girls dinner: a plate of bits and pieces ----------
-// pick several foods (cheese, crackers, olives, grapes...), set each amount, see the total, log them all at once.
-// Each is logged as its own line (pantry and stats stay right), grouped under one plate name. Can be saved as a card.
-function girlsDinner(first, firstG, slot, keep) {
-  const items = keep ? keep.items : []; // { food, amt, unit: 'g' | 'u' }
-  const add = (f, g) => { if (!f || items.some(i => i.food.id === f.id)) return; const u = f.unit && f.unitG;
-    items.push({ food: f, amt: g ? (u && g % f.unitG === 0 ? g / f.unitG : g) : u ? 1 : 50, unit: g ? (u && g % f.unitG === 0 ? 'u' : 'g') : u ? 'u' : 'g' }); };
-  add(first, firstG);
-  const gOf = i => num(i.amt) * (i.unit === 'u' ? i.food.unitG : 1);
-  const body = dialog(`<h2>🧀 Girls dinner</h2><p class="muted small">Add everything on the plate, then log it in one go.</p>
-    <ul class="list" id="gdList"></ul><p id="gdSum"></p>
-    <input name="gq" placeholder="Add a food…" autocomplete="off" enterkeyhint="search"><div id="gdRes"></div><div id="gdShop"></div>
-    ${slotSelect(slot || UI.pendingSlot || nowSlot())}
-    <label>Name <span class="muted small">(optional)</span></label><input name="gname" placeholder="Girls dinner" value="${esc(keep ? keep.name : '')}">
-    <label class="row tick"><input type="checkbox" name="gcard" ${keep && keep.card ? 'checked' : ''}> Save as a card too</label>
-    ${keep && keep.packed ? '' : `<p><button class="mini" id="gdPack">📦 Pack for ${packDay(UI.day) === UI.day ? 'today' : DOW(packDay(UI.day))} (log later)</button></p>`}`, f => {
-    const ok = items.filter(i => gOf(i) > 0); if (!ok.length) { toast('Add at least one food'); return false; }
-    const name = f.gname.value.trim() || 'Girls dinner', plate = uid();
-    for (const i of ok) { addLog(Object.assign({ slot: f.slot.value, name: i.food.name, g: gOf(i), plate, plateName: name }, macroFor(i.food, gOf(i))));
-      S.recent = [i.food.id, ...S.recent.filter(x => x !== i.food.id)].slice(0, 12); }
-    if (f.gcard.checked) S.cards.push({ id: uid(), name, slot: ['Lunch', 'Dinner'].includes(f.slot.value) ? 'Meal' : f.slot.value === UNPL ? 'Snack' : f.slot.value, stars: 3, items: ok.map(i => ({ foodId: i.food.id, g: r0(gOf(i)) })) });
-    if (keep && keep.packed) { const k = keep.packed, a = ((S.plan[k.d] || {}).plates || {})[k.sl]; if (a) S.plan[k.d].plates[k.sl] = a.filter(x => x.id !== k.id); }
-    UI.pendingSlot = null; toast(`${name}: ${ok.length} foods logged ✓`);
-  }, 'Log all');
-  const list = $('#gdList', body), sum = $('#gdSum', body), res = $('#gdRes', body);
-  const total = () => { const t = { kcal: 0, p: 0, c: 0, f: 0, fib: 0 }; for (const i of items) { const m = macroFor(i.food, gOf(i)); for (const k in t) t[k] += m[k] || 0; } return t; };
-  const showSum = () => { const t = total(), tg = items.reduce((a, i) => a + gOf(i), 0), lim = portionLimit().g, main = PLAN_SLOTS.includes(body.slot.value);
-    sum.innerHTML = items.length ? `<b>${r0(t.kcal)} kcal</b> <span class="muted small">· P ${r1(t.p)} · C ${r1(t.c)} · F ${r1(t.f)} · Fib ${r1(t.fib)} · ${r0(tg)} g</span>${main && tg > lim ? `<div class="note warn sm">${r0(tg)} g is more than your comfortable ${lim} g. Take some off the plate now; you can always go back.</div>` : ''}` : '<span class="muted small">Nothing on the plate yet.</span>'; };
-  const draw = () => {
-    list.innerHTML = items.map((i, n) => `<li><div class="grow">${esc(sn(i.food))}<div class="muted small" data-gk="${n}">${r0(macroFor(i.food, gOf(i)).kcal)} kcal</div></div>
-      <input data-ga="${n}" inputmode="decimal" value="${i.amt}" style="width:64px">
-      ${i.food.unit && i.food.unitG ? `<select data-gu="${n}" style="width:auto"><option value="g" ${i.unit === 'g' ? 'selected' : ''}>g</option><option value="u" ${i.unit === 'u' ? 'selected' : ''}>${esc(i.food.unit)}</option></select>` : '<span class="muted small">g</span>'}
-      <button class="mini ghost" data-gx="${n}" aria-label="Remove">✕</button></li>`).join('');
-    const live = n => { $(`[data-gk="${n}"]`, list).textContent = `${r0(macroFor(items[n].food, gOf(items[n])).kcal)} kcal`; showSum(); };
-    $$('[data-ga]', list).forEach(x => x.oninput = () => { items[+x.dataset.ga].amt = x.value; live(+x.dataset.ga); });
-    $$('[data-gu]', list).forEach(x => x.onchange = () => { const i = items[+x.dataset.gu]; i.unit = x.value; i.amt = x.value === 'u' ? 1 : i.food.unitG; draw(); });
-    $$('[data-gx]', list).forEach(x => x.onclick = e => { e.preventDefault(); items.splice(+x.dataset.gx, 1); draw(); });
-    showSum();
-  };
-  const pickFood = f => { add(f); body.gq.value = ''; res.innerHTML = ''; $('#gdShop', body).innerHTML = ''; draw(); };
-  // a shop pick with several brands opens its own little window, so the plate is reopened with everything kept
-  const shops = autoShops(body.gq, $('#gdShop', body), f => { const st = { items, name: body.gname.value, card: body.gcard.checked }, sl = body.slot.value, at = body.at.value;
-    closeDlg(); girlsDinner(f, 0, sl, st); const nb = $('#dlgBody'); if (nb.at) nb.at.value = at; });
-  body.gq.oninput = () => {
-    res.innerHTML = searchLocal(body.gq.value); $$('[data-card]', res).forEach(x => x.remove()); // foods only here
-    $$('[data-food]', res).forEach(x => x.onclick = e => { e.preventDefault(); pickFood(foodById(x.dataset.food)); }); shops();
-  };
-  // pack it for later (evenings: tomorrow), log it when you eat it
-  const pk = $('#gdPack', body); if (pk) pk.onclick = e => { e.preventDefault(); const ok = items.filter(i => gOf(i) > 0); if (!ok.length) { toast('Add at least one food'); return; }
-    const pd = packDay(UI.day), sl = body.slot.value === UNPL ? 'Snack' : body.slot.value, p = dayPlan(pd); p.plates ||= {};
-    (p.plates[sl] ||= []).push({ id: uid(), name: body.gname.value.trim() || 'Girls dinner', items: ok.map(i => ({ foodId: i.food.id, g: r0(gOf(i)) })) });
-    save(); closeDlg(); render(); toast(`📦 Packed for ${pd === calToday() ? 'today' : DOW(pd)}. Tap it in Log when you eat`); };
-  body.slot.onchange = showSum; noEnterSubmit(body.gq); draw();
-}

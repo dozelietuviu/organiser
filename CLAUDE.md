@@ -12,9 +12,12 @@ The app is in daily use on a phone and its data exists only there (localStorage 
 6. Look at the changed screen at 412 px wide, light and dark, before pushing.
 
 ## Where things are
-- Tabs: Today, Food (Log, Plan, Meals), Shop (List, Pantry), Household (Chores, Regulars, Plants), Me (Body, Train, Beauty, Goals). At most 5 tabs and 4 pages in each.
-- `app.js`: state (`S`), saving, routing (`VIEWS` / `BIND`), Food log, Body, Goals, Settings.
-- `kitchen.js`: shopping list and pantry. `mealcards.js`: Food › Meals.
+- The app looks after four things for one person: the household, health, appearance and goals.
+- Tabs: Today, Household (Chores, Shopping, Pantry, Upkeep), Health (Food, Plates, Train, Body), Appearance (Skin, Body care, Hair, Products), Goals. At most 5 tabs and 4 pages in each.
+- `page()` is the page you are on; `go('plates')` opens one by its name in `SUBTABS`.
+- `app.js`: state (`S`), saving, routing (`VIEWS` / `BIND`), Food, Body, Goals, Settings.
+- `kitchen.js`: shopping list and pantry. `plates.js`: plates (plan, pack, eat, ideas). `platepix.js`: draws a plate and knows each food's group and first weight.
+- `beauty.js`: the Appearance pages, with `skinplan.js`, `bodyplan.js`, `laser.js`.
 - One file per feature for the rest (`tasks.js`, `laundry.js`, `plants.js`, ...). They load before `app.js`, so they hold only functions and constants. New features get their own file.
 - `today.js`: the short Today. Urgent things get a card, everything else is one line in the "lines" card. New Today content goes in as a line.
 - `theme.js`: light/dark switch, status bars, the cat's mood. `catpet.js`: draws the cat.
@@ -22,9 +25,12 @@ The app is in daily use on a phone and its data exists only there (localStorage 
 - `style.css`: the only stylesheet.
 
 ## Kitchen rules
-- Meal cards are the user's own. Never add, seed or preset one from code or data files (cleared on request, 26 Dec 2026).
+- One person. Cooking for two was taken out on 27 Dec 2026 ("for now"); the old data is in `S.archive.mealCards` and foods with the category `FOR_TWO` stay out of the lists.
+- A plate = foods with grams, Planned, Packed or Eaten. Planned and packed ones are in `S.plan[day].plates[meal]`, eaten ones are log entries that share a `plate` id. Weight is the main measure, as it lies on the plate (cooked). A cooked food has `buyAs` so the list buys the raw one.
+- Kept plates (`S.usuals`) are the user's own. Never add, seed or preset one from code or data files. Ideas (`PLATE_IDEAS`) are only shown, never stored.
+- Food outside a plate is logged with the search (own foods, then Open Food Facts) or the scanner.
 - Stock is Have / Low / Out. Only `counted()` foods have an amount (`qty`); for all others `qty` is null. Never invent an amount.
-- There is one shopping list (`shopItems()`), built fresh each time from planned meals, Low / Out marks and `S.extras`. Never store a second list.
+- There is one shopping list (`shopItems()`), built fresh each time from planned plates, Low / Out marks and `S.extras`. Never store a second list.
 - Ticking = bought = in the pantry at once. Unticking restores the saved copy.
 - Anything that deletes or removes gets Undo: `const s = snap()` before, `toast('…', s)` after. No "are you sure" windows for things Undo can fix.
 
@@ -41,4 +47,4 @@ Rice paper, oat and sumi ink, with one signature colour: aubergine (`--plum`). C
 - Buttons: outline by default, `.primary` (oat) for the usual next step, aubergine only for a window's main button.
 - Red means "needs you now", ochre means "running low". Neither is decoration.
 - Text is 24 / 17 / 15 / 13 / 12 px, never smaller. Contrast at least 4.5:1. Tap targets at least 36 px, 42 px for main buttons.
-- No green or charcoal theme, no neon, no gradients, no pixel fonts or window frames. The cat, plants, bins and laundry stay pixel art.
+- No green or charcoal theme, no neon, no gradients, no pixel fonts or window frames. The cat, plants, bins, laundry and plates stay pixel art.

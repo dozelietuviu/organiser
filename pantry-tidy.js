@@ -1,5 +1,5 @@
-/* Organiser: keeps the pantry in step with the meal cards.
-   - Every ingredient used on a card has a pantry line. New ones start as "out" (you don't have it yet).
+/* Organiser: keeps the pantry in step with your plates.
+   - Every ingredient on a plate has a pantry line. New ones start as "out" (you don't have it yet).
    - Plain names ("Chicken thighs", "Olive oil", "Mint"): no brands, sizes or shop wording.
    - Counted the way you buy it: bottles, loaves, tubs, cans, bags, bunches. Meat and fish stay in grams.
    Loaded before app.js; only functions here. Called on start and whenever the Pantry opens. */
@@ -40,11 +40,12 @@ function guessBuyUnit(f) {
 }
 const guessPlace = f => { const n = String(f.sname || f.name || '').toLowerCase();
   return /frozen/.test(n) ? 'Freezer' : /\b(chicken|beef|pork|mince|fish|salmon|milk|yog|cheese|cottage|cream|egg|butter|ham|kefir|skyr|tofu|herb|mint|basil|coriander|parsley|dill)/.test(n) ? 'Fridge' : 'Cupboard'; };
-// every card ingredient gets a pantry line; new ones start as out of stock
+// every food on a kept or planned plate gets a pantry line; new ones start as out of stock
 function cardsIntoPantry() {
   let added = 0;
-  for (const c of S.cards || []) for (const i of c.items || []) {
-    const f = foodById(i.foodId); if (!f || f.kind === 'item' || f.hidden) continue;
+  const on = [...(S.usuals || []), ...Object.values(S.plan).flatMap(p => Object.values(p.plates || {}).flat())];
+  for (const c of on) for (const i of c.items || []) {
+    let f = foodById(i.foodId); if (f && f.buyAs && !f.prep) f = rawOf(f) || f; if (!f || f.kind === 'item' || f.hidden) continue;
     if (!f.sname) f.sname = plainName(f);
     guessBuyUnit(f);
     if (!S.pantry[f.id] && !f.stockAs && !joinGroup(f)) { S.pantry[f.id] = { place: f.place || guessPlace(f), qty: 0, have: false }; added++; }
@@ -79,7 +80,7 @@ function joinGroup(f) {
 function pantryGenericV1() {
   if (S.pantryGeneric) return; S.pantryGeneric = 1;
   // the line with stock (or the most used one) becomes the host
-  const used = id => (S.cards || []).filter(c => c.items.some(i => i.foodId === id)).length;
+  const used = id => (S.usuals || []).filter(c => c.items.some(i => i.foodId === id)).length;
   const ids = Object.keys(S.pantry).filter(id => canGroup(foodById(id)))
     .sort((a, b) => (pantryQty(b) > 0) - (pantryQty(a) > 0) || used(b) - used(a));
   for (const id of ids) { const f = foodById(id); if (f && S.pantry[id]) joinGroup(f); }

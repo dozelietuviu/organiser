@@ -32,7 +32,6 @@ function plan27Slots() {
   if (!plan27On()) return;
   SLOTS.splice(0, SLOTS.length, ...P27_SLOTS.map(x => ({ ...x })));
   SLOT_IDS.splice(0, SLOT_IDS.length, ...SLOTS.map(x => x.id));
-  if (!CARD_TYPES.includes('Recovery')) CARD_TYPES.splice(CARD_TYPES.indexOf('Snack') + 1, 0, 'Recovery');
 }
 
 function plan27V1() {

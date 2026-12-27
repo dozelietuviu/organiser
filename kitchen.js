@@ -1,7 +1,7 @@
-/* Organiser: the Shop tab (List + Pantry).
+/* Organiser: the shopping list and the pantry.
    Stock is Have / Low / Out. Only a few things are counted: freezer meat, cat food, bin bags, prepped foods, and
    anything you switch to "Count it". Uncounted lines have qty null; amounts are never made up.
-   The list is one list from three sources: planned meals, things marked Low / Out, and what you add yourself.
+   The list is one list from three sources: planned plates, things marked Low / Out, and what you add yourself.
    Ticking an item puts it in the pantry straight away and in "In the basket" (untick = everything back as it was).
    Loaded before app.js; only functions here. */
 'use strict';
@@ -31,8 +31,17 @@ function gotIt(f, g) {
   const id = pid(f.id), h = foodById(id), p = S.pantry[id] ||= { place: h.place || 'Cupboard', have: false };
   logStock(id, 'buys'); delete p.mark; delete p.snooze; p.qty = counted(h) ? (p.have === false ? 0 : p.qty || 0) + (g || defaultQty(h)) : null; p.have = true;
 }
-// eating takes counted things down (freezer meat, prepped foods). With partner meals on, "Cooked" does it instead
-function eatStock(items) { if (partnerOn()) return; for (const i of items || []) { const h = foodById(pid(i.foodId)), p = h && S.pantry[h.id]; if (!p || p.qty == null || !counted(h)) continue; p.qty = Math.max(0, r1(p.qty - i.g)); if (!p.qty) { p.have = false; p.mark = 'out'; logStock(h.id, 'outs'); } } }
+// eating or packing takes counted things down (freezer meat, prepped foods); dir -1 puts them back.
+// A cooked food comes off the raw one unless there is cooked stock of its own
+function eatStock(items, dir = 1) {
+  for (const i of items || []) {
+    let f = foodById(i.foodId), g = i.g; const raw = rawOf(f); if (raw && !(S.pantry[f.id] || {}).qty) { g *= f.buyAs.ratio; f = raw; }
+    const h = f && foodById(pid(f.id)), p = h && S.pantry[h.id]; if (!p || p.qty == null || !counted(h)) continue;
+    p.qty = Math.max(0, r1(p.qty - g * dir)); if (!p.qty) { p.have = false; p.mark = 'out'; logStock(h.id, 'outs'); } else if (dir < 0) { p.have = true; if (p.mark === 'out') delete p.mark; }
+  }
+}
+// cooking for two is off for now: its snacks stay in the data and out of the lists
+const FOR_TWO = 'Partner snacks';
 
 // ---------- aisles ----------
 const AISLES = ['Fruit & veg', 'Bread', 'Meat & fish', 'Dairy & eggs', 'Cupboard', 'Snacks', 'Drinks', 'Frozen', 'Home & care', 'Cat', 'Other'];
@@ -47,7 +56,7 @@ function aisleOf(name, f, cat) {
   if (/bread|baguette|\bbuns?\b|tortilla|\bwraps?\b/.test(n)) return 'Bread';
   if (/\beggs?\b|milk|yogh?urt|skyr|cheese|butter|cream|feta|gouda|parmesan|mozzarella|mascarpone|sūrelis|kefir/.test(n)) return 'Dairy & eggs';
   if (/potato|broccoli|spinach|cabbage|pepper|onion|garlic|ginger|banana|avocado|carrot|mushroom|tomato|cucumber|rocket|dill|beetroot|lemon|lime|apple|berr|salad|lettuce|courgette|aubergine|herb|parsley|coriander|mint|basil|chives|tofu|hummus/.test(n)) return 'Fruit & veg';
-  if (c === 'Partner snacks' || /crisps|chocolate|cracker|biscuit|cookie|dessert/.test(n)) return 'Snacks';
+  if (c === 'Snacks' || c === FOR_TWO || /crisps|chocolate|cracker|biscuit|cookie|dessert/.test(n)) return 'Snacks';
   return f ? 'Cupboard' : 'Other';
 }
 
@@ -59,8 +68,8 @@ const buyText = x => { const g = x.packs ? x.packs * x.f.packG : x.g; const { su
 function shopItems() {
   const m = new Map(), t = today(), skip = S.shopSkip || {};
   const put = (name, o) => { const k = nKey(name); if ((skip[k] || '') > t && !o.x) return; const e = m.get(k); if (!e) m.set(k, { k, name, why: [], ...o, aisle: aisleOf(name, o.f, o.x && o.x.cat) }); else { e.f ||= o.f; e.x ||= o.x; e.qty ||= o.qty; e.g ||= o.g; e.cost ||= o.cost; } if (o.w) m.get(k).why.push(o.w); };
-  for (const x of shoppingNeeds()) put(sn(x.f), { f: x.f, g: x.packs ? x.packs * x.f.packG : x.g, qty: buyText(x), cost: x.cost || 0, w: 'planned meals' });
-  for (const f of S.foods) { const p = S.pantry[f.id]; if (f.hidden || !p || !(isAlways(f) || p.mark)) continue; const lv = stockLevel(f); if (lv) put(sn(f), { f, cost: f.price || 0, w: lv === 'low' ? 'running low' : 'run out' }); }
+  for (const x of shoppingNeeds()) put(sn(x.f), { f: x.f, g: x.packs ? x.packs * x.f.packG : x.g, qty: buyText(x), cost: x.cost || 0, w: 'planned plates' });
+  for (const f of S.foods) { const p = S.pantry[f.id]; if (f.hidden || f.cat === FOR_TWO || !p || !(isAlways(f) || p.mark)) continue; const lv = stockLevel(f); if (lv) put(sn(f), { f, cost: f.price || 0, w: lv === 'low' ? 'running low' : 'run out' }); }
   for (const x of S.extras || []) put(xName(x), { x, f: S.foods.find(f => x.key && (f.key || f.id) === x.key), qty: x.qty > 1 ? `× ${x.qty}` : '', cost: (x.price || 0) * x.qty, w: 'added by you' });
   return [...m.values()].sort((a, b) => AISLES.indexOf(a.aisle) - AISLES.indexOf(b.aisle) || a.name.localeCompare(b.name));
 }
@@ -84,12 +93,12 @@ function shopCheckList() {
   const need = planNeed(shopDays()); prepExpand(need);
   const seen = new Set(), out = [], add = (f, g) => { const h = foodById(pid(f.id)); if (!h || counted(h) || h.hidden || !S.pantry[h.id] || stockLevel(h) || seen.has(sn(h))) return; seen.add(sn(h)); out.push({ f: h, g }); };
   for (const x of needsToList(need, true)) add(x.f, x.packs > 1 ? buyText(x) : '');
-  for (const f of S.foods) if (isAlways(f)) add(f);
+  for (const f of S.foods) if (isAlways(f) && f.cat !== FOR_TWO) add(f);
   return out.sort((a, b) => AISLES.indexOf(aisleOf(sn(a.f), a.f)) - AISLES.indexOf(aisleOf(sn(b.f), b.f)));
 }
 function shopCheck() {
   const list = shopCheckList(), miss = new Set();
-  const body = dialog(`<h2>Look in the kitchen</h2><p class="muted small">Your meals need these and they should be at home. Tap what's missing or not enough.</p>
+  const body = dialog(`<h2>Look in the kitchen</h2><p class="muted small">Your plates need these and they should be at home. Tap what's missing or not enough.</p>
     ${AISLES.map(a => { const l = list.map((x, i) => [x, i]).filter(([x]) => aisleOf(sn(x.f), x.f) === a); return l.length ? `<h3>${a}</h3><div class="chips">${l.map(([x, i]) => `<button type="button" class="chip" data-miss="${i}">${esc(sn(x.f))}${x.g ? `&nbsp;<span class="muted">${esc(x.g)}</span>` : ''}</button>`).join('')}</div>` : ''; }).join('')}`,
   () => { miss.forEach(i => setStock(list[i].f, 'out')); toast(miss.size ? `${miss.size} added to the list` : 'All there ✓'); }, 'Done');
   $$('[data-miss]', body).forEach(b => b.onclick = () => { const i = +b.dataset.miss; miss.has(i) ? miss.delete(i) : miss.add(i); b.classList.toggle('on', miss.has(i)); });
@@ -100,7 +109,7 @@ function shopItemDialog(it) {
     ${x ? `<label>How many</label><div class="row"><button type="button" class="mini" id="siM">−</button><b class="qty" id="siQ">${x.qty}</b><button type="button" class="mini" id="siP">+</button></div>` : ''}
     <label>Aisle</label><select name="aisle">${AISLES.map(a => `<option ${a === it.aisle ? 'selected' : ''}>${a}</option>`).join('')}</select>
     <div class="row wrap gap">${f ? '<button type="button" class="mini" id="siHave">I have it</button>' : ''}<button type="button" class="mini" id="siSkip">${x && it.why.length === 1 ? 'Remove' : 'Skip this week'}</button></div>`, b => {
-    if (b.aisle.value !== it.aisle) { if (f) { f.aisle = b.aisle.value; f.edited = true; } else if (x) x.cat = { Cat: 'Cat', 'Home & care': 'Household', Drinks: 'Drinks', Snacks: 'Partner snacks' }[b.aisle.value] || x.cat; } if (x) x.qty = q; });
+    if (b.aisle.value !== it.aisle) { if (f) { f.aisle = b.aisle.value; f.edited = true; } else if (x) x.cat = { Cat: 'Cat', 'Home & care': 'Household', Drinks: 'Drinks', Snacks: 'Snacks' }[b.aisle.value] || x.cat; } if (x) x.qty = q; });
   let q = x ? x.qty : 1; const show = n => { q = Math.max(1, Math.min(99, n)); $('#siQ', body).textContent = q; };
   if (x) { $('#siM', body).onclick = () => show(q - 1); $('#siP', body).onclick = () => show(q + 1); }
   const act = (id, msg, fn) => { const b = $(id, body); if (b) b.onclick = () => { const s = snap(); fn(); save(); closeDlg(); render(); toast(msg, s); }; };
@@ -110,10 +119,10 @@ function shopItemDialog(it) {
 }
 function shopView() {
   cardsIntoPantry(); tidyStock();
-  const items = UI.shopL = shopItems(), bk = basket(), chk = shopCheckList().length, soon = runOutSoon().filter(x => !items.some(i => i.k === nKey(sn(x.f)))).slice(0, 8), total = items.reduce((a, i) => a + (i.cost || 0), 0), noP = items.filter(i => !i.cost).length;
+  const items = UI.shopL = shopItems(), bk = basket(), chk = shopCheckList().length, soon = runOutSoon().filter(x => x.f.cat !== FOR_TWO && !items.some(i => i.k === nKey(sn(x.f)))).slice(0, 8), total = items.reduce((a, i) => a + (i.cost || 0), 0), noP = items.filter(i => !i.cost).length;
   const groups = AISLES.map(a => [a, items.map((it, i) => [it, i]).filter(([it]) => it.aisle === a)]).filter(([, l]) => l.length);
   return `<div class="searchbar"><input id="xt" placeholder="Add anything, e.g. 2 milk" autocomplete="off" enterkeyhint="done" aria-label="Add to the list"><button class="primary" id="xa">Add</button></div><div class="chips" id="xs" hidden></div>
-  <div class="row spanrow"><span class="muted small grow">Meals to shop for</span><div class="seg">${[[1, 'Today'], [3, '3 days'], [7, 'Week']].map(([n, l]) => `<button data-span="${n}" class="${shopSpan() === n ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+  <div class="row spanrow"><span class="muted small grow">Plates to shop for</span><div class="seg">${[[1, 'Today'], [3, '3 days'], [7, 'Week']].map(([n, l]) => `<button data-span="${n}" class="${shopSpan() === n ? 'on' : ''}">${l}</button>`).join('')}</div></div>
   ${chk ? `<div class="card lines">${lineLink('id="shopChk"', 'Check the kitchen first', `${chk} should be at home`)}</div>` : ''}
   <div class="card shoplist">${items.length ? `<div class="row"><h2 class="grow">${items.length} to buy</h2>${total ? `<span class="muted small">≈ ${eur(total)}${noP ? ` + ${noP} without a price` : ''}</span>` : ''}<button class="mini ghost" id="shopSend">Send</button></div>
     ${groups.map(([a, l]) => `<h3>${a}</h3><ul class="list">${l.map(([it, i]) => buyRow(it, i)).join('')}</ul>`).join('')}`
@@ -123,7 +132,7 @@ function shopView() {
   <details class="card fold" id="regBox" ${UI.regOpen ? 'open' : ''}><summary><span class="row"><b class="grow">Regulars</b><span class="muted small">tap to add</span></span></summary>
     ${regCats().map(([c, l]) => `<h3>${esc(c)}</h3><div class="chips">${l.map(r => `<button class="chip ${items.some(i => i.k === nKey(r.name)) ? 'on' : ''}" data-reg="${esc(r.key)}">${esc(r.name)}</button>`).join('')}</div>`).join('')}</details>`;
 }
-const buyRow = (it, i) => `<li class="buy"><button class="buytap" data-tick="${i}"><i class="tickbox"></i><span class="grow">${esc(it.name)}<span class="why">${[it.qty, ...it.why.filter(w => w !== 'added by you' && (w !== 'planned meals' || !it.qty))].filter(Boolean).map(esc).join(' · ')}</span></span></button><button class="icon" data-more="${i}" aria-label="Options for ${esc(it.name)}">⋯</button></li>`;
+const buyRow = (it, i) => `<li class="buy"><button class="buytap" data-tick="${i}"><i class="tickbox"></i><span class="grow">${esc(it.name)}<span class="why">${[it.qty, ...it.why.filter(w => w !== 'added by you' && (w !== 'planned plates' || !it.qty))].filter(Boolean).map(esc).join(' · ')}</span></span></button><button class="icon" data-more="${i}" aria-label="Options for ${esc(it.name)}">⋯</button></li>`;
 function bindShop(v) {
   const inp = $('#xt', v), sug = $('#xs', v), again = () => { render(); const x = $('#xt'); if (x) x.focus(); };
   const add = () => { if (shopAdd(inp.value)) again(); };
@@ -132,7 +141,7 @@ function bindShop(v) {
     sug.hidden = !l.length; sug.innerHTML = l.map(f => `<button class="chip" data-sg="${f.id}">${esc(sn(f))}</button>`).join('');
     $$('[data-sg]', sug).forEach(b => b.onclick = () => { const f = foodById(b.dataset.sg), n = inp.value.match(/^\d+/); shopAdd(`${n ? n[0] + ' ' : ''}${sn(f)}`, f); again(); }); };
   $$('[data-span]', v).forEach(b => b.onclick = () => { S.settings.shopSpan = +b.dataset.span; save(); render(); });
-  $$('[data-tick]', v).forEach(b => b.onclick = () => { const it = UI.shopL[+b.dataset.tick]; b.closest('li').classList.add('done'); $('.tickbox', b).classList.add('on'); b.disabled = true; shopTick(it); setTimeout(() => { if (UI.tab === 'shop') render(); }, 260); });
+  $$('[data-tick]', v).forEach(b => b.onclick = () => { const it = UI.shopL[+b.dataset.tick]; b.closest('li').classList.add('done'); $('.tickbox', b).classList.add('on'); b.disabled = true; shopTick(it); setTimeout(() => { if (page() === 'shop') render(); }, 260); });
   $$('[data-untick]', v).forEach(b => b.onclick = () => { shopUntick(basket()[+b.dataset.untick]); render(); });
   $$('[data-more]', v).forEach(b => b.onclick = () => shopItemDialog(UI.shopL[+b.dataset.more]));
   $$('[data-soon]', v).forEach(b => b.onclick = () => { S.pantry[b.dataset.soon].mark = 'soon'; save(); render(); });
@@ -151,11 +160,11 @@ function stockChip(f) {
 }
 function pantryView() {
   cardsIntoPantry(); tidyStock();
-  const all = Object.keys(S.pantry).map(foodById).filter(f => f && !f.hidden), home = f => stockLevel(f) !== 'out' || isAlways(f) || S.pantry[f.id].mark, by = (a, b) => sn(a).localeCompare(sn(b)), gone = all.filter(f => !home(f)).sort(by), buy = shopItems().length;
+  const all = Object.keys(S.pantry).map(foodById).filter(f => f && !f.hidden && f.cat !== FOR_TWO), home = f => stockLevel(f) !== 'out' || isAlways(f) || S.pantry[f.id].mark, by = (a, b) => sn(a).localeCompare(sn(b)), gone = all.filter(f => !home(f)).sort(by), buy = shopItems().length;
   return `<div class="searchbar"><input id="pq" placeholder="Find in the pantry" autocomplete="off" aria-label="Find in the pantry"><button id="addP">Add</button><button id="pEdit" class="${UI.pantryEdit ? 'primary' : ''}">${UI.pantryEdit ? 'Done' : 'Edit'}</button></div>
   <p class="muted small hint">${UI.pantryEdit ? 'Tap a food to change its place, count it or remove it.' : 'Tap to change: at home, then low, then out. Low and out go on the list.'}</p>
   ${PLACES.map(pl => { const l = all.filter(f => home(f) && (S.pantry[f.id].place || f.place) === pl).sort(by); return l.length ? `<div class="card" data-grp><div class="row"><h2 class="grow">${pl}</h2><span class="muted small">${l.length}</span></div><div class="chips">${l.map(stockChip).join('')}</div></div>` : ''; }).join('')}
-  ${gone.length ? `<details class="card fold" data-grp id="goneBox"><summary><span class="row"><b class="grow">Not at home</b><span class="muted small">${gone.length}, used in your meals</span></span></summary><div class="chips">${gone.map(stockChip).join('')}</div></details>` : ''}
+  ${gone.length ? `<details class="card fold" data-grp id="goneBox"><summary><span class="row"><b class="grow">Not at home</b><span class="muted small">${gone.length}, used on your plates</span></span></summary><div class="chips">${gone.map(stockChip).join('')}</div></details>` : ''}
   <div class="card lines">${lineLink('id="toList"', 'Shopping list', `${buy} to buy`)}</div>`;
 }
 function countDialog(f) {

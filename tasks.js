@@ -150,27 +150,13 @@ function choreRow(c, withBtns = true) {
   return `<li class="chore ${po ? 'putoff' : ''}"><div class="row"><div class="grow" data-ch="${c.id}">${esc(c.name)}<div class="muted small">${esc(c.area)}${po ? ` · <span class="warnc">put off ${po === 1 ? 'once' : po + '×'}</span>` : late ? ` · <span class="warnc">${late}</span>` : ''}</div></div><span data-ch="${c.id}" class="muted">›</span></div>
     ${withBtns ? `<div class="chips">${choreBtns(c).filter(([k]) => k !== 'life').map(([k, l]) => `<button class="chip sm ${k === 'done' ? 'on' : k === 'life' ? 'life' : ''}" data-ctap="${c.id}|${k}">${esc(l)}</button>`).join('')}</div>` : ''}</li>`;
 }
-// make-ahead prep: a planned card with a prep job (e.g. marinated eggs for the savoury breakfast) makes its own
-// one-off chore on its prep day (Sunday by default) before the first planned day of that week. Done taps are
-// kept in S.prepLog (date, card, prep day) so it can show later how often prep happened on time.
-function prepJobs() {
-  if (onHoliday()) return [];
-  const t = today(), out = new Map(), slots = [...new Set([...PLAN_SLOTS, ...Object.keys(S.settings.fixed || {})])];
-  for (let i = 0; i <= 8; i++) { const d = addDays(t, i);
-    for (const sl of slots) for (const c of myCards(d, sl)) { if (!c || !c.ahead) continue;
-      const wd = c.aheadDay ?? 6; let pd = d; for (let k = 0; k < 7; k++) { if (dowIdx(pd) === wd && pd <= d) break; pd = addDays(pd, -1); }
-      const key = `${c.id}:${pd}`; if (!out.has(key)) out.set(key, { key, c, pd, first: d }); } }
-  const cardJobs = [...out.values()].filter(j => j.pd <= t && !(S.prepDone || {})[j.key]).sort((a, b) => a.first.localeCompare(b.first));
-  return [...foodPrepJobs(), ...cardJobs]; // prepped foods (prep.js) first
-}
-const prepRow = j => { if (j.food) return prepFoodRow(j); const late = j.pd < today(), when = j.first === today() ? 'today' : DOW(j.first);
-  return `<li class="chore ${late ? 'putoff' : ''}"><div class="row"><div class="grow">🍳 Prep: ${esc(j.c.ahead)}<div class="muted small">for ${esc(j.c.name)} · ${when}${late ? ' · <span class="warnc">late</span>' : ''}</div></div></div>
-  <div class="chips"><button class="chip sm on" data-prepdone="${j.key}">Done</button></div></li>`; };
+// prepped foods (prep.js) that the planned plates need
+const prepJobs = () => onHoliday() ? [] : foodPrepJobs();
 // freezer: meals planned for tomorrow that need something from the freezer become a one-off chore today
 // (done = ticked for today; it comes back on its own whenever tomorrow's plan needs the freezer again)
 function freezerChore() {
   const t = today(); if (onHoliday() || (S.day[t] || {}).fzOut) return null;
-  const fz = typeof freezerFor === 'function' ? freezerFor(addDays(t, 1)) : []; return fz.length ? fz : null;
+  const fz = freezerFor(addDays(t, 1)); return fz.length ? fz : null;
 }
 const freezerRow = fz => `<li class="chore"><div class="row"><div class="grow">🧊 Take out of the freezer tonight<div class="muted small">${fz.map(esc).join(', ')} · for tomorrow</div></div></div>
   <div class="chips"><button class="chip sm on" data-fzout>Done</button></div></li>`;
@@ -181,7 +167,7 @@ function choresToday(d) {
   const ch = S.settings.choreH ?? 20, wk = parseDay(d).getDay() % 6 !== 0, n = l.length + pj.length + pl.length + (fz ? 1 : 0);
   if (wk && today() === calToday() && new Date().getHours() < ch && !UI.choresPeek) return `<div class="card compact"><div class="row"><div class="grow">🧹 Chores tonight <span class="muted small">· ${n} from ${String(ch).padStart(2, '0')}:00</span></div><button class="mini ghost" id="chPeek">Show</button></div></div>`;
   // Today shows the first three; the rest open on tap
-  const rows = [...pj.map(prepRow), ...(fz ? [freezerRow(fz)] : []), ...pl.map(plantRow), ...l.map(c => choreRow(c))], more = rows.length - 3, cut = more > 0 && !UI.choresAll;
+  const rows = [...pj.map(prepFoodRow), ...(fz ? [freezerRow(fz)] : []), ...pl.map(plantRow), ...l.map(c => choreRow(c))], more = rows.length - 3, cut = more > 0 && !UI.choresAll;
   return `<div class="card" data-goto="tasks"><div class="row"><h2 class="grow">Chores today</h2><span class="muted small">${rows.length} to do</span></div>
     <ul class="list">${(cut ? rows.slice(0, 3) : rows).join('')}</ul>${more > 0 ? `<button class="mini ghost wide" id="chMore">${cut ? `Show ${more} more` : 'Show less'}</button>` : ''}</div>`;
 }
@@ -198,7 +184,7 @@ function choresView() {
   ${all.length ? `<div class="card"><details><summary><b>All chores</b> <span class="muted small">${all.length}</span></summary><ul class="list">${all.slice().sort((a, b) => a.due.localeCompare(b.due)).map(mini).join('')}</ul></details></div>` : ''}`; }
   return `<div class="card"><div class="row"><h2 class="grow">Due now</h2><button class="mini" id="chAdd">+ Chore</button></div>
     ${la.length ? `<div class="lastage">${la.map(loadCard).join('')}</div>` : ''}
-    ${due.length || fz || pj.length || pl.length ? `<ul class="list">${pj.map(prepRow).join('')}${fz ? freezerRow(fz) : ''}${pl.map(plantRow).join('')}${due.map(c => choreRow(c)).join('')}</ul>` : la.length ? '' : '<p class="muted small">Nothing due. Enjoy it ✨</p>'}</div>
+    ${due.length || fz || pj.length || pl.length ? `<ul class="list">${pj.map(prepFoodRow).join('')}${fz ? freezerRow(fz) : ''}${pl.map(plantRow).join('')}${due.map(c => choreRow(c)).join('')}</ul>` : la.length ? '' : '<p class="muted small">Nothing due. Enjoy it ✨</p>'}</div>
   ${soon.length ? `<div class="card"><h2>Next 7 days</h2><ul class="list">${soon.map(mini).join('')}</ul></div>` : ''}
   ${later.length ? `<div class="card"><details><summary><b>Later</b> <span class="muted small">${later.length}</span></summary><ul class="list">${later.map(mini).join('')}</ul></details></div>` : ''}
   ${off.length ? `<div class="card"><details><summary class="muted">Paused <span class="small">${off.length}</span></summary><ul class="list">${off.map(c => `<li data-ch="${c.id}"><div class="grow muted">${esc(c.name)}</div><span>›</span></li>`).join('')}</ul></details></div>` : ''}
@@ -210,13 +196,13 @@ function bindChores(v) {
   $$('[data-ch]', v).forEach(b => b.onclick = () => choreDialog(choreById(b.dataset.ch)));
   const g = $('#chMore', v); if (g) g.onclick = () => { UI.choresAll = !UI.choresAll; render(); };
   bindPrepJobs(v); if (typeof bindPlantTaps === 'function') bindPlantTaps(v);
-  $$('[data-prepdone]', v).forEach(b => b.onclick = () => { const k = b.dataset.prepdone, fp = k.startsWith('f:'), [cid, pd] = fp ? k.slice(2).split(':') : k.split(':'); (S.prepDone ||= {})[k] = today();
-    if (fp) { delete S.prepDone[k]; const f = foodById(cid), j = foodPrepJobs().find(x => x.key === k); const n = f ? prepFoodDone(f, j) : 0; S.prepDone[k] = today(); if (n > 1) toast(`${n} batches into the fridge ✓`); }
-    (S.prepLog ||= []).push({ d: today(), [fp ? 'food' : 'card']: cid, due: pd }); if (S.prepLog.length > 200) S.prepLog = S.prepLog.slice(-200); save(); render(); toast('Prepped ✓ Future you says thanks'); });
+  $$('[data-prepdone]', v).forEach(b => b.onclick = () => { const k = b.dataset.prepdone, [cid, pd] = k.slice(2).split(':');
+    { const f = foodById(cid), j = foodPrepJobs().find(x => x.key === k); const n = f ? prepFoodDone(f, j) : 0; (S.prepDone ||= {})[k] = today(); if (n > 1) toast(`${n} batches into the fridge ✓`); }
+    (S.prepLog ||= []).push({ d: today(), food: cid, due: pd }); if (S.prepLog.length > 200) S.prepLog = S.prepLog.slice(-200); save(); render(); toast('Prepped ✓ Future you says thanks'); });
   const fz = $('[data-fzout]', v); if (fz) fz.onclick = () => { (S.day[today()] ||= {}).fzOut = 1; save(); render(); toast('Thawing ✓'); };
 }
 function bindChoresPage(v) { $('#chAdd', v).onclick = () => choreEdit({}); if (typeof bindLaundry === 'function') bindLaundry(v); }
-// Body › Beauty: body care chores
+// Appearance › Body care
 function bodyCareCard() {
   const t = today(), due = bodyDue(), soon = bodyLive().filter(c => c.due > t).sort((a, b) => a.due.localeCompare(b.due));
   const mini = c => `<li data-ch="${c.id}"><div class="grow">${esc(c.name)}<div class="muted small">${gapTxt(gapOf(c))}</div></div><span class="muted small">${dueTxt2(c.due)}</span><span>›</span></li>`;

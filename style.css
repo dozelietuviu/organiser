@@ -180,7 +180,6 @@ span.chip.on { background: var(--tint); border-color: var(--tint); color: var(--
 /* ingredient rows in the meal editor */
 .item { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 52px; border-bottom: 1px solid var(--hair); }
 .item .gin { min-height: 42px; text-align: right; }
-.item .partsel { flex: 1 0 100%; margin-bottom: 8px; }
 #addItem { margin-top: 10px; }
 .sum { min-height: 1.5em; margin: 12px 0; }
 .newfood { margin: 4px 0 8px; }
@@ -320,6 +319,27 @@ button.wide { width: 100%; margin-top: 6px; }
 .logbox h3:first-child { margin-top: 0; }
 .planned { width: 100%; min-height: 0; margin-top: 10px; padding: 13px 14px; font-weight: 400; line-height: 1.4; text-align: left; color: var(--muted); background: var(--wash); border: 0; }
 .planned b { color: var(--text); font-weight: 500; }
+/* plates (plates.js, platepix.js) */
+canvas.plate { display: block; flex: none; width: 96px; height: 84px; image-rendering: pixelated; }
+canvas.plate.big { width: 288px; height: 252px; margin: 4px auto 0; }
+#plSum { min-height: 5em; margin: 6px 0; line-height: 1.6; }
+#plSum .note, #plSum .missing { display: block; margin-top: 6px; }
+.plitem { display: flex; align-items: center; gap: 6px; min-height: 52px; border-bottom: 1px solid var(--hair); }
+.plitem input { width: 62px; min-height: 40px; padding: 0 8px; text-align: right; }
+.plitem .step { width: 40px; min-height: 40px; padding: 0; font-size: 17px; }
+#plItems + input { margin-top: 12px; }
+#plPick { margin-top: 12px; }
+#plAdd { margin-top: 10px; }
+#plSt { margin-bottom: 0; }
+h2:focus { outline: none; }
+.plgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pltile { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; min-height: 0; padding: 12px 8px; font-weight: 400; text-align: center; }
+.pltile b { margin-top: 4px; font-size: 13px; font-weight: 500; line-height: 1.35; }
+.plated { margin-top: 10px; }
+.plopen { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 0; padding: 0; font-weight: 400; line-height: 1.4; text-align: left; border: 0; }
+.plopen span span, .plopen b { display: block; }
+.plopen b { font-weight: 500; }
+.placts { justify-content: flex-end; margin-top: 4px; }
 .pslot { margin: 8px 0; }
 .pslot.paused { opacity: .6; }
 .pcard { min-height: 40px; padding: 8px 12px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

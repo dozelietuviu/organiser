@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-03b",
- "note": "Shared food and meal-card data. Prices are not stored here; add your own via Settings > Paste data. Macros are typical values; correct them from the label in the app if needed.",
+ "updated": "2026-12-27",
+ "note": "Shared food data. Prices are not stored here; add your own via Settings > Paste data. Macros are typical values; correct them from the label in the app if needed.",
  "foods": [
   {
    "key": "egg",
@@ -2339,6 +2339,138 @@
    "su": "shot",
    "suG": 30,
    "sname": "Espresso"
+  },
+  {
+   "key": "chicken-cooked",
+   "name": "Chicken breast, cooked",
+   "kcal": 165,
+   "p": 31,
+   "c": 0,
+   "f": 3.6,
+   "fib": 0,
+   "place": "Fridge",
+   "shop": "Lidl",
+   "buyAs": {
+    "key": "chicken-breast",
+    "ratio": 1.33
+   },
+   "su": "g",
+   "suG": 1,
+   "sname": "Chicken breast, cooked"
+  },
+  {
+   "key": "salmon-cooked",
+   "name": "Salmon, cooked",
+   "kcal": 206,
+   "p": 22,
+   "c": 0,
+   "f": 12.4,
+   "fib": 0,
+   "place": "Fridge",
+   "shop": "Lidl",
+   "buyAs": {
+    "key": "salmon",
+    "ratio": 1.25
+   },
+   "su": "g",
+   "suG": 1,
+   "sname": "Salmon, cooked"
+  },
+  {
+   "key": "beef-steak",
+   "name": "Beef steak, raw",
+   "kcal": 155,
+   "p": 22,
+   "c": 0,
+   "f": 7,
+   "fib": 0,
+   "place": "Fridge",
+   "shop": "Lidl",
+   "packG": 250,
+   "su": "g",
+   "suG": 1,
+   "sname": "Beef steak"
+  },
+  {
+   "key": "steak-cooked",
+   "name": "Beef steak, cooked",
+   "kcal": 205,
+   "p": 29,
+   "c": 0,
+   "f": 9.5,
+   "fib": 0,
+   "place": "Fridge",
+   "shop": "Lidl",
+   "buyAs": {
+    "key": "beef-steak",
+    "ratio": 1.33
+   },
+   "su": "g",
+   "suG": 1,
+   "sname": "Beef steak, cooked"
+  },
+  {
+   "key": "beef-liver",
+   "name": "Beef liver, raw",
+   "kcal": 135,
+   "p": 20.4,
+   "c": 3.9,
+   "f": 3.6,
+   "fib": 0,
+   "place": "Fridge",
+   "shop": "Lidl",
+   "packG": 500,
+   "su": "g",
+   "suG": 1,
+   "sname": "Beef liver"
+  },
+  {
+   "key": "liver-cooked",
+   "name": "Beef liver, cooked",
+   "kcal": 175,
+   "p": 26.5,
+   "c": 5.2,
+   "f": 4.7,
+   "fib": 0,
+   "place": "Fridge",
+   "shop": "Lidl",
+   "buyAs": {
+    "key": "beef-liver",
+    "ratio": 1.33
+   },
+   "su": "g",
+   "suG": 1,
+   "sname": "Beef liver, cooked"
+  },
+  {
+   "key": "green-beans",
+   "name": "Green beans, frozen",
+   "kcal": 31,
+   "p": 1.8,
+   "c": 7,
+   "f": 0.2,
+   "fib": 2.7,
+   "place": "Freezer",
+   "shop": "Lidl",
+   "packG": 450,
+   "su": "bag",
+   "suG": 450,
+   "sname": "Green beans"
+  },
+  {
+   "key": "lettuce",
+   "name": "Lettuce",
+   "kcal": 15,
+   "p": 1.4,
+   "c": 2.9,
+   "f": 0.2,
+   "fib": 1.3,
+   "place": "Fridge",
+   "shop": "Lidl",
+   "packG": 150,
+   "su": "bag",
+   "suG": 150,
+   "sname": "Lettuce"
   }
  ],
  "removed": [

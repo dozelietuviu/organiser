@@ -30,7 +30,7 @@ function regularsLine(d) {
   if (d !== today() || onHoliday(d) || !dayStarted()) return '';
   const lau = laundryWarn(), due = binsDue(), n = sinkPile();
   const bits = [n >= 5 ? 'sink is full' : n ? 'some dishes' : 'sink is empty', due.length && `${due.length} bin${due.length > 1 ? 's' : ''}`, lau && 'check laundry'].filter(Boolean);
-  return lineRow('regulars', 'Regulars', bits.join(' · '), n >= 5 || due.length || lau, `${dishesRow()}${due.length ? `<div class="bins">${due.map(binTile).join('')}</div>` : ''}
+  return lineRow('regulars', 'Upkeep', bits.join(' · '), n >= 5 || due.length || lau, `${dishesRow()}${due.length ? `<div class="bins">${due.map(binTile).join('')}</div>` : ''}
     ${lau ? `<button class="lawarn" data-go="laundry">Check laundry <span class="muted xs">${esc(lau)}</span></button>` : ''}`);
 }
 // bags: a line while there is something to pack, a red card at the top from 22:30 (bagsToday)
@@ -40,14 +40,14 @@ function bagsLine(d) {
   if (!(left && (h >= 19 || h < 9.5)) && !wash) return '';
   return lineRow('bags', 'Bags', [left && `${left} to pack`, wash && 'gym bag wash due'].filter(Boolean).join(' · '), wash, bagsCard(true));
 }
-const todayLines = d => { const rows = [goalsLine(d), trainLine(d), habitsLine(d), beautyLine(d), regularsLine(d), bagsLine(d)].filter(Boolean); return rows.length ? `<div class="card lines">${rows.join('')}</div>` : ''; };
+// the same order as the tabs: household, health, appearance, goals
+const todayLines = d => { const rows = [regularsLine(d), bagsLine(d), trainLine(d), habitsLine(d), beautyLine(d), goalsLine(d)].filter(Boolean); return rows.length ? `<div class="card lines">${rows.join('')}</div>` : ''; };
 function bindLines(v) { const g = $('#goGoals', v); if (g) g.onclick = () => go('goals'); $$('[data-line]', v).forEach(x => x.addEventListener('toggle', () => setLine(x.dataset.line, x.open))); }
 
-// food in one card: what's left today, the next meal, and "Ate something"
+// food in one card: what's left today, the next plate, and "Ate something"
 function foodToday(d, tot) {
-  const nm = d === today() ? nextMeal() : null, c = nm && nm.card;
+  const nm = d === today() ? nextMeal() : null, p = nm && nm.plate;
   return `<div class="card nextmeal">${barsLine(tot)}
-    ${nm ? `<div class="nextrow"><div class="muted small">Next${c ? ` · ${nm.slot}` : ''} · ${SLOTS.find(s => s.id === nm.slot).time}</div><div class="h">${c ? esc(c.name) : nm.slot}</div>
-      ${c ? `<div class="muted small">${r0(cardTotals(c).kcal)} kcal · P ${r0(cardTotals(c).p)} g · ${r0(cardGrams(c))} g</div>` : ''}</div>` : ''}
-    ${d === today() ? `<div class="row wrap gap">${nm ? (c ? `<button class="primary mini" data-lognext="${nm.slot}">Log it</button>` : '<button class="primary mini" data-gofood>Add</button>') : ''}<button class="mini" id="ateSmth">Ate something</button>${nm ? `<span class="grow"></span><button class="mini ghost" data-skip="${nm.slot}">Skipped</button>` : ''}</div>` : ''}</div>`;
+    ${nm ? `<div class="nextrow"><div class="muted small">Next · ${nm.slot} · ${SLOTS.find(s => s.id === nm.slot).time}</div>${p ? plannedRow(d, nm.slot, p) : '<div class="h">Nothing planned</div>'}</div>` : ''}
+    ${d === today() ? `<div class="row wrap gap">${nm && !p ? `<button class="primary mini" data-planfor="${nm.slot}">Choose a plate</button>` : ''}<button class="mini" id="ateSmth">Ate something</button>${nm ? `<span class="grow"></span><button class="mini ghost" data-skip="${nm.slot}">Skip</button>` : ''}</div>` : ''}</div>`;
 }

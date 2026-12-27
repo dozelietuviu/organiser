@@ -68,7 +68,7 @@ async function beautyWeather() {
   try {
     const [la, lo] = here(), r = await fetch(WX_URL_T.replace('LAT', la).replace('LON', lo)); if (!r.ok) return; const j = await r.json();
     b.wx = { d: today(), tmax: j.daily.temperature_2m_max[0], tmin: j.daily.temperature_2m_min[0], uv: j.daily.uv_index_max[0], rh: j.current.relative_humidity_2m, pr: (j.daily.precipitation_sum || [])[0], code: (j.daily.weather_code || [])[0] };
-    save(); if (UI.tab === 'body' || UI.tab === 'today') render();
+    save(); if (UI.tab === 'looks' || UI.tab === 'today') render();
   } catch (e) { /* offline: the season fallback is used */ }
 }
 const wxToday = () => { const w = BEA().wx; return w && w.d === today() ? w : null; };
@@ -128,9 +128,11 @@ function skinInsight() {
 }
 
 // ---- views ----
-function beautyView() {
-  seedBeauty(); skinPlanV1(); oldRoutineOffV1(); bodyPlanV1(); oralV1(); productsV2(); beautyWeather(); beautyRestock();
-  const b = BEA(), t = today(), dn = b.done[t] || {}, rs = rootsState(), si = skinInsight(), when = nowWhen();
+// Appearance: Skin, Body care (tasks.js, bodyplan.js), Hair, Products
+const beautyReady = () => { seedBeauty(); skinPlanV1(); oldRoutineOffV1(); bodyPlanV1(); oralV1(); productsV2(); beautyWeather(); beautyRestock(); };
+function skinView() {
+  beautyReady();
+  const b = BEA(), t = today(), dn = b.done[t] || {}, si = skinInsight(), when = nowWhen();
   const stepLi = s => `<li><input type="checkbox" data-bstep="${s.id}" ${dn[s.id] ? 'checked' : ''}><div class="grow">${s.active ? '<b>' + esc(s.name) + '</b>' : esc(s.name)}${s.opt ? ' <span class="muted small">optional</span>' : ''}${s.rule ? ` <span class="muted small">${WX_RULES[s.rule][0].toLowerCase()}</span>` : ''}${s.note ? `<div class="muted small">${esc(s.note)}</div>` : ''}</div></li>`;
   const block = w => { const l = routine(w), need = l.filter(s => !s.opt), left = need.filter(s => !dn[s.id]).length;
     if (!l.length) return '';
@@ -145,18 +147,31 @@ function beautyView() {
     ${!paused() ? '<div><button class="mini ghost" id="aPause">😣 Stinging or peeling: skip actives 3 nights</button></div>' : ''}
     ${wk >= (b.plan ? 7 : 5) && rets.some(s => stepInPlan(s, t)) && retN < 3 && !b.thirdAsked && !paused() && (!b.thirdLater || t >= b.thirdLater) ? `<div>Week 5+: if your skin is calm, add a third retinol night <span class="muted small">(never on a salicylic night)</span>:<div class="chips">${free.map(i => `<button class="chip sm" data-ret3="${i}">${DOWS[i]}</button>`).join('')}<button class="chip sm" data-ret3="no">Not yet</button></div></div>` : ''}
     ${wk >= 12 ? `<div>📏 12 weeks: time to judge the results. Compare with how your skin was when you started (${fmtDay(b.actStart)}).</div>` : ''}</div>`;
-  const prods = P_CATS.map(c => [c, b.products.filter(p => p.cat === c)]).filter(([, l]) => l.length);
-  const pLine = p => { const s = prodState(p);
-    return `<li data-prod="${p.id}"><div class="grow">${esc(p.name)}${p.spare ? ` <span class="muted small">+${p.spare} spare</span>` : ''}<div class="muted small">${p.opened ? `opened ${fmtDay(p.opened)}` : 'not open'}${s.L ? ` · lasts ~${s.L < 60 ? s.L + ' days' : r1(s.L / 30.4) + ' months'}` : ''}${s.runsOut ? ` · runs out ~${fmtDay(s.runsOut)}` : ''}</div></div>
-      ${s.toss ? '<span class="chip sm low">toss?</span>' : s.onList ? '<span class="chip sm">on list</span>' : s.soon ? '<span class="chip sm low">soon</span>' : ''}<span>›</span></li>`; };
   return `<div class="card"><div class="row"><h2 class="grow">Skin routine</h2><button class="mini ghost" id="bSteps">✎</button></div>
     <p class="muted small">🌤 ${wxLine()}</p>${hasActives ? actBox : ''}${block('am')}${block('pm')}${typeof skinPlanPreview === 'function' ? skinPlanPreview() : ''}
     <div class="row wrap" style="margin-top:10px"><span class="muted small" style="margin-right:6px">Skin today <span class="small">(optional)</span></span><div class="chips">${SKIN.map(([k, l]) => `<button class="chip sm ${b.skin[t] === k ? 'on' : ''}" data-skin="${k}">${l}</button>`).join('')}</div></div>
     ${si ? `<div class="note info sm">${si}</div>` : ''}</div>
   ${skinPlanCard()}
-  ${bodyCareCard()}
-  ${laserCard()}
-  <div class="card"><div class="row"><h2 class="grow">Roots</h2><button class="mini ghost" id="hEdit">✎</button></div>
+  ${laserCard()}`;
+}
+function bindSteps(v) {
+  const b = BEA(), t = today();
+  $$('[data-bstep]', v).forEach(c => c.onchange = () => { const dn = b.done[t] ||= {}; if (c.checked) dn[c.dataset.bstep] = 1; else delete dn[c.dataset.bstep]; save(); render(); });
+}
+function bindSkin(v) {
+  bindSteps(v); bindSkinPlan(v); bindLaser(v);
+  const b = BEA(), t = today();
+  const ap = $('#aPause', v); if (ap) ap.onclick = () => { b.pauseUntil = addDays(t, 3); save(); render(); toast('Actives off for 3 nights. Be gentle 🤍'); };
+  const ar = $('#aResume', v); if (ar) ar.onclick = () => { b.pauseUntil = null; save(); render(); };
+  $$('[data-ret3]', v).forEach(x => x.onclick = () => { const k = x.dataset.ret3; b.thirdAsked = 1;
+    if (k !== 'no') { const r = b.steps.find(s => s.active === 'ret' && !s.until); if (r) { r.days = [...(r.days || []), +k].sort(); toast(`Retinol on ${DOWS[+k]} too`); } } else b.thirdAsked = 0, b.thirdLater = addDays(t, 7);
+    save(); render(); });
+  $$('[data-skin]', v).forEach(x => x.onclick = () => { if (b.skin[t] === x.dataset.skin) delete b.skin[t]; else b.skin[t] = x.dataset.skin; save(); render(); });
+  $('#bSteps', v).onclick = stepsDialog;
+}
+function hairView() {
+  beautyReady(); const b = BEA(), t = today(), rs = rootsState(), l = b.products.filter(p => p.cat === 'Hair');
+  return `<div class="card"><div class="row"><h2 class="grow">Roots</h2><button class="mini ghost" id="hEdit">✎</button></div>
     ${rs ? `<p>Coloured ${fmtDay(rs.last)} · ${rs.since} days ago</p>
       <p class="muted small">Next around ${fmtDay(rs.due)} (every ~${r1(rs.g.days / 7)} weeks, ${rs.g.how})${rs.appt ? ` · 📅 booked ${fmtDay(rs.appt)}` : ` · book by ${fmtDay(rs.bookBy)}`}</p>
       ${rs.checkDue ? `<div class="note sm">Roots check: how do they look?<div class="chips">${[['fine', 'Fine'], ['showing', 'Showing'], ['need', 'Need it now']].map(([k, l]) => `<button class="chip sm" data-root="${k}">${l}</button>`).join('')}</div></div>` : rs.lastCheck ? `<p class="muted small">Last check ${fmtDay(rs.lastCheck.d)}: ${{ fine: 'fine', showing: 'showing', need: 'need it now' }[rs.lastCheck.k]}</p>` : ''}`
@@ -164,20 +179,10 @@ function beautyView() {
     ${apptPast() ? `<div class="note sm">📅 Hairdresser was booked for ${fmtDay(b.hair.appt)}. Did it happen?<div class="chips"><button class="chip sm on" data-appt="yes">Yes, coloured that day</button><button class="chip sm" data-appt="moved">Moved it</button><button class="chip sm" data-appt="no">Didn't go</button></div></div>`
       : !rs && b.hair.appt ? `<p class="muted small">📅 Booked ${fmtDay(b.hair.appt)}</p>` : ''}
     <div class="row wrap gap"><button class="mini primary" id="hDone">💇 Coloured today</button><button class="mini" id="hPast">Earlier date</button><button class="mini" id="hBook">${b.hair.appt && b.hair.appt >= t ? 'Change booking' : '📅 Booked'}</button></div></div>
-  <div class="card"><div class="row"><h2 class="grow">Products</h2><button class="mini" id="pAdd">+ Product</button></div>
-    <p class="muted small">Tap one: opened, finished, running low, bought a spare. It learns how long each lasts and puts it on the shopping list before it runs out.</p>
-    ${prods.map(([c, l]) => `<h3>${c}</h3><ul class="list">${l.map(pLine).join('')}</ul>`).join('')}</div>`;
+  ${l.length ? `<div class="card"><h2>Hair products</h2><ul class="list">${l.map(prodLine).join('')}</ul></div>` : ''}`;
 }
-function bindBeauty(v) {
-  bindChores(v); bindBodyCare(v); bindSkinPlan(v); bindLaser(v);
-  const b = BEA(), t = today();
-  $$('[data-bstep]', v).forEach(c => c.onchange = () => { const dn = b.done[t] ||= {}; if (c.checked) dn[c.dataset.bstep] = 1; else delete dn[c.dataset.bstep]; save(); render(); });
-  const ap = $('#aPause', v); if (ap) ap.onclick = () => { b.pauseUntil = addDays(t, 3); save(); render(); toast('Actives off for 3 nights. Be gentle 🤍'); };
-  const ar = $('#aResume', v); if (ar) ar.onclick = () => { b.pauseUntil = null; save(); render(); };
-  $$('[data-ret3]', v).forEach(x => x.onclick = () => { const k = x.dataset.ret3; b.thirdAsked = 1;
-    if (k !== 'no') { const r = b.steps.find(s => s.active === 'ret' && !s.until); if (r) { r.days = [...(r.days || []), +k].sort(); toast(`Retinol on ${DOWS[+k]} too`); } } else b.thirdAsked = 0, b.thirdLater = addDays(t, 7);
-    save(); render(); });
-  $$('[data-skin]', v).forEach(x => x.onclick = () => { if (b.skin[t] === x.dataset.skin) delete b.skin[t]; else b.skin[t] = x.dataset.skin; save(); render(); });
+function bindHair(v) {
+  const b = BEA(), t = today(); bindProds(v);
   $$('[data-root]', v).forEach(x => x.onclick = () => { b.hair.checks.push({ d: t, k: x.dataset.root }); save(); render(); toast(x.dataset.root === 'need' ? 'Noted. Time to book 📅' : 'Noted ✓'); });
   const colour = d => { if (!b.hair.colours.includes(d)) b.hair.colours.push(d); b.hair.appt = null; save(); render(); toast('Coloured ✓'); };
   $('#hDone', v).onclick = () => colour(t);
@@ -189,10 +194,18 @@ function bindBeauty(v) {
     <h3>Colours</h3><ul class="list">${b.hair.colours.slice().sort().reverse().map(d => `<li><div class="grow">${fmtDay(d)}</div><button class="mini del" data-hdel="${d}">✕</button></li>`).join('') || '<li class="muted small">None yet</li>'}</ul>`, f => {
       b.hair.start = Math.max(14, Math.round(num(f.w.value) * 7) || 42); b.hair.lead = Math.max(0, Math.round(num(f.lead.value))); });
     $$('[data-hdel]', body).forEach(x => x.onclick = e => { e.preventDefault(); b.hair.colours = b.hair.colours.filter(d => d !== x.dataset.hdel); x.closest('li').remove(); save(); }); };
-  $('#bSteps', v).onclick = stepsDialog;
-  $('#pAdd', v).onclick = () => prodEdit({});
-  $$('[data-prod]', v).forEach(x => x.onclick = () => prodDialog(b.products.find(p => p.id === x.dataset.prod)));
 }
+const prodLine = p => { const s = prodState(p);
+    return `<li data-prod="${p.id}"><div class="grow">${esc(p.name)}${p.spare ? ` <span class="muted small">+${p.spare} spare</span>` : ''}<div class="muted small">${p.opened ? `opened ${fmtDay(p.opened)}` : 'not open'}${s.L ? ` · lasts ~${s.L < 60 ? s.L + ' days' : r1(s.L / 30.4) + ' months'}` : ''}${s.runsOut ? ` · runs out ~${fmtDay(s.runsOut)}` : ''}</div></div>
+      ${s.toss ? '<span class="chip sm low">toss?</span>' : s.onList ? '<span class="chip sm">on list</span>' : s.soon ? '<span class="chip sm low">soon</span>' : ''}<span>›</span></li>`; };
+const bindProds = v => $$('[data-prod]', v).forEach(x => x.onclick = () => prodDialog(BEA().products.find(p => p.id === x.dataset.prod)));
+function productsView() {
+  beautyReady(); const prods = P_CATS.map(c => [c, BEA().products.filter(p => p.cat === c)]).filter(([, l]) => l.length);
+  return `<div class="card"><div class="row"><h2 class="grow">Products</h2><button class="mini" id="pAdd">+ Product</button></div>
+    <p class="muted small">Tap one: opened, finished, running low, bought a spare. It learns how long each lasts and puts it on the shopping list before it runs out.</p>
+    ${prods.map(([c, l]) => `<h3>${c}</h3><ul class="list">${l.map(prodLine).join('')}</ul>`).join('')}</div>`;
+}
+function bindProducts(v) { $('#pAdd', v).onclick = () => prodEdit({}); bindProds(v); }
 function stepsDialog() {
   const b = BEA();
   const row = s => `<li data-sid="${s.id}"><div class="grow">${{ am: '☀️', pm: '🌙', body: '🚿', oral: '🦷' }[s.when] || '🌙'} ${esc(s.name)}<div class="muted small">${s.days ? s.days.map(i => DOWS[i]).join(' ') : 'every day'}${s.ph ? ` · phase ${s.ph.join(', ')}` : ''}${s.from && s.from > today() ? ` · from ${fmtDay(s.from)}` : ''}${s.until ? ` · until ${fmtDay(s.until)}` : ''} · ${WX_RULES[s.rule || ''][0].toLowerCase()}</div></div><span>›</span></li>`;
@@ -273,6 +286,6 @@ function beautyLine(d) {
   else if (apptPast()) bits.push('did the hairdresser happen?');
   else if (rs && !rs.appt && !ap && today() >= rs.bookBy) bits.push('<b>book the hairdresser</b>');
   { const lz = laserToday(); if (lz) bits.push(lz); }
-  return bits.length ? lineLink('data-gobeauty', 'Beauty', bits.join(' · ')) : '';
+  return bits.length ? lineLink('data-gobeauty', 'Appearance', bits.join(' · ')) : '';
 }
-const bindBeautyToday = v => { const x = $('[data-gobeauty]', v); if (x) x.onclick = () => go('beauty'); };
+const bindBeautyToday = v => { const x = $('[data-gobeauty]', v); if (x) x.onclick = () => go('skin'); };

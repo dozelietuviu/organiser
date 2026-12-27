@@ -1,5 +1,5 @@
 /* Organiser: prepped foods.
-   A prepped food is something you make in bulk and use inside meal cards (Korean marinated eggs,
+   A prepped food is something you make in bulk and put on plates (Korean marinated eggs,
    cooked buckwheat, homemade kimchi, nut mix). It is a food with f.prep = { day, keeps, makes }:
      day   = prep day (Mon 0 … Sun 6), keeps = days it keeps in the fridge, makes = grams one batch makes.
    Its ingredients (f.items, optional) are one batch: they go on the shopping list when a prep is coming,
@@ -62,9 +62,9 @@ function bindPrepJobs(v) {
   $$('[data-prepskip]', v).forEach(b => b.onclick = () => { (S.prepDone ||= {})[b.dataset.prepskip] = 'skip'; save(); render(); toast('Skipped this week'); });
 }
 
-// one-off: set up her bulk preps and point the cards at them
+// one-off: set up the bulk preps
 function prepSetupV1() {
-  if (S.prepFix >= 1) return prepCards();
+  if (S.prepFix >= 1) return;
   const find = re => S.foods.find(f => re.test(f.name || '') && f.kind !== 'item');
   const eggs = find(/^eggs\b/i), soy = find(/^soy sauce/i), honey = find(/^honey$/i), garlic = find(/^garlic$/i);
   const pant0 = f => { S.pantry[f.id] = { place: 'Fridge', qty: 0, have: false }; };
@@ -82,19 +82,22 @@ function prepSetupV1() {
   const nm = find(/^nut mix/i); if (nm) nm.prep ||= { day: 6, keeps: 30, makes: 300 };
   // this week's prep day has already passed: start fresh from the next one (no pile of late chores on day one)
   for (const f of S.foods.filter(isPrepped)) { const pd = prepLastDay(f); if (pd < today()) (S.prepDone ||= {})[`f:${f.id}:${pd}`] = 'setup'; }
-  S.prepFix = 1; prepCards(); save();
+  S.prepFix = 1; save();
 }
-// cards whose old "Prep job" text is now covered by prepped foods: use those foods, drop the text
-// (runs on start and after new cards arrive; only touches cards that still have that text)
-function prepCards() {
-  const find = re => S.foods.find(f => re.test(f.name || '') && f.kind !== 'item');
-  const eggs = find(/^eggs\b/i), ke = find(/korean.*egg/i), bc = find(/^buckwheat, cooked/i);
-  const dry = bc && bc.buyAs && S.foods.find(x => x.key === bc.buyAs.key);
-  for (const c of S.cards || []) {
-    const a = c.ahead || '';
-    if (ke && eggs && /korean.*egg/i.test(a)) for (const i of c.items) if (i.foodId === eggs.id) i.foodId = ke.id;
-    if (bc && dry && /buckwheat/i.test(a)) for (const i of c.items) if (i.foodId === dry.id) { i.foodId = bc.id; i.g = Math.round(i.g / bc.buyAs.ratio); }
-    // these prep jobs now come from the prepped foods themselves
-    if (/^(korean soy marinated eggs \+ cook buckwheat \(bulk\)|cook buckwheat for the week)$/i.test(a)) { delete c.ahead; delete c.aheadDay; }
-  }
+// ---------- ingredients editor for prepped foods ----------
+const itemRow = it => { const f = foodById(it.foodId); return f ? `<div class="item"><span class="grow">${esc(sn(f))}</span><input type="hidden" name="fid" value="${f.id}"><input name="g" inputmode="decimal" class="gin" value="${it.g || ''}" aria-label="Grams of ${esc(sn(f))}"><span class="muted small">g</span><button type="button" class="icon rm" aria-label="Remove ${esc(sn(f))}">✕</button></div>` : ''; };
+const itemsEditor = items => `<div id="items">${items.map(it => itemRow(it)).join('')}</div>
+  <input id="addItem" placeholder="Add an ingredient" autocomplete="off" enterkeyhint="search" aria-label="Add an ingredient"><div id="addRes"></div>`;
+const readItems = body => $$('.item', body).map(r => ({ foodId: $('[name=fid]', r).value, g: num($('[name=g]', r).value) })).filter(i => i.foodId && i.g > 0);
+function bindItems(body, ex, onChange) {
+  const box = $('#items', body), q = $('#addItem', body), res = $('#addRes', body);
+  const wire = () => { $$('.rm', box).forEach(b => b.onclick = () => { b.closest('.item').remove(); onChange(); }); $$('select,input', box).forEach(i => i.oninput = onChange); };
+  const add = f => { box.insertAdjacentHTML('beforeend', itemRow({ foodId: f.id, g: usualG(f.id) })); q.value = ''; res.innerHTML = ''; wire(); onChange(); const g = $$('.item', box).pop().querySelector('[name=g]'); g.focus(); g.select(); };
+  const show = () => { const t = q.value.trim(), w = fold(t).split(/\s+/).filter(Boolean); if (!w.length) { res.innerHTML = ''; return; }
+    const l = S.foods.filter(f => f.id !== ex && f.kind !== 'item' && !f.hidden && w.every(x => fold(sn(f) + ' ' + f.name).includes(x))).sort((a, b) => fold(sn(b)).startsWith(w[0]) - fold(sn(a)).startsWith(w[0])).slice(0, 6);
+    res.innerHTML = `<ul class="list tap">${l.map(f => `<li data-ai="${f.id}"><div class="grow">${esc(sn(f))}<div class="muted small">${f.name !== sn(f) ? esc(f.name) + ' · ' : ''}${r0(f.kcal)} kcal · P ${r1(f.p)} per 100 g</div></div></li>`).join('')}</ul>
+      <details class="newfood"><summary class="small">New food: ${esc(t)}</summary><div class="grid3"><div><label>kcal /100 g</label><input id="nfK" inputmode="decimal"></div><div><label>Protein</label><input id="nfP" inputmode="decimal"></div><div><button type="button" class="mini" id="nfAdd">Add</button></div></div></details>`;
+    $$('[data-ai]', res).forEach(li => li.onclick = () => add(foodById(li.dataset.ai)));
+    $('#nfAdd', res).onclick = () => { const f = { id: uid(), kind: 'food', name: t[0].toUpperCase() + t.slice(1), kcal: num($('#nfK', res).value), p: num($('#nfP', res).value), c: 0, f: 0, fib: 0, unit: '', unitG: 0, packG: 0, shop: 'Lidl', place: 'Cupboard', brand: '' }; if (!f.kcal) { toast('Add the kcal from the label'); return; } S.foods.push(f); add(f); }; };
+  q.oninput = show; wire(); onChange();
 }
