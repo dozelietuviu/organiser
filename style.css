@@ -321,6 +321,7 @@ button.wide { width: 100%; margin-top: 6px; }
 .planned b { color: var(--text); font-weight: 500; }
 /* plates (plates.js, platepix.js) */
 canvas.plate { display: block; flex: none; width: 92px; height: 92px; image-rendering: pixelated; }
+canvas.ico { display: block; flex: none; width: 45px; height: 45px; image-rendering: pixelated; }
 canvas.plate.big { width: 290px; height: 230px; margin: 4px auto 0; }
 #plSum { min-height: 5em; margin: 6px 0; line-height: 1.6; }
 #plSum .note, #plSum .missing { display: block; margin-top: 6px; }
@@ -332,6 +333,19 @@ canvas.plate.big { width: 290px; height: 230px; margin: 4px auto 0; }
 #plAdd { margin-top: 10px; }
 #plSt { margin-bottom: 0; }
 h2:focus { outline: none; }
+.shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.sh { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; min-height: 92px; padding: 8px 4px 6px; font-size: 12px; font-weight: 400; line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
+.sh small { min-height: 15px; font-size: 12px; color: var(--muted); }
+.sh.low small { color: var(--low); }
+.sh.out, .sh.no { background: none; border-style: dashed; }
+.sh.out canvas, .sh.no canvas { opacity: .38; filter: grayscale(.7); }
+.sh.out span, .sh.no span { color: var(--muted); }
+.sh.on { background: var(--tint); border-color: var(--plum); }
+.row + .shelf, summary + .shelf { margin-top: 12px; }
+.dishes { margin: 6px 0 4px; }
+.apart { margin-top: 26px; }
+#plGrp { margin-bottom: 10px; }
+#plKind { margin: 10px 0 12px; }
 .plgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .pltile { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; min-height: 0; padding: 12px 8px; font-weight: 400; text-align: center; }
 .pltile b { margin-top: 4px; font-size: 13px; font-weight: 500; line-height: 1.35; }

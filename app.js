@@ -38,12 +38,14 @@ function toast(msg, undo) {
 }
 
 // ---------- constants ----------
+// opt = only shown as "next" when something is planned. Dessert moves behind an evening class
 const SLOTS = [
-  { id: 'Pre-workout', time: '08:15', main: false },
-  { id: 'Breakfast', time: '10:00', main: true },
-  { id: 'Lunch', time: '14:00', main: true },
-  { id: 'Snack', time: '18:00', main: false },
-  { id: 'Dinner', time: '21:00', main: true },
+  { id: 'Pre-workout', time: '06:45', main: false, opt: true },
+  { id: 'Breakfast', time: '09:00', main: true },
+  { id: 'Lunch', time: '12:30', main: true },
+  { id: 'Snack', time: '16:00', main: false },
+  { id: 'Dinner', time: '18:00', main: true },
+  { id: 'Dessert', get time() { try { return dayPlans(today()).includes('Muay Thai') ? '21:30' : '20:00'; } catch { return '20:00'; } }, main: false },
 ];
 const SLOT_IDS = SLOTS.map(s => s.id);
 const PLAN_SLOTS = ['Breakfast', 'Lunch', 'Dinner'];
@@ -169,7 +171,7 @@ async function syncFoodData() {
       for (const k of j.removed || []) { const o = S.foods.find(x => x.key === k); if (o) { o.hidden = true; o.regular = false; delete S.pantry[o.id]; } }
     S.regulars = j.regulars || [];
     S.dataUpdated = j.updated; save();
-    cardsIntoPantry(); save();
+    levelsSync(); cardsIntoPantry(); save();
     render();
   } catch {}
 }
@@ -1703,7 +1705,7 @@ function foodDialog(f, logAfter = false, onSaved) {
       <div><label>Carbs</label><input name="c" inputmode="decimal" value="${f.c ?? ''}"></div><div><label>Fat</label><input name="f" inputmode="decimal" value="${f.f ?? ''}"></div></div>
     <div class="grid4"><div><label>Fibre</label><input name="fib" inputmode="decimal" value="${f.fib ?? ''}"></div><div><label>Unit</label><input name="unit" value="${esc(f.unit || '')}" placeholder="egg"></div>
       <div><label>g per unit</label><input name="unitG" inputmode="decimal" value="${f.unitG || ''}"></div><div><label>Pack g</label><input name="packG" inputmode="decimal" value="${f.packG || ''}"></div></div>
-    <div class="row"><div class="grow"><label>Shop</label><select name="shop">${SHOPS.map(s => `<option ${s === (f.shop || 'Lidl') ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+    <div class="row"><div class="grow"><label>Shop</label><select name="shop">${SHOPS.map(s => `<option ${s === shopOf(f) ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
       <div class="grow"><label>Kept in</label><select name="place">${PLACES.map(s => `<option ${s === (f.place || 'Cupboard') ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
       <div class="grow"><label>Price €</label><input name="price" inputmode="decimal" value="${f.price || ''}"></div></div>
     <label>Brand / barcode (optional)</label><div class="row"><input name="brand" class="grow" value="${esc(f.brand || '')}"><input name="barcode" class="grow" inputmode="numeric" value="${esc(f.barcode || '')}"></div>
@@ -1711,6 +1713,7 @@ function foodDialog(f, logAfter = false, onSaved) {
     if (!b.name.value.trim()) { toast('Add a name'); return false; }
     const o = isNew ? { id: uid(), kind: 'food' } : f;
     Object.assign(o, { name: b.name.value.trim(), kcal: num(b.kcal.value), p: num(b.p.value), c: num(b.c.value), f: num(b.f.value), fib: num(b.fib.value), unit: b.unit.value.trim(), unitG: num(b.unitG.value), packG: num(b.packG.value), shop: b.shop.value, place: b.place.value, price: num(b.price.value) || o.price, brand: b.brand.value.trim(), barcode: b.barcode.value.trim(), edited: true });
+    (S.shops ||= {})[o.key || o.id] = b.shop.value;
     if (isNew) S.foods.push(o);
     if (onSaved) setTimeout(() => onSaved(o), 50); else if (logAfter) setTimeout(() => logFoodDialog(o), 50);
   });
@@ -1850,7 +1853,7 @@ function stockLevel(f) {
   return p.qty < g ? 'low' : ''; // less than one whole pack/bottle/loaf left
 }
 // "always in the house": these go on the shopping list by themselves when low or out; everything else only turns coral
-const isAlways = f => S.always && (f.key || f.id) in S.always ? S.always[f.key || f.id] : !!f.always;
+const alwaysSet = f => S.always && (f.key || f.id) in S.always ? S.always[f.key || f.id] : !!f.always;
 const regCats = () => { const m = {}; for (const r of allRegulars()) (m[r.cat] ||= []).push(r); return [...REG_CATS, ...Object.keys(m).filter(c => !REG_CATS.includes(c))].filter(c => m[c]).map(c => [c, m[c]]); };
 
 // ---------- trainer Sheet ----------
@@ -2053,7 +2056,7 @@ VIEWS.plates = platesView; BIND.plates = bindPlatesPage; // plates.js
 VIEWS.laundry = () => regularsView() + plantsView(); BIND.laundry = v => { bindRegulars(v); bindPlants(v); };
 VIEWS.skin = skinView; BIND.skin = bindSkin; VIEWS.care = bodyCareCard; BIND.care = v => { bindChores(v); bindSteps(v); bindBodyCare(v); };
 VIEWS.hair = hairView; BIND.hair = bindHair; VIEWS.products = productsView; BIND.products = bindProducts; // beauty.js
-plan27Slots(); seedChores(); laundryV1(); seedRegs(); bagsV2(); wakeV2(); exercisesV2(); coreV3(); trainWeekV2(); depositV1(); seedPlants(); cardsIntoPantry(); seedBeauty(); skinPlanV1(); oldRoutineOffV1(); if (S.train) { weekV3(); weekOptV1(); } bodyPlanV1(); oralV1(); productsV2(); beautyWeather(); prepSetupV1(); seedBody(); pantryGenericV1(); tidyV1(); freshCardsV1(); platesV1(); plan27GoalsV1(); plan27VitsV1(); plan27V1();
+mealTimesV1(); seedChores(); laundryV1(); seedRegs(); bagsV2(); wakeV2(); exercisesV2(); coreV3(); trainWeekV2(); depositV1(); seedPlants(); cardsIntoPantry(); seedBeauty(); skinPlanV1(); oldRoutineOffV1(); if (S.train) { weekV3(); weekOptV1(); } bodyPlanV1(); oralV1(); productsV2(); beautyWeather(); prepSetupV1(); seedBody(); pantryGenericV1(); tidyV1(); freshCardsV1(); platesV1(); plan27GoalsV1(); plan27VitsV1(); plan27V1();
 // goals made before 'did nothing' existed start counting from today, so their past isn't held against them
 if ((G().list || []).some(g => !g.created)) { G().list.forEach(g => { g.created ||= today(); }); save(); }
 // mature sleeve: 300-400 g is comfortable (22 Nov), so the old 250 g default moves to 400 once

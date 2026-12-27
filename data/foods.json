@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-27",
+ "updated": "2026-12-27b",
  "note": "Shared food data. Prices are not stored here; add your own via Settings > Paste data. Macros are typical values; correct them from the label in the app if needed.",
  "foods": [
   {
@@ -20,7 +20,8 @@
    "cat": "Food",
    "su": "egg",
    "suG": 60,
-   "sname": "Eggs"
+   "sname": "Eggs",
+   "lvl": "ess"
   },
   {
    "key": "egg-white",
@@ -51,7 +52,8 @@
    "pantry": true,
    "su": "g",
    "suG": 1,
-   "sname": "Chicken breast"
+   "sname": "Chicken breast",
+   "lvl": "ess"
   },
   {
    "key": "chicken-thigh",
@@ -81,7 +83,8 @@
    "packG": 500,
    "su": "g",
    "suG": 1,
-   "sname": "Beef mince"
+   "sname": "Beef mince",
+   "lvl": "often"
   },
   {
    "key": "salmon",
@@ -96,7 +99,8 @@
    "packG": 250,
    "su": "g",
    "suG": 1,
-   "sname": "Salmon"
+   "sname": "Salmon",
+   "lvl": "ess"
   },
   {
    "key": "tuna",
@@ -114,7 +118,8 @@
    "pantry": false,
    "su": "can",
    "suG": 120,
-   "sname": "Tuna (in water)"
+   "sname": "Tuna (in water)",
+   "lvl": "ess"
   },
   {
    "key": "tofu",
@@ -129,7 +134,8 @@
    "packG": 200,
    "su": "block",
    "suG": 200,
-   "sname": "Tofu"
+   "sname": "Tofu",
+   "lvl": "often"
   },
   {
    "key": "varske",
@@ -159,7 +165,8 @@
    "packG": 500,
    "su": "tub",
    "suG": 500,
-   "sname": "Greek yoghurt 2%"
+   "sname": "Greek yoghurt 2%",
+   "lvl": "often"
   },
   {
    "key": "coconut-yog",
@@ -207,7 +214,8 @@
    "packG": 100,
    "su": "block",
    "suG": 100,
-   "sname": "Parmesan"
+   "sname": "Parmesan",
+   "lvl": "ess"
   },
   {
    "key": "buckwheat-dry",
@@ -223,7 +231,8 @@
    "pantry": true,
    "su": "bag",
    "suG": 800,
-   "sname": "Buckwheat"
+   "sname": "Buckwheat",
+   "lvl": "ess"
   },
   {
    "key": "buckwheat",
@@ -256,7 +265,8 @@
    "packG": 1000,
    "su": "bag",
    "suG": 1000,
-   "sname": "Rice"
+   "sname": "Rice",
+   "lvl": "ess"
   },
   {
    "key": "rice",
@@ -289,7 +299,8 @@
    "packG": 500,
    "su": "bag",
    "suG": 500,
-   "sname": "Oats"
+   "sname": "Oats",
+   "lvl": "often"
   },
   {
    "key": "rye-bread",
@@ -306,7 +317,8 @@
    "packG": 400,
    "su": "loaf",
    "suG": 400,
-   "sname": "Rye bread"
+   "sname": "Rye bread",
+   "lvl": "ess"
   },
   {
    "key": "potato",
@@ -324,7 +336,8 @@
    "cat": "Food",
    "su": "kg",
    "suG": 1000,
-   "sname": "Potatoes"
+   "sname": "Potatoes",
+   "lvl": "ess"
   },
   {
    "key": "sweet-potato",
@@ -339,7 +352,8 @@
    "packG": 1000,
    "su": "kg",
    "suG": 1000,
-   "sname": "Sweet potatoes"
+   "sname": "Sweet potatoes",
+   "lvl": "often"
   },
   {
    "key": "peas",
@@ -354,7 +368,8 @@
    "packG": 450,
    "su": "bag",
    "suG": 450,
-   "sname": "Frozen peas"
+   "sname": "Frozen peas",
+   "lvl": "ess"
   },
   {
    "key": "lentils-dry",
@@ -369,7 +384,8 @@
    "packG": 500,
    "su": "bag",
    "suG": 500,
-   "sname": "Red lentils"
+   "sname": "Red lentils",
+   "lvl": "often"
   },
   {
    "key": "broccoli",
@@ -384,7 +400,8 @@
    "packG": 500,
    "su": "head",
    "suG": 400,
-   "sname": "Broccoli"
+   "sname": "Broccoli",
+   "lvl": "ess"
   },
   {
    "key": "spinach",
@@ -399,7 +416,8 @@
    "packG": 200,
    "su": "bag",
    "suG": 200,
-   "sname": "Spinach"
+   "sname": "Spinach",
+   "lvl": "ess"
   },
   {
    "key": "napa",
@@ -429,7 +447,8 @@
    "packG": 500,
    "su": "pepper",
    "suG": 150,
-   "sname": "Red peppers"
+   "sname": "Red peppers",
+   "lvl": "ess"
   },
   {
    "key": "onion",
@@ -447,7 +466,8 @@
    "cat": "Food",
    "su": "onion",
    "suG": 150,
-   "sname": "Onions"
+   "sname": "Onions",
+   "lvl": "often"
   },
   {
    "key": "garlic",
@@ -499,7 +519,8 @@
    "pantry": true,
    "su": "banana",
    "suG": 120,
-   "sname": "Bananas"
+   "sname": "Bananas",
+   "lvl": "ess"
   },
   {
    "key": "raspberries",
@@ -529,7 +550,8 @@
    "packG": 400,
    "su": "avocado",
    "suG": 200,
-   "sname": "Avocados"
+   "sname": "Avocados",
+   "lvl": "often"
   },
   {
    "key": "nut-mix",
@@ -546,7 +568,8 @@
    "packG": 1700,
    "su": "jar",
    "suG": 500,
-   "sname": "Nut mix"
+   "sname": "Nut mix",
+   "lvl": "ess"
   },
   {
    "key": "chia",
@@ -597,7 +620,8 @@
    "packG": 500,
    "su": "bottle",
    "suG": 500,
-   "sname": "Olive oil"
+   "sname": "Olive oil",
+   "lvl": "ess"
   },
   {
    "key": "honey",
@@ -625,13 +649,14 @@
    "f": 0.6,
    "fib": 0.8,
    "place": "Spice rack",
-   "shop": "Lidl",
+   "shop": "Maxima",
    "unit": "tbsp",
    "unitG": 16,
    "packG": 150,
    "su": "bottle",
    "suG": 150,
-   "sname": "Soy sauce"
+   "sname": "Soy sauce",
+   "lvl": "often"
   },
   {
    "key": "gochujang",
@@ -642,13 +667,14 @@
    "f": 2,
    "fib": 2,
    "place": "Fridge",
-   "shop": "Lidl",
+   "shop": "Maxima",
    "unit": "tbsp",
    "unitG": 18,
    "packG": 200,
    "su": "tub",
    "suG": 200,
-   "sname": "Gochujang"
+   "sname": "Gochujang",
+   "lvl": "often"
   },
   {
    "key": "shake",
@@ -665,7 +691,8 @@
    "packG": 1000,
    "su": "tub",
    "suG": 1000,
-   "sname": "Protein powder"
+   "sname": "Protein powder",
+   "lvl": "often"
   },
   {
    "key": "milk-32",
@@ -723,7 +750,8 @@
    "cat": "Food",
    "su": "tub",
    "suG": 180,
-   "sname": "Cottage cheese grains"
+   "sname": "Cottage cheese grains",
+   "lvl": "ess"
   },
   {
    "key": "varske-grain-cherry",
@@ -950,7 +978,8 @@
    "unitG": 400,
    "su": "can",
    "suG": 400,
-   "sname": "Tinned tomatoes"
+   "sname": "Tinned tomatoes",
+   "lvl": "often"
   },
   {
    "key": "corn-can",
@@ -1029,7 +1058,8 @@
    "cat": "Food",
    "su": "carrot",
    "suG": 80,
-   "sname": "Carrots"
+   "sname": "Carrots",
+   "lvl": "often"
   },
   {
    "key": "spring-onion",
@@ -1059,7 +1089,8 @@
    "packG": 400,
    "su": "box",
    "suG": 400,
-   "sname": "Mushrooms"
+   "sname": "Mushrooms",
+   "lvl": "often"
   },
   {
    "key": "cherry-tomatoes",
@@ -1074,7 +1105,8 @@
    "packG": 500,
    "su": "box",
    "suG": 500,
-   "sname": "Cherry tomatoes"
+   "sname": "Cherry tomatoes",
+   "lvl": "ess"
   },
   {
    "key": "cucumber",
@@ -1089,7 +1121,8 @@
    "packG": 400,
    "su": "cucumber",
    "suG": 400,
-   "sname": "Cucumber"
+   "sname": "Cucumber",
+   "lvl": "ess"
   },
   {
    "key": "rocket",
@@ -1107,7 +1140,8 @@
    "pantry": true,
    "su": "bag",
    "suG": 100,
-   "sname": "Rocket"
+   "sname": "Rocket",
+   "lvl": "often"
   },
   {
    "key": "dill",
@@ -1151,13 +1185,14 @@
    "f": 24,
    "fib": 1,
    "place": "Fridge",
-   "shop": "Lidl",
+   "shop": "Maxima",
    "packG": 400,
    "unit": "tbsp",
    "unitG": 15,
    "su": "jar",
    "suG": 400,
-   "sname": "Sesame sauce"
+   "sname": "Sesame sauce",
+   "lvl": "often"
   },
   {
    "key": "hard-cheese",
@@ -1223,7 +1258,8 @@
    "pantry": true,
    "su": "bag",
    "suG": 500,
-   "sname": "Pasta"
+   "sname": "Pasta",
+   "lvl": "often"
   },
   {
    "key": "dumplings",
@@ -1542,7 +1578,7 @@
   {
    "key": "dark-choc",
    "name": "Dark chocolate",
-   "cat": "Partner snacks",
+   "cat": "Snacks",
    "place": "Cupboard",
    "shop": "Lidl",
    "kind": "food",
@@ -1558,7 +1594,8 @@
    "unitG": 10,
    "su": "bar",
    "suG": 100,
-   "sname": "Dark chocolate"
+   "sname": "Dark chocolate",
+   "lvl": "often"
   },
   {
    "key": "cereal-rings",
@@ -2006,7 +2043,8 @@
    "packG": 300,
    "cat": "Food",
    "su": "bag",
-   "suG": 300
+   "suG": 300,
+   "lvl": "often"
   },
   {
    "key": "pumpkin-seeds",
@@ -2022,7 +2060,8 @@
    "packG": 300,
    "cat": "Food",
    "su": "bag",
-   "suG": 300
+   "suG": 300,
+   "lvl": "often"
   },
   {
    "key": "flax-seeds",
@@ -2135,7 +2174,8 @@
    "packG": 450,
    "su": "tub",
    "suG": 450,
-   "sname": "Skyr"
+   "sname": "Skyr",
+   "lvl": "ess"
   },
   {
    "key": "hummus",
@@ -2150,7 +2190,8 @@
    "packG": 200,
    "su": "tub",
    "suG": 200,
-   "sname": "Hummus"
+   "sname": "Hummus",
+   "lvl": "often"
   },
   {
    "key": "turkey-slices",
@@ -2178,7 +2219,8 @@
    "place": "Fridge",
    "shop": "Lidl",
    "packG": 500,
-   "sname": "Turkey mince"
+   "sname": "Turkey mince",
+   "lvl": "often"
   },
   {
    "key": "cocoa",
@@ -2208,7 +2250,8 @@
    "packG": 500,
    "su": "bag",
    "suG": 500,
-   "sname": "Mixed frozen berries"
+   "sname": "Mixed frozen berries",
+   "lvl": "ess"
   },
   {
    "key": "breadcrumbs",
@@ -2389,7 +2432,8 @@
    "packG": 250,
    "su": "g",
    "suG": 1,
-   "sname": "Beef steak"
+   "sname": "Beef steak",
+   "lvl": "ess"
   },
   {
    "key": "steak-cooked",
@@ -2422,7 +2466,8 @@
    "packG": 500,
    "su": "g",
    "suG": 1,
-   "sname": "Beef liver"
+   "sname": "Beef liver",
+   "lvl": "often"
   },
   {
    "key": "liver-cooked",
@@ -2455,7 +2500,8 @@
    "packG": 450,
    "su": "bag",
    "suG": 450,
-   "sname": "Green beans"
+   "sname": "Green beans",
+   "lvl": "ess"
   },
   {
    "key": "lettuce",
@@ -2470,7 +2516,332 @@
    "packG": 150,
    "su": "bag",
    "suG": 150,
-   "sname": "Lettuce"
+   "sname": "Lettuce",
+   "lvl": "often"
+  },
+  {
+   "key": "feta",
+   "name": "Feta",
+   "kcal": 265,
+   "p": 14.2,
+   "c": 1.5,
+   "f": 22,
+   "fib": 0,
+   "place": "Fridge",
+   "shop": "Lidl",
+   "packG": 200,
+   "su": "pack",
+   "suG": 200,
+   "sname": "Feta",
+   "lvl": "ess"
+  },
+  {
+   "key": "kefir",
+   "name": "Kefir 2.5%",
+   "kcal": 52,
+   "p": 3.3,
+   "c": 4.2,
+   "f": 2.5,
+   "fib": 0,
+   "place": "Fridge",
+   "shop": "Lidl",
+   "packG": 1000,
+   "su": "bottle",
+   "suG": 1000,
+   "sname": "Kefir",
+   "lvl": "often"
+  },
+  {
+   "key": "shrimp",
+   "name": "Shrimp, cooked and peeled, frozen",
+   "kcal": 85,
+   "p": 19,
+   "c": 0.5,
+   "f": 0.8,
+   "fib": 0,
+   "place": "Freezer",
+   "shop": "Lidl",
+   "packG": 250,
+   "su": "bag",
+   "suG": 250,
+   "sname": "Shrimp",
+   "lvl": "often"
+  },
+  {
+   "key": "halloumi",
+   "name": "Halloumi",
+   "kcal": 320,
+   "p": 22,
+   "c": 2,
+   "f": 25,
+   "fib": 0,
+   "place": "Fridge",
+   "shop": "Lidl",
+   "packG": 225,
+   "su": "pack",
+   "suG": 225,
+   "sname": "Halloumi",
+   "lvl": "often"
+  },
+  {
+   "key": "edamame",
+   "name": "Edamame beans, shelled, frozen",
+   "kcal": 121,
+   "p": 11.9,
+   "c": 8.9,
+   "f": 5.2,
+   "fib": 5.2,
+   "place": "Freezer",
+   "shop": "Lidl",
+   "packG": 400,
+   "su": "bag",
+   "suG": 400,
+   "sname": "Edamame",
+   "lvl": "often"
+  },
+  {
+   "key": "chickpeas-can",
+   "name": "Chickpeas, tinned, drained",
+   "kcal": 120,
+   "p": 7,
+   "c": 16,
+   "f": 2.5,
+   "fib": 6,
+   "place": "Cupboard",
+   "shop": "Lidl",
+   "packG": 240,
+   "su": "can",
+   "suG": 240,
+   "sname": "Chickpeas",
+   "lvl": "often"
+  },
+  {
+   "key": "white-beans",
+   "name": "White beans, tinned, drained",
+   "kcal": 100,
+   "p": 7,
+   "c": 14,
+   "f": 0.5,
+   "fib": 6,
+   "place": "Cupboard",
+   "shop": "Lidl",
+   "packG": 240,
+   "su": "can",
+   "suG": 240,
+   "sname": "White beans",
+   "lvl": "often"
+  },
+  {
+   "key": "courgette",
+   "name": "Courgette",
+   "kcal": 17,
+   "p": 1.2,
+   "c": 3.1,
+   "f": 0.3,
+   "fib": 1,
+   "place": "Fridge",
+   "shop": "Lidl",
+   "packG": 300,
+   "su": "pc",
+   "suG": 300,
+   "sname": "Courgette",
+   "lvl": "often"
+  },
+  {
+   "key": "wrap",
+   "name": "Tortilla wrap",
+   "kcal": 300,
+   "p": 8,
+   "c": 49,
+   "f": 7,
+   "fib": 4,
+   "place": "Cupboard",
+   "shop": "Lidl",
+   "packG": 370,
+   "su": "pack",
+   "suG": 370,
+   "sname": "Wraps",
+   "unit": "wrap",
+   "unitG": 60,
+   "lvl": "often"
+  },
+  {
+   "key": "apple",
+   "name": "Apple",
+   "kcal": 52,
+   "p": 0.3,
+   "c": 13.8,
+   "f": 0.2,
+   "fib": 2.4,
+   "place": "Fridge",
+   "shop": "Lidl",
+   "packG": 180,
+   "su": "pc",
+   "suG": 180,
+   "sname": "Apples",
+   "lvl": "often"
+  },
+  {
+   "key": "lemon",
+   "name": "Lemon",
+   "kcal": 29,
+   "p": 1.1,
+   "c": 9.3,
+   "f": 0.3,
+   "fib": 2.8,
+   "place": "Fridge",
+   "shop": "Lidl",
+   "packG": 100,
+   "su": "pc",
+   "suG": 100,
+   "sname": "Lemons",
+   "lvl": "often"
+  },
+  {
+   "key": "mango",
+   "name": "Mango",
+   "kcal": 60,
+   "p": 0.8,
+   "c": 15,
+   "f": 0.4,
+   "fib": 1.6,
+   "place": "Cupboard",
+   "shop": "Lidl",
+   "packG": 300,
+   "su": "pc",
+   "suG": 300,
+   "sname": "Mango",
+   "lvl": "treat"
+  },
+  {
+   "key": "kiwi",
+   "name": "Kiwi",
+   "kcal": 61,
+   "p": 1.1,
+   "c": 14.7,
+   "f": 0.5,
+   "fib": 3,
+   "place": "Fridge",
+   "shop": "Lidl",
+   "packG": 75,
+   "su": "pc",
+   "suG": 75,
+   "sname": "Kiwi",
+   "lvl": "treat"
+  },
+  {
+   "key": "blueberries",
+   "name": "Blueberries",
+   "kcal": 57,
+   "p": 0.7,
+   "c": 14.5,
+   "f": 0.3,
+   "fib": 2.4,
+   "place": "Fridge",
+   "shop": "Lidl",
+   "packG": 250,
+   "su": "box",
+   "suG": 250,
+   "sname": "Blueberries",
+   "lvl": "treat"
+  },
+  {
+   "key": "strawberries",
+   "name": "Strawberries",
+   "kcal": 32,
+   "p": 0.7,
+   "c": 7.7,
+   "f": 0.3,
+   "fib": 2,
+   "place": "Fridge",
+   "shop": "Lidl",
+   "packG": 400,
+   "su": "box",
+   "suG": 400,
+   "sname": "Strawberries",
+   "lvl": "treat"
+  },
+  {
+   "key": "peach",
+   "name": "Peach",
+   "kcal": 39,
+   "p": 0.9,
+   "c": 9.5,
+   "f": 0.3,
+   "fib": 1.5,
+   "place": "Fridge",
+   "shop": "Lidl",
+   "packG": 150,
+   "su": "pc",
+   "suG": 150,
+   "sname": "Peaches",
+   "lvl": "treat"
+  },
+  {
+   "key": "granola",
+   "name": "Granola",
+   "kcal": 430,
+   "p": 10,
+   "c": 62,
+   "f": 15,
+   "fib": 7,
+   "place": "Cupboard",
+   "shop": "Lidl",
+   "packG": 375,
+   "su": "bag",
+   "suG": 375,
+   "sname": "Granola",
+   "lvl": "treat"
+  },
+  {
+   "key": "pesto",
+   "name": "Green pesto",
+   "kcal": 450,
+   "p": 5,
+   "c": 6,
+   "f": 45,
+   "fib": 2,
+   "place": "Cupboard",
+   "shop": "Lidl",
+   "packG": 190,
+   "su": "jar",
+   "suG": 190,
+   "sname": "Pesto",
+   "lvl": "treat"
+  },
+  {
+   "key": "kimchi",
+   "name": "Kimchi, shop-bought",
+   "kcal": 30,
+   "p": 1.5,
+   "c": 4,
+   "f": 0.5,
+   "fib": 2,
+   "place": "Fridge",
+   "shop": "Maxima",
+   "packG": 300,
+   "su": "jar",
+   "suG": 300,
+   "sname": "Kimchi",
+   "lvl": "ess"
+  },
+  {
+   "key": "pasta-cooked",
+   "name": "Pasta, cooked",
+   "kcal": 158,
+   "p": 5.8,
+   "c": 31,
+   "f": 0.9,
+   "fib": 1.8,
+   "place": "Fridge",
+   "shop": "Lidl",
+   "su": "g",
+   "suG": 1,
+   "sname": "Pasta, cooked",
+   "buyAs": {
+    "key": "pasta-egg",
+    "ratio": 0.44
+   }
   }
  ],
  "removed": [

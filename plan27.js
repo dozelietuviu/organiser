@@ -1,23 +1,14 @@
 /* Organiser: meal and weight plan 2027 (starts 1 Jan 2027).
    Targets: 1,700-1,750 kcal (never under 1,400), protein 90-120 g (Fed bar fills at 110), 0.5-0.7 kg a week.
    18 Jun 2027: 82 kg (stretch 80), hold 4 weeks. Mar-May 2028: 65 kg.
-   Meals: 09:00 shake + berries, 12:30 chicken + veg + kimchi, 16:00 one snack, 18:00 beef/fish/tofu + veg + buckwheat,
-   around workouts banana or egg, after training (20:00 on rest days) skyr or half a shake.
-   Everything here waits until 1 Jan: plan27V1() runs once on or after that day; plan27Slots() moves the meal times on every load.
+   Meal times are in SLOTS (app.js).
+   Everything here waits until 1 Jan: plan27V1() runs once on or after that day.
    Loaded before app.js; only functions here. */
 'use strict';
 
 const PLAN27 = '2027-01-01';
 const plan27On = () => today() >= PLAN27;
 const P27 = { kcal: 1750, floor: 1400, p: 110, pMin: 90, pMax: 120, start: 96, startDate: PLAN27, goal: 82, stretch: 80, goalDate: '2027-06-18', marchCheck: '2027-03-31' };
-const P27_SLOTS = [
-  { id: 'Breakfast', time: '09:00', main: true },
-  { id: 'Lunch', time: '12:30', main: true },
-  { id: 'Snack', time: '16:00', main: false },
-  { id: 'Dinner', time: '18:00', main: true },
-  { id: 'Pre-workout', time: '19:15', main: false },
-  { id: 'Recovery', time: '20:00', main: false },
-];
 const P27_RULES = [
   'Protein first, then veg, then carbs.',
   '20 minutes per meal. Stop at the first sign of fullness.',
@@ -26,13 +17,6 @@ const P27_RULES = [
   'Liver: 50-75 g, at most once a week (every 2 weeks if the multivitamin has retinol).',
   'Iron on waking with water and vitamin C. Coffee at least 1 hour after; calcium at least 2 hours away (ideally 4).',
 ];
-
-// meal times move on 1 Jan, and an after-training slot appears
-function plan27Slots() {
-  if (!plan27On()) return;
-  SLOTS.splice(0, SLOTS.length, ...P27_SLOTS.map(x => ({ ...x })));
-  SLOT_IDS.splice(0, SLOT_IDS.length, ...SLOTS.map(x => x.id));
-}
 
 function plan27V1() {
   if (S.plan27 || !plan27On() || !S.foods.length) return;
@@ -77,7 +61,7 @@ function plan27GoalsV1() {
 function plan27Warns(day, tot, h) {
   if (!plan27On() || day !== today() || onHoliday(day)) return [];
   const out = [];
-  if (h >= 20 && tot.kcal > 0 && tot.kcal < P27.floor) out.push(['warn', `Only ${r0(tot.kcal)} kcal so far. Never go under ${P27.floor.toLocaleString('en')}: have the after-training skyr or a snack.`]);
+  if (h >= 20 && tot.kcal > 0 && tot.kcal < P27.floor) out.push(['warn', `Only ${r0(tot.kcal)} kcal so far. Never go under ${P27.floor.toLocaleString('en')}: have the dessert or a snack.`]);
   const adj = plan27Adjust(); if (adj && new Date().getDay() === 1) out.push(['info', adj]);
   return out;
 }

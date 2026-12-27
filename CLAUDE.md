@@ -16,7 +16,7 @@ The app is in daily use on a phone and its data exists only there (localStorage 
 - Tabs: Today, Household (Chores, Shopping, Pantry, Upkeep), Health (Food, Plates, Train, Body), Appearance (Skin, Body care, Hair, Products), Goals. At most 5 tabs and 4 pages in each.
 - `page()` is the page you are on; `go('plates')` opens one by its name in `SUBTABS`.
 - `app.js`: state (`S`), saving, routing (`VIEWS` / `BIND`), Food, Body, Goals, Settings.
-- `kitchen.js`: shopping list and pantry. `plates.js`: plates (plan, pack, eat, ideas). `platepix.js`: draws a divided plate to scale (24 cm, food sizes in cm in `FOOD_SHAPES`) and knows each food's group and first weight.
+- `kitchen.js`: shopping list and pantry. `levels.js`: ingredient levels, shops and the shelf tiles. `plates.js`: plates (plan, pack, eat, ideas). `platepix.js`: draws food to scale on five dishes (side plate 20 cm, bowl, toast, yoghurt, box; food sizes in cm in `FOOD_SHAPES`), the small ingredient pictures, and knows each food's group and first weight.
 - `beauty.js`: the Appearance pages, with `skinplan.js`, `bodyplan.js`, `laser.js`.
 - One file per feature for the rest (`tasks.js`, `laundry.js`, `plants.js`, ...). They load before `app.js`, so they hold only functions and constants. New features get their own file.
 - `today.js`: the short Today. Urgent things get a card, everything else is one line in the "lines" card. New Today content goes in as a line.
@@ -28,6 +28,10 @@ The app is in daily use on a phone and its data exists only there (localStorage 
 - One person. Cooking for two was taken out on 27 Dec 2026 ("for now"); the old data is in `S.archive.mealCards` and foods with the category `FOR_TWO` stay out of the lists.
 - A plate = foods with grams, Planned, Packed or Eaten. Planned and packed ones are in `S.plan[day].plates[meal]`, eaten ones are log entries that share a `plate` id. Weight is the main measure, as it lies on the plate (cooked). A cooked food has `buyAs` so the list buys the raw one.
 - Kept plates (`S.usuals`) are the user's own. Never add, seed or preset one from code or data files. Ideas (`PLATE_IDEAS`) are only shown, never stored.
+- Ingredients live in the pantry: the plate window offers the pantry shelf, and anything put on a plate gets a pantry line. Out may be planned and goes on the list.
+- Levels (`levelOf(f)`): `ess` always at home, `often` when a plate needs it, `treat` in ideas only while at home, `hard` never in ideas. Defaults are `lvl` in `data/foods.json`; the user's choice is in `S.levels`. New ingredients have `wait` and stay off the list until the user has gone through them.
+- Shops (`shopOf(f)`): Lidl weekly, Maxima every 14 days in its own part of the list, IKI as backup. Ideas may use a Maxima food only as optional (`?`).
+- Ideas are for one of four meals, about 350 / 450 / 200 / 200 kcal, protein first. Oil is counted, never drawn. Breakfast ideas marked `home` don't travel to work.
 - Food outside a plate is logged with the search (own foods, then Open Food Facts) or the scanner.
 - Stock is Have / Low / Out. Only `counted()` foods have an amount (`qty`); for all others `qty` is null. Never invent an amount.
 - There is one shopping list (`shopItems()`), built fresh each time from planned plates, Low / Out marks and `S.extras`. Never store a second list.
