@@ -16,7 +16,7 @@ The app is in daily use on a phone and its data exists only there (localStorage 
 - Tabs: Today, Household (Chores, Shopping, Pantry, Upkeep), Health (Food, Plates, Train, Body), Appearance (Skin, Body care, Hair, Products), Goals. At most 5 tabs and 4 pages in each.
 - `page()` is the page you are on; `go('plates')` opens one by its name in `SUBTABS`.
 - `app.js`: state (`S`), saving, routing (`VIEWS` / `BIND`), Food, Body, Goals, Settings.
-- `kitchen.js`: shopping list and pantry. `plates.js`: plates (plan, pack, eat, ideas). `platepix.js`: draws a plate and knows each food's group and first weight.
+- `kitchen.js`: shopping list and pantry. `plates.js`: plates (plan, pack, eat, ideas). `platepix.js`: draws a divided plate to scale (24 cm, food sizes in cm in `FOOD_SHAPES`) and knows each food's group and first weight.
 - `beauty.js`: the Appearance pages, with `skinplan.js`, `bodyplan.js`, `laser.js`.
 - One file per feature for the rest (`tasks.js`, `laundry.js`, `plants.js`, ...). They load before `app.js`, so they hold only functions and constants. New features get their own file.
 - `today.js`: the short Today. Urgent things get a card, everything else is one line in the "lines" card. New Today content goes in as a line.

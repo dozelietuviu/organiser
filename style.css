@@ -320,8 +320,8 @@ button.wide { width: 100%; margin-top: 6px; }
 .planned { width: 100%; min-height: 0; margin-top: 10px; padding: 13px 14px; font-weight: 400; line-height: 1.4; text-align: left; color: var(--muted); background: var(--wash); border: 0; }
 .planned b { color: var(--text); font-weight: 500; }
 /* plates (plates.js, platepix.js) */
-canvas.plate { display: block; flex: none; width: 96px; height: 84px; image-rendering: pixelated; }
-canvas.plate.big { width: 288px; height: 252px; margin: 4px auto 0; }
+canvas.plate { display: block; flex: none; width: 92px; height: 92px; image-rendering: pixelated; }
+canvas.plate.big { width: 290px; height: 230px; margin: 4px auto 0; }
 #plSum { min-height: 5em; margin: 6px 0; line-height: 1.6; }
 #plSum .note, #plSum .missing { display: block; margin-top: 6px; }
 .plitem { display: flex; align-items: center; gap: 6px; min-height: 52px; border-bottom: 1px solid var(--hair); }

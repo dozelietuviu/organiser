@@ -114,7 +114,7 @@ function plateDialog(st) {
   st.slot ||= nowSlot(); st.items = st.items.map(i => ({ foodId: i.foodId, g: i.g })).filter(i => foodById(i.foodId)); st.keep ||= ((S.usuals || []).find(u => st.items.length && plateSig(u.items) === plateSig(st.items)) || {}).id; st.grp ||= st.items.length ? 'veg' : 'prot';
   const days = [...new Set([st.day, ...Array.from({ length: 7 }, (_, i) => addDays(today(), i))])].sort(), dayTxt = d => d === today() ? 'Today' : d === addDays(today(), 1) ? 'Tomorrow' : fmtDay(d);
   const body = dialog(`<h2 id="plT" tabindex="-1" autofocus></h2>
-    <canvas class="plate big" width="96" height="84" aria-hidden="true"></canvas>
+    <canvas class="plate big" width="116" height="92" aria-hidden="true"></canvas>
     <p class="center" id="plSum" aria-live="polite"></p>
     <div id="plItems"></div>
     <input name="pq" placeholder="Add a food" autocomplete="off" enterkeyhint="search" aria-label="Add a food"><div id="plRes"></div><div id="plShop"></div>
