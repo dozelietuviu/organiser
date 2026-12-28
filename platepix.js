@@ -155,6 +155,32 @@ function drawHeap(x, cells, kind, col) {
     if (!has(u, v + 1) || !has(u - 1, v) || !has(u + 1, v) || !has(u, v - 1)) q = K; x.fillStyle = q; x.fillRect(u, v, 1, 1); }
 }
 
+// a wrap as in a deli: rolled, cut in half, both cut sides facing you. fill = what's inside [{ L: look, s: shape, f, share }],
+// shown as chunks, bigger foods in more of them. at = [x, y] of the middle, k = size. Returns the pixels it covers
+function drawWrap(x, fill, col, at, k, rnd) {
+  const rx = 15.5 * k, ry = 12 * k, len = 37 * k, A = col.a, B = col.b, K = mixHex(A, '#33261e', .5), done = [], put = (X, Y, c) => { x.fillStyle = c; x.fillRect(X, Y, 1, 1); };
+  const sum = fill.reduce((a, i) => a + i.share, 0) || 1, bag = fill.flatMap(i => Array(Math.max(1, Math.round(i.share / sum * 11))).fill(i));
+  [[-15.5 * k, -1 * k, .2], [15.5 * k, 1 * k, -.2]].forEach(([dx, dy, rot], h) => {
+    const cx = at[0] + dx, cy = at[1] + dy - 11 * k, co = Math.cos(rot), si = Math.sin(rot), r = Math.ceil(len + rx + 4);
+    const spots = Array.from({ length: 9 }, () => [(rnd() - .5) * rx * 1.7, ry * .7 + rnd() * len * .8, 1 + rnd() * 2]);
+    const left = [...bag].map(i => [rnd(), i]).sort((a, b) => a[0] - b[0]).map(y => y[1]), seeds = left.map((i, n) => { const a = n * 2.4 + h, d = Math.sqrt((n + .5) / left.length) * .82; return [Math.cos(a) * d * rx * .82, Math.sin(a) * d * ry * .8, i]; });
+    const half = v => v <= 0 ? rx : v < len - 7 * k ? rx * (1 - .14 * (v / len) ** 2) : rx * .86 * Math.sqrt(Math.max(0, 1 - ((v - len + 7 * k) / (7 * k)) ** 2)), body = (u, v) => v >= 0 && v <= len && Math.abs(u) <= half(v), face = (u, v) => (u / rx) ** 2 + (v / ry) ** 2;
+    const at2 = (X, Y) => { const i = X - cx, j = Y - cy; return [i * co + j * si, -i * si + j * co]; }, inside = (X, Y) => { const [u, v] = at2(X, Y); return body(u, v) || face(u, v) <= 1; };
+    const X0 = Math.round(cx), Y0 = Math.round(cy);
+    x.fillStyle = 'rgba(70,50,35,.24)'; for (let Y = Y0 - r; Y <= Y0 + r; Y++) for (let X = X0 - r; X <= X0 + r; X++) if (inside(X, Y) && !inside(X + 1, Y + 1)) x.fillRect(X + 1, Y + 1, 1, 1);
+    for (let Y = Y0 - r; Y <= Y0 + r; Y++) for (let X = X0 - r; X <= X0 + r; X++) {
+      if (!inside(X, Y)) continue; done.push([X, Y]); const [u, v] = at2(X, Y), e = Math.sqrt(face(u, v)), rim = !(inside(X - 1, Y) && inside(X + 1, Y) && inside(X, Y - 1) && inside(X, Y + 1));
+      if (rim) { put(X, Y, K); continue; }
+      if (e > 1) { const sp = Math.min(...spots.map(([a, b, z]) => Math.hypot(u - a, v - b) - z)), side = u / half(v), seam = Math.abs(u - rx * .35 + v * .22) < .6; put(X, Y, e < 1.08 ? mixHex(A, '#33261e', .28) : seam ? mixHex(A, '#33261e', .18) : sp < -.6 ? mixHex(A, '#8a5a2c', .5) : sp < .3 ? A : side > .62 ? mixHex(B, A, .75) : side > .2 ? mixHex(B, A, .35) : B); continue; }
+      if (e > .84) { put(X, Y, e < .885 ? mixHex(A, '#33261e', .12) : mixHex(B, '#ffffff', .25)); continue; }
+      let d1 = 1e9, d2 = 1e9, q = null, q2 = null; for (const [a, b, i] of seeds) { const leaf = i.s[0] === 'leaf', d = Math.hypot((u - a) * (leaf ? .75 : 1), (v - b) * (leaf ? 1.5 : 1)); if (d < d1) { d2 = d1; q2 = q; d1 = d; q = [a, b, i]; } else if (d < d2) { d2 = d; q2 = [a, b, i]; } }
+      const [a, b, i] = q, c = i.L.col, P = c.a || c.l || c.w, Q = c.b || c.s || c.y, n = pxNoise(X, Y), D = c.K || mixHex(P, '#33261e', .42), lit = u - a + v - b < -1;
+      put(X, Y, d2 - d1 < (q2 && q2[2] === i ? .7 : 1.1) ? q2 && q2[2] === i ? mixHex(P, D, .5) : D : c.w ? (d1 < 2.6 ? c.y : c.w) : i.s[0] === 'leaf' ? (Math.round(u + Math.sin(v * 1.3)) % 3 === 0 ? Q : P) : i.heap ? (n > .66 ? Q : n < .2 ? mixHex(P, D, .45) : P) : c.o ? (n > .8 ? c.o : lit ? Q : P) : lit ? Q : n > .85 ? mixHex(P, D, .3) : P);
+    }
+  });
+  return done;
+}
+
 const DISHES = [['plate', 'Plate'], ['bowl', 'Bowl'], ['toast', 'Toast'], ['pot', 'Yoghurt'], ['box', 'Box']];
 // the dish that suits what's on it, when you haven't chosen one
 function guessDish(items) {
@@ -184,6 +210,9 @@ function drawPlate(cv, items, empty, dish) {
   const cells = []; for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) if (well(X, Y) < -1) cells.push([X, Y]);
   const taken = new Uint8Array(W * H), cap = cells.length, asp = isBox ? 1.32 : 1, vasp = isBox ? .74 : 1, wr = isBox ? 32 : wellR;
   // what goes underneath: bread on toast, yoghurt in its bowl, grains or sauce in a bowl
+  // a wrap with something in it is rolled round everything but fruit, yoghurt and other carbs. Those lie beside it
+  const wrap = list.find(i => i.s[0] === 'roll'), fill = wrap ? list.filter(i => i !== wrap && i.L.grp !== 'carb' && i.L.grp !== 'drink' && kindOf(i.f) !== 'fruit' && !(i.s[0] === 'cream' && i.L.grp === 'prot')) : [], rolled = fill.length > 0;
+  if (rolled) list.splice(0, list.length, ...list.filter(i => i !== wrap && !fill.includes(i)));
   const isBase = i => i.s[0] === 'roll' && !isBox ? true : dish === 'toast' ? i.s[0] === 'bread' : dish === 'pot' ? i.s[0] === 'cream' && i.L.grp !== 'extra' : dish === 'bowl' ? (i.s[0] === 'cream' && i.g > 60) || i.s[0] === 'heap' && i.L.grp === 'carb' : false;
   const small = i => i.s[0] === 'crumb' || i.s[0] === 'cube' && /chocolate/i.test(i.f.name) || i.heap && i.g <= 30 || i.L.grp === 'extra' && i.g <= 20;
   let base = list.filter(isBase).slice(0, 2); if (dish === 'toast' && !base.length) base = [];
@@ -196,6 +225,7 @@ function drawPlate(cv, items, empty, dish) {
       for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) { const q = Math.atan2(Y - oy, X - ox), e = Math.hypot(X - ox, Y - oy) - rr - Math.sin(q * 5) * .6 - Math.sin(q * 3 + 1) * .6; if (e > 1.6) continue; if (e > 0) { if (X - ox + Y - oy > 0) dot(X, Y, 'rgba(70,50,35,.24)'); continue; } const sp = Math.min(...spots.map(([a, b, z]) => Math.hypot(X - a, Y - b) - z)); dot(X, Y, e > -1 ? mixHex(A, '#33261e', .35) : e > -2.4 ? mixHex(B, A, .6) : sp < -.8 ? mixHex(A, '#8a5a2c', .45) : sp < .3 ? A : B); } }
     else { const full = dish === 'pot' || i.s[0] === 'cream' ? 1 : .82, px = Math.min(cap, Math.max(i.px, cap * full)), o = dish === 'bowl' && i.s[0] !== 'cream' ? -5 : 0; drawHeap(x, [...cells].sort((p, q) => Math.hypot(p[0] - ox - o, p[1] - oy - o) + pxNoise(p[0] >> 1, p[1] >> 1) * 1.5 - Math.hypot(q[0] - ox - o, q[1] - oy - o) - pxNoise(q[0] >> 1, q[1] >> 1) * 1.5).slice(0, px), i.s[0], i.L.col); }
   }
+  if (rolled) for (const [X, Y] of drawWrap(x, fill.map(i => ({ ...i, share: i.g })), wrap.L.col, main.length ? [ox - (isBox ? 13 : 11), oy - 2] : [ox, oy - 2], (isBox ? .8 : 1) * (main.length ? .76 : 1), rnd)) for (let a = -4; a <= 4; a += 2) for (let b = -4; b <= 4; b += 2) if (X + a >= 0 && Y + b >= 0 && X + a < W && Y + b < H) taken[(Y + b) * W + X + a] = 1;
   const onBread = (X, Y) => bread.some(([c, rot, l, w]) => { const u = (X - c[0]) * Math.cos(rot) + (Y - c[1]) * Math.sin(rot), v = -(X - c[0]) * Math.sin(rot) + (Y - c[1]) * Math.cos(rot); return Math.abs(u) < l && Math.abs(v) < w; });
   // the rest stand round the middle, touching: carbs at the back, vegetables beside them, protein in front and on top
   const spread = i => dish === 'toast' && bread && (i.s[0] === 'cream' || /avocado/i.test(i.f.name)); // covers the bread, the rest goes on it
@@ -203,8 +233,8 @@ function drawPlate(cv, items, empty, dish) {
   let ang = 0; for (const i of main) { const w = 2 * Math.PI * Math.sqrt(i.px) / tot; i.a = ang + w / 2; ang += w; }
   const lead = main.filter(i => i.L.grp === 'prot').pop() || main[main.length - 1], turn = lead ? (dish === 'toast' ? 2.2 : 1.05) - lead.a : 0, load = main.reduce((a, i) => a + i.px, 0) / cap;
   for (const i of main) {
-    const { L, s, heap } = i, col = L.col, rad = main.length === 1 || spread(i) ? 0 : wr * (main.length === 2 ? .42 : .52) * (L.grp === 'prot' ? .86 : 1) * Math.min(1, .72 + load * .45), th = i.a + turn, c = [ox + Math.cos(th) * rad * asp, oy + Math.sin(th) * rad * vasp];
-    const free = cells.map(([X, Y]) => [X, Y, Math.hypot(X - c[0], Y - c[1]) + (taken[Y * W + X] ? L.grp === 'prot' ? 3 : 9 : 0) + (bread && !onBread(X, Y) ? 16 : 0) + (heap ? pxNoise(X >> 1, Y >> 1) * 1.6 : 0)]).sort((p, q) => p[2] - q[2]), on = free.slice(0, Math.round(i.px));
+    const { L, s, heap } = i, col = L.col, rad = main.length === 1 || spread(i) ? 0 : wr * (main.length === 2 ? .42 : .52) * (L.grp === 'prot' ? .86 : 1) * Math.min(1, .72 + load * .45), th = i.a + turn, c = rolled ? [ox + (isBox ? 27 : 26), oy + (main.length > 1 ? (main.indexOf(i) - (main.length - 1) / 2) * 22 : 4)] : [ox + Math.cos(th) * rad * asp, oy + Math.sin(th) * rad * vasp];
+    const free = cells.map(([X, Y]) => [X, Y, Math.hypot(X - c[0], Y - c[1]) + (taken[Y * W + X] ? rolled ? 60 : L.grp === 'prot' ? 3 : 9 : 0) + (bread && !onBread(X, Y) ? 16 : 0) + (heap ? pxNoise(X >> 1, Y >> 1) * 1.6 : 0)]).sort((p, q) => p[2] - q[2]), on = free.slice(0, Math.round(i.px));
     for (const [X, Y] of on) taken[Y * W + X] = 1;
     if (spread(i)) { for (const [X, Y] of on) taken[Y * W + X] = 0; drawHeap(x, on.filter(([X, Y]) => onBread(X, Y)), 'cream', col); continue; }
     if (heap) { drawHeap(x, on, s[0], col); continue; }
