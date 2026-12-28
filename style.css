@@ -349,6 +349,10 @@ h2:focus { outline: none; }
 .awayfold > summary { list-style: none; cursor: pointer; }
 .sh.on { background: var(--tint); border-color: var(--plum); }
 .row + .shelf, summary + .shelf { margin-top: 12px; }
+.pairs { display: flex; gap: 8px; margin: 0 -4px; padding: 0 4px 6px; overflow-x: auto; }
+.pair { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 104px; max-width: 132px; padding: 8px 8px 6px; font-size: 12px; font-weight: 400; line-height: 1.25; text-align: center; }
+.pair .row { gap: 0; justify-content: center; }
+.pair small { font-size: 12px; color: var(--muted); }
 .dishes { margin: 6px 0 4px; }
 #plGrp { margin-bottom: 10px; }
 #plKind { margin: 10px 0 12px; }

@@ -17,6 +17,9 @@ const FOOD_LOOKS = [
   [/gochujang|chil+i sauce|ketchup/, 'extra', 10, { a: '#a8372a', b: '#d06a50' }],
   [/\boil\b/, 'extra', 5, { a: '#d3b64a', b: '#efdc92' }],
   [/pesto/, 'extra', 15, { a: '#5f7f3a', b: '#8aa65a' }],
+  [/spring onion|chives?\b|garlic|ginger/, 'extra', 5, { a: '#efe6d0', b: '#cdb98e' }], // flavour, a few grams
+  [/dill|\bherbs?\b|basil|parsley|coriander|\bmint\b|thyme|rosemary/, 'extra', 5, { a: '#5f8250', b: '#88a86c' }],
+  [/pickle(?!.*beet)|gherkin/, 'extra', 40, { K: '#66702f', l: '#c3cb8a', s: '#99a457' }],
   [/tinned tomato|canned.*tomato|passata/, 'veg', 120, { a: '#b8452f', b: '#d46a4a' }],
   [/peanut butter|\bmayo|mustard|sauce|gochujang|honey|butter\b|paste|vinegar|syrup|\bjam\b/, 'extra', 10, { a: '#c89a5b', b: '#e2c08a' }],
   [/\beggs?\b|kiauš/, 'prot', 50, { w: '#fbf8ef', y: '#e3a93c' }],
@@ -35,7 +38,7 @@ const FOOD_LOOKS = [
   [/halloumi/, 'prot', 50, { a: '#dba95c', b: '#f3e3bd' }],
   [/feta/, 'extra', 25, { a: '#f7f2e6', b: '#ddd3bf' }],
   [/parmesan|hard cheese|gouda|cheddar|mozzarella|cheese/, 'extra', 15, { a: '#efdca2', b: '#dcc27a' }],
-  [/cucumber|courgette|zucchini|pickle/, 'veg', 80, { K: '#4d6b42', l: '#d8e4b8', s: '#a9c088' }],
+  [/cucumber|courgette|zucchini/, 'veg', 80, { K: '#4d6b42', l: '#d8e4b8', s: '#a9c088' }],
   [/tomato/, 'veg', 80, { a: '#c4503f', b: '#dc7f63', o: '#e8b27e' }],
   [/broccoli/, 'veg', 80, { a: '#58794c', b: '#7c9c63', s: '#b9c98e' }],
   [/cauliflower/, 'veg', 80, { a: '#e9e0c8', b: '#fbf6e8', s: '#c9d3a0' }],
@@ -43,19 +46,19 @@ const FOOD_LOOKS = [
   [/mango/, 'veg', 80, { a: '#e0982f', b: '#f2be5a' }],
   [/peach|nectarine/, 'veg', 80, { a: '#c9563f', b: '#f0b45c' }],
   [/apple/, 'veg', 80, { a: '#b8423a', b: '#f3ead0' }],
-  [/lemon|lime/, 'veg', 15, { K: '#b58f22', l: '#f4e08a', s: '#e2c14c', c: '#fbf4cf' }],
+  [/lemon|\blimes?\b/, 'extra', 10, { K: '#b58f22', l: '#f4e08a', s: '#e2c14c', c: '#fbf4cf' }],
   [/blueberr/, 'veg', 60, { a: '#46517c', b: '#7d88b3' }],
   [/strawberr/, 'veg', 80, { a: '#c23f3c', b: '#ec9a8b' }],
   [/mixed.*berr|berr.*mix/, 'veg', 80, { a: '#a8425a', b: '#dd8b9b', a2: '#46517c', b2: '#7d88b3' }],
-  [/green bean|asparagus|spring onion/, 'veg', 80, { a: '#67894f', b: '#86a567' }],
+  [/green bean|asparagus/, 'veg', 80, { a: '#67894f', b: '#86a567' }],
   [/pepper(?!corn)|paprika/, 'veg', 80, { a: '#c4503f', b: '#d98a4a' }],
   [/\bpeas\b|edamame|soy bean/, 'veg', 80, { a: '#86a95b', b: '#b4cd86' }],
   [/kimchi/, 'extra', 40, { a: '#d0623f', b: '#e9b07c' }],
-  [/spinach|lettuce|rocket|salad|kale|cabbage|dill|herb|basil|parsley/, 'veg', 50, { a: '#5f8250', b: '#88a86c' }],
+  [/spinach|lettuce|rocket|salad|kale|cabbage/, 'veg', 50, { a: '#5f8250', b: '#88a86c' }],
   [/carrot/, 'veg', 70, { K: '#8a4f22', l: '#e08a3f', s: '#c9702b' }],
-  [/beetroot/, 'veg', 70, { K: '#4a1f33', l: '#8f3a5c', s: '#a95578' }],
+  [/beet/, 'veg', 70, { K: '#4a1f33', l: '#8f3a5c', s: '#a95578' }],
   [/mushroom/, 'veg', 70, { a: '#b79a7c', b: '#ead9c2' }],
-  [/onion|garlic|ginger/, 'veg', 30, { K: '#8d6f86', l: '#efe4ea', s: '#cdb2c4' }],
+  [/onion/, 'veg', 30, { K: '#8d6f86', l: '#efe4ea', s: '#cdb2c4' }],
   [/sweetcorn|\bcorn\b/, 'carb', 60, { a: '#e5bd4f', b: '#f3dc8e' }],
   [/sweet potato/, 'carb', 80, { a: '#cf7f3f', b: '#e8a868' }],
   [/potato/, 'carb', 80, { a: '#d9b45f', b: '#efd68e' }],
@@ -212,7 +215,7 @@ function drawPlate(cv, items, empty, dish) {
   // sprinkled over: cheese, nuts, seeds, chocolate, a spoon of sauce
   top.forEach((i, t) => {
     const { s, L } = i, c = [ox + (t % 2 ? 7 : -3), oy + (t % 2 ? -8 : 3)];
-    if (i.heap || !['crumb', 'cube'].includes(s[0])) { const px = Math.max(24, (i.heap ? i.px : i.g * 9)), l = [...cells].sort((p, q) => Math.hypot(p[0] - c[0], (p[1] - c[1]) * 1.3) - Math.hypot(q[0] - c[0], (q[1] - c[1]) * 1.3)).slice(0, px); return drawHeap(x, l, i.heap ? s[0] : 'cream', L.col); }
+    if (i.heap || !['crumb', 'cube', 'leaf', 'disc'].includes(s[0])) { const px = Math.max(24, (i.heap ? i.px : i.g * 9)), l = [...cells].sort((p, q) => Math.hypot(p[0] - c[0], (p[1] - c[1]) * 1.3) - Math.hypot(q[0] - c[0], (q[1] - c[1]) * 1.3)).slice(0, px); return drawHeap(x, l, i.heap ? s[0] : 'cream', L.col); }
     const n = Math.min(26, i.n), rr = wr * (n > 12 ? .72 : .56), done = [];
     for (let k = 0, tries = 0; k < n && tries < 400; tries++) { const a = rnd() * 2 * Math.PI, d = Math.sqrt(rnd()) * rr, X = c[0] + Math.cos(a) * d * asp, Y = c[1] + Math.sin(a) * d * vasp; if (bread && !onBread(X, Y) && tries < 250) continue; if (done.some(p => Math.hypot(p[0] - X, p[1] - Y) < s[1] * CM * .75) && tries < 300) continue; done.push([X, Y]); k++; drawPiece(x, X, Y, rnd() * 3, s[1] * CM, s[2] * CM, s[0], L.col, well); }
   });
@@ -235,5 +238,5 @@ function outlineOnly(cv) {
 const plateCanvas = (items, cls = '', empty, dish) => `<canvas class="plate ${cls}" width="92" height="92" data-plate="${items.map(i => `${i.foodId}:${r1(i.g)}`).join(',')}" data-dish="${dish || ''}" ${empty ? 'data-empty' : ''} aria-hidden="true"></canvas>`;
 function drawPlates(v) {
   $$('canvas[data-plate]', v).forEach(c => drawPlate(c, c.dataset.plate.split(',').filter(Boolean).map(x => { const [id, g] = x.split(':'); return { f: foodById(id), g: +g }; }), 'empty' in c.dataset, c.dataset.dish));
-  $$('canvas[data-food]', v).forEach(c => { drawFood(c, foodById(c.dataset.food)); if ('out' in c.dataset) outlineOnly(c); });
+  $$('canvas[data-food]', v).forEach(c => { const f = foodById(c.dataset.food), out = 'out' in c.dataset; if (f && drawIngredient(c, f, out)) return; drawFood(c, f); if (out) outlineOnly(c); });
 }

@@ -147,6 +147,7 @@ function plateDialog(st) {
     <p class="center" id="plSum" aria-live="polite"></p>
     <div class="seg dishes" id="plDish" role="group" aria-label="Dish">${DISHES.map(([k, l]) => `<button type="button" data-dishpick="${k}">${l}</button>`).join('')}</div>
     <div id="plItems"></div>
+    <div id="plPair"></div>
     <h3>From the pantry</h3><input name="pq" placeholder="Find an ingredient, or add a new one" autocomplete="off" enterkeyhint="search" aria-label="Find an ingredient"><div id="plRes"></div><div id="plShop"></div>
     <div id="plPick"><div class="chips" id="plGrp">${PLATE_GROUPS.map(([k, l]) => `<button type="button" class="chip" data-grp="${k}">${l}</button>`).join('')}</div><div class="shelf" id="plAdd"></div><button type="button" class="mini ghost wide" id="plOut" hidden></button></div>
     <label>This plate is</label><div class="seg" id="plSt">${PLATE_STATES.map(([k, l]) => `<button type="button" data-pst="${k}">${l}</button>`).join('')}</div>
@@ -191,9 +192,13 @@ function plateDialog(st) {
     drawPlates($('#plItems', body));
     $$('[data-g]', body).forEach(x => { x.oninput = () => { st.items[+x.dataset.g].g = num(x.value); live(); }; noEnterSubmit(x); x.onfocus = () => x.select(); });
     $$('[data-st]', body).forEach(b => b.onclick = () => { const [n, k] = b.dataset.st.split('|').map(Number), i = st.items[n], f = foodById(i.foodId), stp = f.unit && f.unitG && f.unitG >= 25 ? f.unitG : i.g < 30 || (i.g === 30 && k < 0) ? 5 : 10; i.g = Math.max(0, r1(i.g + k * stp)); if (!i.g) { st.items.splice(n, 1); draw(); chips(); } else { $(`[data-g="${n}"]`, body).value = i.g; live(); } });
-    live();
+    live(); pairs();
   };
-  const add = f => { if (!f) return; if (!st.items.some(i => i.foodId === f.id)) st.items.push({ foodId: f.id, g: usualG(f.id) }); body.pq.value = ''; res.innerHTML = $('#plShop', body).innerHTML = ''; $('#plPick', body).hidden = false; draw(); chips(); };
+  // what goes well with the protein: a pair while there's only protein, then what is still missing, then flavour
+  const pairs = () => { const p = pairLine(st.items, body.slot.value), box = $('#plPair', body); box.innerHTML = p ? pairHtml(p) : ''; drawPlates(box);
+    $$('[data-pair]', box).forEach(b => b.onclick = () => { for (const f of p.sets[+b.dataset.pair]) if (!st.items.some(i => pid(i.foodId) === pid(f.id))) st.items.push({ foodId: f.id, g: usualG(f.id) }); draw(); chips(); }); };
+  const add = f => { if (!f) return; if (!st.items.some(i => i.foodId === f.id)) st.items.push({ foodId: f.id, g: usualG(f.id) }); body.pq.value = ''; res.innerHTML = $('#plShop', body).innerHTML = ''; $('#plPick', body).hidden = false; draw(); chips();
+    if (foodLook(f).grp === 'prot' && $('.pair', body)) $('#plPair', body).scrollIntoView({ block: 'center' }); };
   const state = () => { const eaten = st.state === 'eaten'; $$('[data-pst]', body).forEach(b => b.classList.toggle('on', b.dataset.pst === st.state)); $('#plAtBox', body).hidden = !eaten; okB.textContent = eaten ? (st.ate ? 'Save' : 'Log it') : st.state === 'packed' ? 'Pack it' : 'Plan it';
     $('#plT', body).textContent = st.from || st.ate ? 'Change the plate' : 'Build a plate'; live(); };
   $$('[data-pst]', body).forEach(b => b.onclick = () => { st.state = b.dataset.pst; state(); });
@@ -204,7 +209,7 @@ function plateDialog(st) {
   const back = f => { hold(); if (f) st.items.push({ foodId: f.id, g: usualG(f.id) }); closeDlg(); plateDialog(st); };
   const shops = autoShops(body.pq, $('#plShop', body), back);
   body.pq.oninput = () => { const q = body.pq.value.trim(); $('#plPick', body).hidden = !!q; res.innerHTML = q ? searchLocal(q) : ''; $$('[data-food]', res).forEach(x => x.onclick = () => add(foodById(x.dataset.food))); $$('[data-usual]', res).forEach(x => x.closest('ul').remove()); shops(); };
-  body.slot.onchange = live; noEnterSubmit(body.pq); noEnterSubmit(body.nm);
+  body.slot.onchange = () => { live(); pairs(); }; noEnterSubmit(body.pq); noEnterSubmit(body.nm);
   const del = $('#plDel', body); if (del) del.onclick = () => { const u = snap(), nm = st.name || 'Plate';
     if (st.from) dropPlanned(st.from.d, st.from.slot, st.from.id); else if (st.ate) S.log[st.ate.d] = S.log[st.ate.d].filter(e => e.plate !== st.ate.id); else S.usuals = S.usuals.filter(x => x.id !== st.keep);
     save(); closeDlg(); render(); toast(`${nm} removed`, u); };

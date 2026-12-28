@@ -8,7 +8,7 @@
 'use strict';
 
 const LEVELS = [['ess', 'Always at home'], ['often', 'For a plate'], ['hard', 'Hard to get']];
-const KINDS = [['prot', 'Protein'], ['veg', 'Vegetables'], ['fruit', 'Fruit'], ['carb', 'Carbs'], ['dairy', 'Dairy'], ['extra', 'Sauces, nuts and extras']];
+const KINDS = [['prot', 'Protein'], ['veg', 'Vegetables'], ['fruit', 'Fruit'], ['carb', 'Carbs'], ['dairy', 'Dairy'], ['extra', 'Flavour and extras']];
 function kindOf(f) {
   const n = `${sn(f)} ${f.name}`.toLowerCase(), g = foodLook(f).grp;
   if (/shake|protein powder/.test(n)) return 'prot'; if (/avocado/.test(n)) return 'veg';
