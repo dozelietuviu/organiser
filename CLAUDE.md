@@ -18,6 +18,7 @@ The app is in daily use on a phone and its data exists only there (localStorage 
 - `app.js`: state (`S`), saving, routing (`VIEWS` / `BIND`), Food, Body, Goals, Settings.
 - `kitchen.js`: shopping list and pantry. `levels.js`: ingredient levels, shops and the shelf tiles. `plates.js`: plates (plan, pack, eat, ideas). `platepix.js`: draws food to scale on five dishes (side plate 20 cm, bowl, toast, yoghurt, box; food sizes in cm in `FOOD_SHAPES`) and knows each food's group and first weight.
 - `foodicons.js`: one small picture per ingredient (whole beetroot, jar, bowl), used on every tile. A new ingredient needs its own picture there; the first pattern that matches wins, so check it isn't caught by another food.
+  The two drawings stay separate: kitchen pictures (jars, bowls, whole vegetables) on tiles, served food (cut, to scale) on plates. Never put a tile picture on a plate.
 - `pairings.js`: "Goes well with" in the plate window: pairs and flavours per protein.
 - `beauty.js`: the Appearance pages, with `skinplan.js`, `bodyplan.js`, `laser.js`.
 - One file per feature for the rest (`tasks.js`, `laundry.js`, `plants.js`, ...). They load before `app.js`, so they hold only functions and constants. New features get their own file.

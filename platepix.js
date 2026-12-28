@@ -17,7 +17,8 @@ const FOOD_LOOKS = [
   [/gochujang|chil+i sauce|ketchup/, 'extra', 10, { a: '#a8372a', b: '#d06a50' }],
   [/\boil\b/, 'extra', 5, { a: '#d3b64a', b: '#efdc92' }],
   [/pesto/, 'extra', 15, { a: '#5f7f3a', b: '#8aa65a' }],
-  [/spring onion|chives?\b|garlic|ginger/, 'extra', 5, { a: '#efe6d0', b: '#cdb98e' }], // flavour, a few grams
+  [/spring onion|chives?\b/, 'extra', 5, { a: '#86a86c', b: '#d5e0b5' }],
+  [/garlic|ginger/, 'extra', 5, { a: '#efe6d0', b: '#cdb98e' }], // flavour, a few grams
   [/dill|\bherbs?\b|basil|parsley|coriander|\bmint\b|thyme|rosemary/, 'extra', 5, { a: '#5f8250', b: '#88a86c' }],
   [/pickle(?!.*beet)|gherkin/, 'extra', 40, { K: '#66702f', l: '#c3cb8a', s: '#99a457' }],
   [/tinned tomato|canned.*tomato|passata/, 'veg', 120, { a: '#b8452f', b: '#d46a4a' }],
@@ -90,17 +91,17 @@ function foodLook(f) {
 const CM = 4.4; // canvas pixels per cm
 // [name pattern, shape, length cm, width cm, g per piece, how much they overlap (0-1)]. Heaps: [shape, cm² per g]
 const FOOD_SHAPES = [
-  [/shake|protein powder/, 'heap', .4], [/chocolate/, 'cube', 2.6, 2.2, 5, .1], [/^butter$/, 'cube', 2, 1.6, 8, 0], [/tinned tomato|canned.*tomato|passata/, 'cream', .75], [/pesto|hummus|\boil\b|\bmayo|mustard|sauce|gochujang|honey|peanut butter|\bjam\b/, 'cream', .45],
+  [/shake|protein powder/, 'heap', .4], [/spring onion|chives?\b|dill|\bherbs?\b|basil|parsley|coriander|\bmint\b|thyme|rosemary/, 'crumb', 1, .75, .3, 0], [/chocolate/, 'cube', 2.6, 2.2, 5, .1], [/^butter$/, 'cube', 2, 1.6, 8, 0], [/tinned tomato|canned.*tomato|passata/, 'cream', .75], [/pesto|hummus|\boil\b|\bmayo|mustard|sauce|gochujang|honey|peanut butter|\bjam\b/, 'cream', .45],
   [/\beggs?\b|kiauš/, 'egg', 5.2, 4.1, 25, 0], [/tuna|sardine|mackerel/, 'flake', 2.7, 1.9, 8, .3], [/salmon|trout|\bcod\b|\bfish\b|pollock|hake/, 'fillet', 8, 4.2, 100, 0],
   [/mince/, 'heap', .5], [/shrimp|prawn/, 'curl', 3.4, 3.1, 11, .12], [/tofu/, 'cube', 2.6, 2.6, 17, .05], [/ham\b|bacon|sliced/, 'cube', 5, 4, 18, .5], [/halloumi/, 'grill', 5, 3, 25, .1],
   [/liver|turkey|chicken|beef|steak|veal|lamb|pork|sausage|chorizo/, 'cut', 6, 1.8, 15, .16],
   [/cottage|varšk|skyr|yogh?urt|\byog\b|quark|kefir/, 'cream', .42], [/feta/, 'crumb', 1.6, 1.5, 3, 0], [/parmesan|hard cheese|gouda|cheddar|mozzarella|cheese/, 'crumb', 1.8, .8, 1.8, 0],
   [/cucumber|courgette|zucchini|pickle/, 'disc', 3.6, 3.6, 9, .42], [/tomato/, 'disc', 2.6, 2.6, 8, .12], [/broccoli|cauliflower/, 'floret', 3.8, 3.8, 13, .22],
   [/kiwi/, 'disc', 4, 4, 13, .35], [/lemon|lime/, 'disc', 3.8, 3.8, 8, .4], [/mango/, 'cube', 2.2, 2, 8, .1], [/peach|nectarine|apple/, 'wedge', 5.6, 2.2, 14, .15], [/strawberr/, 'wedge', 3, 2.4, 8, .1], [/berr|cherr/, 'ball', 1.7, 1.7, 3.6, .1],
-  [/green bean|asparagus|spring onion/, 'stick', 7.5, .9, 7, .05], [/pepper(?!corn)|paprika/, 'stick', 5.5, 1.3, 8, .1], [/\bpeas\b|edamame|sweetcorn|\bcorn\b|chickpea|\bbeans?\b/, 'peas', .55],
-  [/kimchi/, 'leaf', 3, 2, 6, .35], [/spinach|lettuce|rocket|salad|kale|cabbage|dill|herb|basil|parsley/, 'leaf', 4.4, 3, 4, .4], [/carrot|beetroot/, 'disc', 2.8, 2.8, 7, .3], [/mushroom/, 'floret', 3, 2.6, 10, .15], [/onion/, 'disc', 3.4, 3.4, 8, .3],
+  [/green bean|asparagus|spring onion/, 'stick', 7.5, .9, 7, .05], [/pepper(?!corn)|paprika/, 'stick', 5.5, 1.3, 8, .1], [/\bpeas\b|sweetcorn|\bcorn\b/, 'ball', 1.25, 1.25, 2.4, .08], [/chickpea/, 'ball', 1.2, 1.2, 2, .1], [/edamame|\bbeans?\b/, 'bean', 1.7, 1.1, 2, .15],
+  [/kimchi/, 'leaf', 3, 2, 6, .35], [/spinach|lettuce|rocket|salad|kale|cabbage/, 'leaf', 4.4, 3, 4, .4], [/carrot|beetroot/, 'disc', 2.8, 2.8, 7, .3], [/mushroom/, 'floret', 3, 2.6, 10, .15], [/onion/, 'disc', 3.4, 3.4, 8, .3],
   [/potato/, 'cube', 3, 2.7, 17, .15], [/\brice\b(?! cake)|buckwheat|lentil|quinoa|\boats?\b|bulgur/, 'heap', .62], [/granola|\bnuts?\b|nut mix|walnut|almond|seeds?\b/, 'crumb', 1.2, 1, 1.6, 0],
-  [/pasta|noodle|spaghetti/, 'stick', 3.6, 1, 4, .45], [/wrap|tortilla/, 'roll', 8.5, 4.2, 30, 0], [/bread|toast|cracker|bagel|\bbun\b|rice cake/, 'bread', 9.5, 7.5, 35, 0],
+  [/pasta|noodle|spaghetti/, 'tube', 3.4, 1.15, 4, .4], [/wrap|tortilla/, 'roll', 8.5, 4.2, 30, 0], [/bread|toast|cracker|bagel|\bbun\b|rice cake/, 'bread', 9.5, 7.5, 35, 0],
   [/avocado/, 'cut', 6, 1.4, 8, .3], [/banana/, 'disc', 3, 3, 8, .3],
 ];
 const SHAPE_BY_GROUP = { prot: ['cut', 6, 1.8, 15, .16], veg: ['leaf', 3.6, 2.4, 6, .35], carb: ['heap', .62], extra: ['crumb', 1.3, 1, 2, 0], drink: ['cream', .3] };
@@ -113,7 +114,7 @@ function drawPiece(x, cx, cy, rot, L, Wd, kind, col, rim) {
   const a = L / 2, b = Wd / 2, co = Math.cos(rot), si = Math.sin(rot), r = Math.ceil(Math.hypot(a, b)) + 1, A = col.a || col.l || col.w, B = col.b || col.s || A, K = mixHex(A, '#33261e', kind === 'stick' || kind === 'crumb' ? .32 : .48);
   const box = (u, v, c) => { const p = Math.abs(u) - a + c, q = Math.abs(v) - b + c; return Math.hypot(Math.max(p, 0), Math.max(q, 0)) + Math.min(Math.max(p, q), 0) - c; }, oval = (u, v) => (Math.hypot(u / a, v / b) - 1) * Math.min(a, b);
   const sd = (u, v) => kind === 'floret' ? Math.min(Math.hypot(u, v + b * .25) - a * .62, Math.hypot(u - a * .48, v) - a * .45, Math.hypot(u + a * .48, v) - a * .45, Math.max(Math.abs(u) - a * .22, Math.abs(v - b * .5) - b * .5))
-    : { cut: b * .9, fillet: b * .6, stick: b, cube: 2, bread: 8, roll: b * .55, grill: 2 }[kind] ? box(u, v, Math.min(b, { cut: b * .9, fillet: b * .6, stick: b, cube: 2, bread: 8, roll: b * .55, grill: 2 }[kind]))
+    : { cut: b * .9, fillet: b * .6, stick: b, tube: b, cube: 2, bread: 8, roll: b * .55, grill: 2 }[kind] ? box(u, v, Math.min(b, { cut: b * .9, fillet: b * .6, stick: b, tube: b, cube: 2, bread: 8, roll: b * .55, grill: 2 }[kind]))
     : kind === 'leaf' ? Math.abs(v) - b * (1 - (u / a) ** 2) * (1 + .15 * Math.sin(u * 1.3)) + (Math.abs(u) > a ? 9 : 0)
     : kind === 'wedge' ? Math.max((Math.hypot(u / a, (v + b) / (2 * b)) - 1) * b * 1.4, -(v + b) - .3)
     : kind === 'curl' ? Math.max(Math.abs(Math.hypot(u, v) - a * .66) - a * .34, u > 0 && Math.abs(v) < a * .42 ? 2 : -9) : oval(u, v);
@@ -134,6 +135,8 @@ function drawPiece(x, cx, cy, rot, L, Wd, kind, col, rim) {
       else if (kind === 'leaf') c = Math.abs(v) < .6 ? B : (Math.round(u) + Math.round(Math.abs(v))) % 5 === 0 ? mixHex(A, B, .5) : c;
       else if (kind === 'wedge') c = v < -b * .72 ? mixHex(B, K, .12) : d > -2.1 ? A : n > .88 ? mixHex(B, A, .3) : B;
       else if (kind === 'curl') c = Math.round(Math.atan2(v, u) * 4) % 3 === 0 ? A : B;
+      else if (kind === 'tube') c = u > a - 1.6 ? K : v < 0 ? B : A;
+      else if (kind === 'bean') c = lit ? B : A;
       else if (kind === 'stick') c = v < 0 ? B : A;
       else if (kind === 'bread') c = d > -2.4 ? A : n > .86 ? mixHex(B, A, .45) : B;
       else if (kind === 'roll') c = n > .92 ? mixHex(A, K, .3) : v < -b * .2 ? B : mixHex(B, A, .45);
@@ -155,7 +158,7 @@ const DISHES = [['plate', 'Plate'], ['bowl', 'Bowl'], ['toast', 'Toast'], ['pot'
 // the dish that suits what's on it, when you haven't chosen one
 function guessDish(items) {
   const f = items.map(i => i.f || foodById(i.foodId)).filter(Boolean), sh = f.map(y => foodShape(y)[0]), cream = f.some(y => /skyr|yogh?urt|\byog\b|kefir/i.test(sn(y) + y.name)) && !f.some(y => /tomato|cucumber|chicken|beef|salmon|tuna/i.test(sn(y)));
-  return cream ? 'pot' : sh.includes('bread') ? 'toast' : f.some(y => /tinned tomato/i.test(sn(y))) || (f.length > 2 && f.some((y, i) => foodLook(y).grp === 'carb' && (sh[i] === 'heap' || sh[i] === 'peas'))) ? 'bowl' : 'plate';
+  return cream ? 'pot' : sh.includes('bread') ? 'toast' : f.some(y => /tinned tomato/i.test(sn(y))) || (f.length > 2 && f.some((y, i) => foodLook(y).grp === 'carb' && ['heap', 'ball', 'bean'].includes(sh[i]))) ? 'bowl' : 'plate';
 }
 function drawPlate(cv, items, empty, dish) {
   const big = cv.classList.contains('big'), W = big ? 116 : 92, H = 92; cv.width = W; cv.height = H; const x = cv.getContext('2d'); if (!x) return;
@@ -180,7 +183,7 @@ function drawPlate(cv, items, empty, dish) {
   const cells = []; for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) if (well(X, Y) < -1) cells.push([X, Y]);
   const taken = new Uint8Array(W * H), cap = cells.length, asp = isBox ? 1.32 : 1, vasp = isBox ? .74 : 1, wr = isBox ? 32 : wellR;
   // what goes underneath: bread on toast, yoghurt in its bowl, grains or sauce in a bowl
-  const isBase = i => dish === 'toast' ? i.s[0] === 'bread' : dish === 'pot' ? i.s[0] === 'cream' : dish === 'bowl' ? (i.s[0] === 'cream' && i.g > 60) || i.s[0] === 'heap' && i.L.grp === 'carb' : false;
+  const isBase = i => dish === 'toast' ? i.s[0] === 'bread' : dish === 'pot' ? i.s[0] === 'cream' && i.L.grp !== 'extra' : dish === 'bowl' ? (i.s[0] === 'cream' && i.g > 60) || i.s[0] === 'heap' && i.L.grp === 'carb' : false;
   const small = i => i.s[0] === 'crumb' || i.s[0] === 'cube' && /chocolate/i.test(i.f.name) || i.heap && i.g <= 30 || i.L.grp === 'extra' && i.g <= 20;
   let base = list.filter(isBase).slice(0, 2); if (dish === 'toast' && !base.length) base = [];
   const top = list.filter(i => !base.includes(i) && small(i)), main = list.filter(i => !base.includes(i) && !top.includes(i));
@@ -207,14 +210,17 @@ function drawPlate(cv, items, empty, dish) {
       for (let k = 0; k < n; k++) { const q = Math.floor(k / per), inRow = Math.min(per, n - q * per), t = k % per - (inRow - 1) / 2, a = t * step, b = (q - (rows - 1) / 2) * len * .55; pos.push([c[0] + b * Math.cos(rot) - a * Math.sin(rot), c[1] + b * Math.sin(rot) + a * Math.cos(rot), rot + (s[0] === 'cut' ? t * .07 : (rnd() - .5) * .34)]); }
     } else {
       let need = Math.sqrt(len * wid) * (1 - s[4]) * 1.04;
-      while (pos.length < n && need > 1) { pos.length = 0; for (const [X, Y] of free) { if (pos.length >= n) break; if (well(X, Y) > -Math.min(len, wid) * .42) continue; if (pos.every(p => Math.hypot(p[0] - X, p[1] - Y) >= need)) pos.push([X, Y, s[0] === 'fillet' ? -.5 : s[0] === 'roll' ? -.6 : s[0] === 'cube' || s[0] === 'grill' ? (rnd() - .5) * .8 : rnd() * Math.PI * (s[0] === 'wedge' || s[0] === 'curl' ? 2 : 1)]); } need *= .93; }
+      while (pos.length < n && need > 1) { pos.length = 0; for (const [X, Y] of free) { if (pos.length >= n) break; if (well(X, Y) > -Math.min(len, wid) * .5) continue; if (pos.every(p => Math.hypot(p[0] - X, p[1] - Y) >= need)) pos.push([X, Y, s[0] === 'fillet' ? -.5 : s[0] === 'roll' ? -.6 : s[0] === 'cube' || s[0] === 'grill' ? (rnd() - .5) * .8 : rnd() * Math.PI * (s[0] === 'wedge' || s[0] === 'curl' ? 2 : 1)]); } need *= .93; }
       pos.sort((p, q) => p[1] - q[1]);
     }
+    // a fan of slices too long for its place moves in, so nothing is cut off at the rim
+    if (long) for (let k = 0; k < 24 && pos.some(([X, Y, rot]) => [-1, 1].some(e => well(X + e * Math.cos(rot) * len / 2, Y + e * Math.sin(rot) * len / 2) > -wid * .4)); k++) { const mx = pos.reduce((a, p) => a + p[0], 0) / n - ox, my = pos.reduce((a, p) => a + p[1], 0) / n - oy, h = Math.hypot(mx, my); if (h < 1) break; for (const p of pos) { p[0] -= mx / h; p[1] -= my / h; } }
     pos.forEach(([X, Y, rot], k) => drawPiece(x, X, Y, rot, len, wid, s[0], col.a2 && k % 3 === 1 ? { a: col.a2, b: col.b2 } : col, (a, b) => well(a, b) - 1.5));
   }
-  // sprinkled over: cheese, nuts, seeds, chocolate, a spoon of sauce
+  // sprinkled over: cheese, nuts, seeds, herbs, chocolate, a spoon of something thick; thin sauces are a drizzle
   top.forEach((i, t) => {
     const { s, L } = i, c = [ox + (t % 2 ? 7 : -3), oy + (t % 2 ? -8 : 3)];
+    if (s[0] === 'cream' && /honey|syrup|sauce|gochujang|ketchup/i.test(i.f.name)) { const m = new Map(), w = Math.min(44, 18 + i.g * 1.6); for (let k = 0; k <= 400; k++) { const q = k / 400, X = Math.round(ox + (q - .5) * w), Y = Math.round(oy + 2 + Math.sin(q * w * .5) * 9); for (const [a, b] of [[0, 0], [1, 0], [0, 1]]) if (well(X + a, Y + b) < -1) m.set(`${X + a},${Y + b}`, [X + a, Y + b, a + b]); } for (const [X, Y, d] of m.values()) dot(X, Y, d ? mixHex(L.col.a, '#33261e', .22) : L.col.a); return; }
     if (i.heap || !['crumb', 'cube', 'leaf', 'disc'].includes(s[0])) { const px = Math.max(24, (i.heap ? i.px : i.g * 9)), l = [...cells].sort((p, q) => Math.hypot(p[0] - c[0], (p[1] - c[1]) * 1.3) - Math.hypot(q[0] - c[0], (q[1] - c[1]) * 1.3)).slice(0, px); return drawHeap(x, l, i.heap ? s[0] : 'cream', L.col); }
     const n = Math.min(26, i.n), rr = wr * (n > 12 ? .72 : .56), done = [];
     for (let k = 0, tries = 0; k < n && tries < 400; tries++) { const a = rnd() * 2 * Math.PI, d = Math.sqrt(rnd()) * rr, X = c[0] + Math.cos(a) * d * asp, Y = c[1] + Math.sin(a) * d * vasp; if (bread && !onBread(X, Y) && tries < 250) continue; if (done.some(p => Math.hypot(p[0] - X, p[1] - Y) < s[1] * CM * .75) && tries < 300) continue; done.push([X, Y]); k++; drawPiece(x, X, Y, rnd() * 3, s[1] * CM, s[2] * CM, s[0], L.col, well); }
