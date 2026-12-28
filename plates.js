@@ -82,11 +82,11 @@ const PLATE_IDEAS = [
 const IDEA_FOR = { Breakfast: 'b', Lunch: 'm', Dinner: 'm', Snack: 's', 'Pre-workout': 's', Dessert: 'e' }, IDEA_TABS = [['b', 'Breakfast'], ['m', 'Mains'], ['s', 'Snack'], ['e', 'Dessert']];
 const workDay = d => ![0, 6].includes(parseDay(d).getDay()) && !onHoliday(d);
 const keyFood = k => S.foods.find(f => f.key === k && !f.hidden);
-// ideas for a meal: only pantry ingredients, nothing hard to get, treats only while they're at home. box = must fit in a lunch box
+// ideas for a meal: only pantry ingredients, nothing hard to get. box = must fit in a lunch box
 function plateIdeas(kind = '', box = false) {
   const need = dayNeed(today()), kept = new Set(myPlates().map(u => plateSig(u.items))), out = [], seen = new Set();
   const liver = Array.from({ length: 7 }, (_, i) => S.log[addDays(today(), -i)] || []).flat().some(e => /liver/i.test(e.name)) || Object.entries(S.plan).some(([d, p]) => d >= today() && Object.values(p.plates || {}).flat().some(x => x.items.some(i => /liver/i.test((foodById(i.foodId) || {}).name))));
-  const ok = f => { const l = levelOf(f); return l !== 'hard' && (l !== 'treat' || foodHome(f)); };
+  const ok = f => levelOf(f) !== 'hard';
   for (const [meal, dish, foods, o = {}] of PLATE_IDEAS) {
     if (kind && meal !== kind || box && o.home || liver && foods.startsWith('liver')) continue; // liver once a week is enough
     let bad = false; const items = [];

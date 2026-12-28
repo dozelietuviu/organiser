@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-27b",
+ "updated": "2026-12-28a",
  "note": "Shared food data. Prices are not stored here; add your own via Settings > Paste data. Macros are typical values; correct them from the label in the app if needed.",
  "foods": [
   {
@@ -53,7 +53,7 @@
    "su": "g",
    "suG": 1,
    "sname": "Chicken breast",
-   "lvl": "ess"
+   "lvl": "often"
   },
   {
    "key": "chicken-thigh",
@@ -100,7 +100,7 @@
    "su": "g",
    "suG": 1,
    "sname": "Salmon",
-   "lvl": "ess"
+   "lvl": "often"
   },
   {
    "key": "tuna",
@@ -215,7 +215,7 @@
    "su": "block",
    "suG": 100,
    "sname": "Parmesan",
-   "lvl": "ess"
+   "lvl": "often"
   },
   {
    "key": "buckwheat-dry",
@@ -318,7 +318,7 @@
    "su": "loaf",
    "suG": 400,
    "sname": "Rye bread",
-   "lvl": "ess"
+   "lvl": "often"
   },
   {
    "key": "potato",
@@ -337,7 +337,7 @@
    "su": "kg",
    "suG": 1000,
    "sname": "Potatoes",
-   "lvl": "ess"
+   "lvl": "often"
   },
   {
    "key": "sweet-potato",
@@ -401,7 +401,7 @@
    "su": "head",
    "suG": 400,
    "sname": "Broccoli",
-   "lvl": "ess"
+   "lvl": "often"
   },
   {
    "key": "spinach",
@@ -417,7 +417,7 @@
    "su": "bag",
    "suG": 200,
    "sname": "Spinach",
-   "lvl": "ess"
+   "lvl": "often"
   },
   {
    "key": "napa",
@@ -448,7 +448,7 @@
    "su": "pepper",
    "suG": 150,
    "sname": "Red peppers",
-   "lvl": "ess"
+   "lvl": "often"
   },
   {
    "key": "onion",
@@ -520,7 +520,7 @@
    "su": "banana",
    "suG": 120,
    "sname": "Bananas",
-   "lvl": "ess"
+   "lvl": "often"
   },
   {
    "key": "raspberries",
@@ -569,7 +569,7 @@
    "su": "jar",
    "suG": 500,
    "sname": "Nut mix",
-   "lvl": "ess"
+   "lvl": "often"
   },
   {
    "key": "chia",
@@ -1106,7 +1106,7 @@
    "su": "box",
    "suG": 500,
    "sname": "Cherry tomatoes",
-   "lvl": "ess"
+   "lvl": "often"
   },
   {
    "key": "cucumber",
@@ -1122,7 +1122,7 @@
    "su": "cucumber",
    "suG": 400,
    "sname": "Cucumber",
-   "lvl": "ess"
+   "lvl": "often"
   },
   {
    "key": "rocket",
@@ -2433,7 +2433,7 @@
    "su": "g",
    "suG": 1,
    "sname": "Beef steak",
-   "lvl": "ess"
+   "lvl": "often"
   },
   {
    "key": "steak-cooked",
@@ -2711,7 +2711,7 @@
    "su": "pc",
    "suG": 300,
    "sname": "Mango",
-   "lvl": "treat"
+   "lvl": "often"
   },
   {
    "key": "kiwi",
@@ -2727,7 +2727,7 @@
    "su": "pc",
    "suG": 75,
    "sname": "Kiwi",
-   "lvl": "treat"
+   "lvl": "often"
   },
   {
    "key": "blueberries",
@@ -2743,7 +2743,7 @@
    "su": "box",
    "suG": 250,
    "sname": "Blueberries",
-   "lvl": "treat"
+   "lvl": "often"
   },
   {
    "key": "strawberries",
@@ -2759,7 +2759,7 @@
    "su": "box",
    "suG": 400,
    "sname": "Strawberries",
-   "lvl": "treat"
+   "lvl": "often"
   },
   {
    "key": "peach",
@@ -2775,7 +2775,7 @@
    "su": "pc",
    "suG": 150,
    "sname": "Peaches",
-   "lvl": "treat"
+   "lvl": "often"
   },
   {
    "key": "granola",
@@ -2791,7 +2791,7 @@
    "su": "bag",
    "suG": 375,
    "sname": "Granola",
-   "lvl": "treat"
+   "lvl": "often"
   },
   {
    "key": "pesto",
@@ -2807,7 +2807,7 @@
    "su": "jar",
    "suG": 190,
    "sname": "Pesto",
-   "lvl": "treat"
+   "lvl": "often"
   },
   {
    "key": "kimchi",

@@ -2056,7 +2056,7 @@ VIEWS.plates = platesView; BIND.plates = bindPlatesPage; // plates.js
 VIEWS.laundry = upkeepView; BIND.laundry = v => { bindRegulars(v); bindPlants(v); };
 VIEWS.skin = skinView; BIND.skin = bindSkin; VIEWS.care = bodyCareCard; BIND.care = v => { bindChores(v); bindSteps(v); bindBodyCare(v); };
 VIEWS.hair = hairView; BIND.hair = bindHair; VIEWS.products = productsView; BIND.products = bindProducts; // beauty.js
-mealTimesV1(); seedChores(); laundryV1(); seedRegs(); bagsV2(); wakeV2(); exercisesV2(); coreV3(); trainWeekV2(); depositV1(); seedPlants(); cardsIntoPantry(); seedBeauty(); skinPlanV1(); oldRoutineOffV1(); if (S.train) { weekV3(); weekOptV1(); } bodyPlanV1(); oralV1(); productsV2(); beautyWeather(); prepSetupV1(); seedBody(); pantryGenericV1(); tidyV1(); freshCardsV1(); platesV1(); plan27GoalsV1(); plan27VitsV1(); plan27V1();
+mealTimesV1(); levelsV2(); seedChores(); laundryV1(); seedRegs(); bagsV2(); wakeV2(); exercisesV2(); coreV3(); trainWeekV2(); depositV1(); seedPlants(); cardsIntoPantry(); seedBeauty(); skinPlanV1(); oldRoutineOffV1(); if (S.train) { weekV3(); weekOptV1(); } bodyPlanV1(); oralV1(); productsV2(); beautyWeather(); prepSetupV1(); seedBody(); pantryGenericV1(); tidyV1(); freshCardsV1(); platesV1(); plan27GoalsV1(); plan27VitsV1(); plan27V1();
 // goals made before 'did nothing' existed start counting from today, so their past isn't held against them
 if ((G().list || []).some(g => !g.created)) { G().list.forEach(g => { g.created ||= today(); }); save(); }
 // mature sleeve: 300-400 g is comfortable (22 Nov), so the old 250 g default moves to 400 once

@@ -30,12 +30,13 @@ The app is in daily use on a phone and its data exists only there (localStorage 
 - A plate = foods with grams, Planned, Packed or Eaten. Planned and packed ones are in `S.plan[day].plates[meal]`, eaten ones are log entries that share a `plate` id. Weight is the main measure, as it lies on the plate (cooked). A cooked food has `buyAs` so the list buys the raw one.
 - Kept plates (`S.usuals`) are the user's own. Never add, seed or preset one from code or data files. Ideas (`PLATE_IDEAS`) are only shown, never stored.
 - Ingredients live in the pantry: the plate window offers the pantry shelf, and anything put on a plate gets a pantry line. Out may be planned and goes on the list.
-- Levels (`levelOf(f)`): `ess` always at home, `often` when a plate needs it, `treat` in ideas only while at home, `hard` never in ideas. Defaults are `lvl` in `data/foods.json`; the user's choice is in `S.levels`. New ingredients have `wait` and stay off the list until the user has gone through them.
+- Ingredients are sorted by kind (`kindOf`: Protein, Vegetables, Fruit, Carbs, Dairy, Extras). The level (`levelOf(f)`) is only a mark on the tile and a buying rule: `ess` always at home (house mark, on the list when low or out; keep these few and lasting), `often` when a planned plate needs it or the user adds it, `hard` hard to get (mountain mark, last on its shelf, never in ideas). Defaults are `lvl` in `data/foods.json`; the user's choice is in `S.levels`. New ingredients have `wait` and stay off the list until the user has gone through them.
+- An `often` ingredient marked low or out does not go on the list by itself. When nothing fresh is planned, the list offers `freshDialog()`.
 - Shops (`shopOf(f)`): Lidl weekly, Maxima every 14 days in its own part of the list, IKI as backup. Ideas may use a Maxima food only as optional (`?`).
 - Ideas are for one of four meals, about 350 / 450 / 200 / 200 kcal, protein first. Oil is counted, never drawn. Breakfast ideas marked `home` don't travel to work.
 - Food outside a plate is logged with the search (own foods, then Open Food Facts) or the scanner.
 - Stock is Have / Low / Out. Only `counted()` foods have an amount (`qty`); for all others `qty` is null. Never invent an amount.
-- The pantry page: ingredients by level, then You make these, Other food, Drinks, Household. In each part: at home first, then Out (on the list / not on the list). Out is drawn as an empty outline, never as a dimmed picture.
+- The pantry page: ingredients by kind, then You make these, Other food, Drinks, Household. In each part: at home first, then Out, most used first. Out is drawn as an empty outline, never as a dimmed picture, with "On list" when it's on the shopping list.
 - There is one shopping list (`shopItems()`), built fresh each time from planned plates, Low / Out marks and `S.extras`. Never store a second list.
 - Ticking = bought = in the pantry at once. Unticking restores the saved copy.
 - Anything that deletes or removes gets Undo: `const s = snap()` before, `toast('…', s)` after. No "are you sure" windows for things Undo can fix.
