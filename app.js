@@ -2016,7 +2016,7 @@ function openSettings() {
         <button class="mini" id="split">Apply his macro split to my calories</button></details></section>
     <section class="sset"><h3>Your data</h3>
       <p class="muted small">Everything lives on this phone only. Download a backup now and then.</p>
-      <div class="row wrap gap"><button class="mini" id="exp">Download backup</button><label class="btn mini">Restore<input type="file" id="imp" accept=".json,application/json" hidden></label><button class="mini" id="paste">Paste data</button></div>
+      <div class="row wrap gap"><button class="mini" id="exp">Download backup</button><label class="btn mini">Restore<input type="file" id="imp" accept=".json,application/json" hidden></label><button class="mini" id="paste">Paste data</button></div><p class="muted small" id="appVer"></p>
       <p class="muted xs">Food list updated ${esc(S.dataUpdated || '—')} · storage ${Math.round(storeSize() / 2.5e4)}% used${storeSize() > 2e6 ? ' (nearly full: remove some photos)' : ''}</p></section>`, b => {
     for (const k of ['kcal', 'p', 'c', 'f', 'fib', 'minP', 'gapH', 'portionStart']) s[k] = num(b[k].value) || s[k];
     saveModes(b, s); const dh = parseInt(b.dayStartH.value); if (dh >= 4 && dh <= 14) s.dayStartH = dh; const chh = parseInt(b.choreH.value); if (chh >= 5 && chh <= 23) s.choreH = chh;
@@ -2046,6 +2046,7 @@ function openSettings() {
         if (d.kind === 'organiser-goals' && d.goals) { const n = mergeGoals(d.goals); toast(n ? `${n} goals added or updated ✓` : 'Those goals are already in'); go('goals'); return; }
         if (d.kind !== 'organiser-body' || !d.body) throw 0; mergeBody(d.body); toast('Body data imported ✓'); } catch { toast('That text didn\'t work. Copy the whole block.'); return false; }
     }, 'Import'); };
+  appVersion().then(v => { const p = $('#appVer', body); if (p && v) p.textContent = `App version ${v}. It updates itself when you come back to it.`; });
   $('#imp', body).onchange = async e => { try { const d = JSON.parse(await e.target.files[0].text()); if (d.kind === 'organiser-body' && d.body) { mergeBody(d.body); save(); closeDlg(); render(); toast('Body data imported ✓'); return; } if (d.kind === 'organiser-goals' && d.goals) { mergeGoals(d.goals); save(); closeDlg(); go('goals'); toast('Goals imported ✓'); return; } if (!d.settings || !d.foods) throw 0; S = Object.assign(blank(), d); S.settings = Object.assign(blank().settings, S.settings); neutralNames(); save(); closeDlg(); render(); toast('Backup restored ✓'); } catch { toast('That isn\'t an Organiser backup'); } };
 }
 
@@ -2076,4 +2077,4 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) retur
 setInterval(() => { if (today() !== lastDay) { if (UI.day === lastDay) UI.day = today(); lastDay = today(); } if (!document.hidden && UI.tab === 'today' && !$('#dlg').open) render(); else applyTheme(); }, 60e3);
 // long-press on the app icon (manifest shortcuts)
 { const q = new URLSearchParams(location.search).get('go'); if (q) { history.replaceState(null, '', location.pathname); lastPage = ''; if (q === 'ate') quickUnpl(); else if (['log', 'shop'].includes(q)) go(q); } }
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+watchUpdates(); resumePage();

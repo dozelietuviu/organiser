@@ -30,6 +30,7 @@
   --fill: #8e6485;      /* bars and charts */
   --warn: #a14b38;      /* bengara red */
   --low: #8a621c;       /* ochre: running low */
+  --star: #dcb658;      /* honey: only the star and border of a suggested food */
   --info: #56718a;      /* indigo grey: water, washing */
   --shadow: 0 1px 2px rgba(74, 58, 40, .04);
   --lift: 0 16px 48px rgba(50, 40, 28, .22);
@@ -41,7 +42,7 @@
   color-scheme: dark;
   --bg: #1a1816; --card: #23201d; --wash: #2c2824; --line: #433c35; --hair: rgba(255, 238, 214, .08); --grid: rgba(255, 238, 214, .02);
   --text: #ebe5da; --muted: #aaa093; --plum: #cfaac6; --on-plum: #2b1d28; --tint: #483544; --oat: #443b31; --accent: #cfaac6; --fill: #ab83a2;
-  --warn: #df9a86; --low: #d9b46f; --info: #93adc0; --shadow: none; --lift: 0 16px 48px rgba(0, 0, 0, .5); --veil: rgba(0, 0, 0, .55);
+  --warn: #df9a86; --low: #d9b46f; --star: #d6b050; --info: #93adc0; --shadow: none; --lift: 0 16px 48px rgba(0, 0, 0, .5); --veil: rgba(0, 0, 0, .55);
 }
 
 /* ---------- 2. Base ---------- */
@@ -345,6 +346,9 @@ h2:focus { outline: none; }
 .lvico { width: 15px; height: 15px; vertical-align: -2px; fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .lvico.ess { stroke: var(--plum); }
 .sh .lvico { position: absolute; top: 6px; right: 6px; }
+.sh.star { border: 2px solid var(--star); }
+.sh.star.out { border-style: dashed; }
+.starico { position: absolute; top: 5px; left: 5px; width: 15px; height: 15px; fill: var(--star); }
 .outhead { margin: 18px 0 10px; }
 .awayfold > summary { list-style: none; cursor: pointer; }
 .sh.on { background: var(--tint); border-color: var(--plum); }

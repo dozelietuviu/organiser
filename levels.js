@@ -19,6 +19,7 @@ function kindOf(f) {
 // small marks on a tile: a house = always at home, a mountain = hard to get
 const LV_ICO = { ess: 'M2.5 7.2 8 2.6l5.5 4.6M4 6.4v7h8v-7', hard: 'M1.5 13 6 4.5l2.6 4.6L10.4 6.6 14.5 13z' };
 const lvIco = lv => LV_ICO[lv] ? `<svg class="lvico ${lv}" viewBox="0 0 16 16" aria-hidden="true"><path d="${LV_ICO[lv]}"/></svg>` : '';
+const STAR_ICO = '<svg class="starico" viewBox="0 0 16 16" aria-hidden="true"><path d="m8 1.6 2 4.1 4.5.6-3.3 3.1.8 4.5L8 11.7l-4 2.2.8-4.5L1.5 6.3 6 5.7z"/></svg>';
 const foodKey = f => f.key || f.id;
 const lineFoods = f => [f, ...S.foods.filter(x => x.stockAs === f.id)];
 function levelOf(f0) {
@@ -49,9 +50,10 @@ function levelsCheck() {
   $$('[data-lc]', body).forEach(b => b.onclick = () => { const id = b.dataset.lc; if (have.has(id)) { have.delete(id); hard.add(id); } else if (hard.has(id)) hard.delete(id); else have.add(id); b.className = `sh ${have.has(id) ? 'on' : hard.has(id) ? 'no' : 'ask'}`; $('small', b).textContent = have.has(id) ? 'at home' : hard.has(id) ? 'hard to get' : ''; });
 }
 // one ingredient as a small picture with its name and stock. Out = an empty outline and a dashed edge: the place is there, the food isn't
-function shelfTile(f, attr, line = '') {
+// star = it suits the plate you're building, or you have it often
+function shelfTile(f, attr, line = '', star = false) {
   const check = attr.startsWith('data-lc'), lv = check ? 'ask' : stockLevel(foodById(pid((rawOf(f) || f).id)) || f), out = lv === 'out', lvl = levelOf(f), listed = out && attr.startsWith('data-st') && onList(f);
-  return `<button type="button" class="sh ${lv}" ${attr} data-n="${esc(fold(plainFood(f)))}" aria-label="${esc(plainFood(f))}, ${check ? 'tap if at home' : listed ? 'out, on the list' : lv || 'at home'}${lvl === 'ess' ? ', always at home' : lvl === 'hard' ? ', hard to get' : ''}">${lvIco(lvl)}${foodIco(f, out)}<span>${esc(plainFood(f))}</span>${out ? `<small class="tagout">${listed ? 'On list' : 'Out'}</small>` : `<small>${line || (lv === 'low' ? 'low' : '')}</small>`}</button>`;
+  return `<button type="button" class="sh ${lv}${star ? ' star' : ''}" ${attr} data-n="${esc(fold(plainFood(f)))}" aria-label="${esc(plainFood(f))}, ${check ? 'tap if at home' : listed ? 'out, on the list' : lv || 'at home'}${lvl === 'ess' ? ', always at home' : lvl === 'hard' ? ', hard to get' : ''}${star ? ', suggested' : ''}">${star ? STAR_ICO : ''}${lvIco(lvl)}${foodIco(f, out)}<span>${esc(plainFood(f))}</span>${out ? `<small class="tagout">${listed ? 'On list' : 'Out'}</small>` : `<small>${line || (lv === 'low' ? 'low' : '')}</small>`}</button>`;
 }
 
 // a food bought fresh: fruit, vegetables, meat and fish that aren't kept at home all the time
@@ -68,12 +70,16 @@ function freshDialog() {
     if (!pick.size) return; const s = snap(); for (const id of pick) shopAdd(sn(foodById(id)), foodById(id)); toast(`${pick.size} added to the list`, s); }, 'Add to the list');
   $$('[data-lc]', body).forEach(b => b.onclick = () => { const id = b.dataset.lc; pick.has(id) ? pick.delete(id) : pick.add(id); b.classList.toggle('on', pick.has(id)); });
 }
-// order on a shelf: what you eat and buy most comes first, hard to get last
-function shelfOrder() {
+// how often you had or bought each food in the last 60 days
+function useCounts() {
   const n = {}, from = addDays(today(), -60), add = (id, k) => { const f = foodById(id); if (f) { const h = pid((rawOf(f) || f).id); n[h] = (n[h] || 0) + k; } };
   for (const [d, l] of Object.entries(S.log)) if (d >= from) for (const e of l) if (e.foodId) add(e.foodId, 1);
   for (const [id, p] of Object.entries(S.pantry)) add(id, (p.buys || []).filter(d => d >= from).length);
-  const hard = f => levelOf(f) === 'hard';
+  return n;
+}
+// order on a shelf: what you eat and buy most comes first, hard to get last
+function shelfOrder() {
+  const n = useCounts(), hard = f => levelOf(f) === 'hard';
   return (a, b) => hard(a) - hard(b) || (n[b.id] || 0) - (n[a.id] || 0) || sn(a).localeCompare(sn(b));
 }
 

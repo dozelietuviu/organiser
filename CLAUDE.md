@@ -24,6 +24,7 @@ The app is in daily use on a phone and its data exists only there (localStorage 
 - `beauty.js`: the Appearance pages, with `skinplan.js`, `bodyplan.js`, `laser.js`.
 - One file per feature for the rest (`tasks.js`, `laundry.js`, `plants.js`, ...). They load before `app.js`, so they hold only functions and constants. New features get their own file.
 - `holiday.js`: holiday mode. Anything that fills or falls due with time must use `homeMs()` (skips holiday days) or check `onHoliday()`.
+- `updates.js`: fetches a new version when the app is opened again and reloads by itself, never under an open window.
 - `today.js`: the short Today. Urgent things get a card, everything else is one line in the "lines" card. New Today content goes in as a line.
 - `theme.js`: light/dark switch, status bars, the cat's mood. `catpet.js`: draws the cat.
 - `pixicons.js`: removes emoji from text and turns lone emoji into one-colour icons.
@@ -56,6 +57,7 @@ Rice paper, oat and sumi ink, with one signature colour: aubergine (`--plum`). C
 - Colours are the names in section 1 of `style.css`. No raw hex elsewhere in the stylesheet. Pixel art keeps its muted palettes in its own file.
 - Edit the existing rule. Never add an override block at the end, and no `!important` (the two exceptions are `[hidden]` and reduced motion).
 - Buttons: outline by default, `.primary` (oat) for the usual next step, aubergine only for a window's main button.
+- Honey (`--star`) is only for the star and border of a suggested food in the plate window (asked for by the user).
 - Red means "needs you now", ochre means "running low". Neither is decoration.
 - Text is 24 / 17 / 15 / 13 / 12 px, never smaller. Contrast at least 4.5:1. Tap targets at least 36 px, 42 px for main buttons.
 - No green or charcoal theme, no neon, no gradients, no pixel fonts or window frames. The cat, plants, bins, laundry and plates stay pixel art.

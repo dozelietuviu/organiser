@@ -20,6 +20,12 @@ const PAIRINGS = [
   [/halloumi/, 'cucumber+chickpeas-can cherry-tomatoes+chickpeas-can courgette+buckwheat rocket+sweet-potato pepper+wrap', 'hummus lemon olive-oil pesto'],
 ];
 const pairSide = f => { const g = foodLook(f).grp; return g === 'prot' || g === 'extra' ? '' : g; };
+// everything that goes with the proteins on the plate, as pantry ids: these tiles get a star
+function pairStars(items, slot) {
+  const ids = new Set(); for (const i of items) { const f = foodById(i.foodId), p = f && foodLook(f).grp === 'prot' && PAIRINGS.find(([re]) => re.test(plainFood(f).toLowerCase())); if (!p) continue;
+    for (const k of `${slot === 'Breakfast' && p[3] || p[1]} ${p[2]}`.split(/[ +|]/)) { const g = keyFood(k); if (g) ids.add(pid((rawOf(g) || g).id)); } }
+  return ids;
+}
 function pairLine(items, slot) {
   const on = items.map(i => foodById(i.foodId)).filter(Boolean), main = on.find(f => foodLook(f).grp === 'prot' && PAIRINGS.some(([re]) => re.test(plainFood(f).toLowerCase()))); if (!main) return null;
   const [, base, flav, early] = PAIRINGS.find(([re]) => re.test(plainFood(main).toLowerCase())), ids = new Set(on.map(f => pid(f.id))), veg = on.some(f => pairSide(f) === 'veg'), carb = on.some(f => pairSide(f) === 'carb');
