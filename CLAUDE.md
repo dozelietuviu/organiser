@@ -57,7 +57,6 @@ Rice paper, oat and sumi ink, with one signature colour: aubergine (`--plum`). C
 - Colours are the names in section 1 of `style.css`. No raw hex elsewhere in the stylesheet. Pixel art keeps its muted palettes in its own file.
 - Edit the existing rule. Never add an override block at the end, and no `!important` (the two exceptions are `[hidden]` and reduced motion).
 - Buttons: outline by default, `.primary` (oat) for the usual next step, aubergine only for a window's main button.
-- Honey (`--star`) is only for the star and border of a suggested food in the plate window (asked for by the user).
 - Red means "needs you now", ochre means "running low". Neither is decoration.
 - Text is 24 / 17 / 15 / 13 / 12 px, never smaller. Contrast at least 4.5:1. Tap targets at least 36 px, 42 px for main buttons.
 - No green or charcoal theme, no neon, no gradients, no pixel fonts or window frames. The cat, plants, bins, laundry and plates stay pixel art.

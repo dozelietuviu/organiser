@@ -180,14 +180,14 @@ function plateDialog(st) {
     body.nm.placeholder = plateName(st.items);
   };
   const chips = () => { const on = new Set(st.items.map(i => pid(i.foodId))), seen = new Set(), rec = new Map(S.recent.map((id, i) => [pid(id), i]));
-    // a star = it goes with the protein on the plate; before there is one, the four foods of this group you have most
-    const suit = pairStars(st.items, body.slot.value), rawId = f => pid((rawOf(f) || f).id), uses = useCounts(), most = new Set(Object.keys(uses).filter(id => uses[id] > 2 && foodById(id) && foodLook(foodById(id)).grp === st.grp).sort((a, b) => uses[b] - uses[a]).slice(0, 4)), star = f => +(suit.size && st.grp !== 'prot' ? suit : most).has(rawId(f));
+    // first on the shelf: what goes with the protein on the plate; before there is one, the four foods of this group you have most
+    const suit = pairIds(st.items, body.slot.value), rawId = f => pid((rawOf(f) || f).id), uses = useCounts(), most = new Set(Object.keys(uses).filter(id => uses[id] > 2 && foodById(id) && foodLook(foodById(id)).grp === st.grp).sort((a, b) => uses[b] - uses[a]).slice(0, 4)), first = f => +(suit.size && st.grp !== 'prot' ? suit : most).has(rawId(f));
     // the pantry shelf: a raw food goes on the plate as its cooked version. Out ones come last, faded
     const plateOf = f => S.foods.find(x => x.buyAs && x.buyAs.key === f.key && !x.hidden) || f, l = Object.keys(S.pantry).map(foodById).filter(f => onShelf(f) && levelOf(f) !== 'hard' && (levelOf(f) || foodHome(f))).map(plateOf).filter(f => onShelf(f) && !on.has(pid(f.id)) && foodLook(f).grp === st.grp && !seen.has(plainFood(f)) && seen.add(plainFood(f)))
-      .sort((a, b) => foodHome(b) - foodHome(a) || star(b) - star(a) || (rec.get(pid(a.id)) ?? 99) - (rec.get(pid(b.id)) ?? 99) || plainFood(a).localeCompare(plainFood(b)));
+      .sort((a, b) => foodHome(b) - foodHome(a) || first(b) - first(a) || (rec.get(pid(a.id)) ?? 99) - (rec.get(pid(b.id)) ?? 99) || plainFood(a).localeCompare(plainFood(b)));
     $$('[data-grp]', body).forEach(b => b.classList.toggle('on', b.dataset.grp === st.grp));
-    const here = l.filter(f => foodHome(f) || suit.size && star(f)), gone = l.length - here.length, all = st.allOut || here.length < 3; $('#plOut', body).hidden = all || !gone; $('#plOut', body).textContent = `Show ${gone} that ${gone === 1 ? 'is' : 'are'} out`;
-    $('#plAdd', body).innerHTML = (all ? l : here).map(f => shelfTile(f, `data-pladd="${f.id}"`, '', !!star(f))).join('') || '<span class="muted small">Nothing here yet. Search above to add one.</span>'; drawPlates($('#plAdd', body));
+    const here = l.filter(foodHome), gone = l.length - here.length, all = st.allOut || here.length < 3; $('#plOut', body).hidden = all || !gone; $('#plOut', body).textContent = `Show ${gone} that ${gone === 1 ? 'is' : 'are'} out`;
+    $('#plAdd', body).innerHTML = (all ? l : here).map(f => shelfTile(f, `data-pladd="${f.id}"`)).join('') || '<span class="muted small">Nothing here yet. Search above to add one.</span>'; drawPlates($('#plAdd', body));
     $$('[data-pladd]', body).forEach(b => b.onclick = () => add(foodById(b.dataset.pladd))); };
   const draw = () => {
     $('#plItems', body).innerHTML = st.items.map((i, n) => { const f = foodById(i.foodId); return `<div class="plitem">${foodIco(f)}<span class="grow">${esc(sn(f))}</span><button type="button" class="step" data-st="${n}|-1" aria-label="Less ${esc(sn(f))}">−</button><input inputmode="decimal" data-g="${n}" value="${r1(i.g)}" aria-label="${esc(sn(f))}, grams"><span class="muted small">g</span><button type="button" class="step" data-st="${n}|1" aria-label="More ${esc(sn(f))}">+</button></div>`; }).join('');
